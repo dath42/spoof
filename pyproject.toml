@@ -1,0 +1,51 @@
+[project]
+name = "logistics"
+version = "0.1.0"
+description = "ТН Логистика"
+requires-python = ">=3.13.1"
+dependencies = [
+    "aio-pika>=9.6.2",
+    "asyncpg>=0.31.0",
+    "click>=8.3.1",
+    "fastapi>=0.135.3",
+    "gunicorn>=25.3.0",
+    "loguru>=0.7.3",
+    "orjson>=3.11.5",
+    "pydantic-settings>=2.13.1",
+    "sqlalchemy[asyncio]>=2.0.48",
+    "uvicorn>=0.42.0",
+]
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.5.1",
+    "pytest>=9.0.2",
+    "ruff>=0.15.9",
+]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 120
+src = ["src"]
+
+[tool.ruff.lint]
+select = [
+    "E",      # pycodestyle
+    "W",      # pycodestyle warnings
+    "F",      # pyflakes
+    "I",      # isort
+    "UP",     # pyupgrade
+    "B",      # flake8-bugbear
+    "ASYNC",  # flake8-async (aio-pika, asyncpg, FastAPI)
+    "SIM",    # flake8-simplify
+    "RUF",    # Ruff-specific
+]
+ignore = [
+    "B008",   # Depends() и подобные в FastAPI вызываются при объявлении — ожидаемо
+    "RUF001", # Игнорирование ошибки двухсмысленности символов unicode и ascii
+    "B024", # Игнорирование отсутствия реализации у абстрактного класса
+]
+
+[tool.ruff.format]
+quote-style = "single"
+line-ending = "auto"
