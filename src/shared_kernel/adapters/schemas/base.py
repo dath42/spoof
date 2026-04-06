@@ -1,0 +1,43 @@
+from __future__ import annotations
+
+from pydantic import BaseModel, ConfigDict, RootModel
+from pydantic.alias_generators import to_camel
+
+
+class BaseSchema(BaseModel):
+    """Базовая схема Pydantic"""
+
+    model_config = ConfigDict(
+        alias_generator=to_camel,
+        populate_by_name=True,
+        serialize_by_alias=True,
+    )
+
+
+class BaseRootSchema(RootModel):
+    """Корневая схема (обёртка над одним типом); те же правила имён, что у BaseSchema."""
+
+    model_config = ConfigDict(
+        alias_generator=to_camel,
+        populate_by_name=True,
+    )
+
+
+class InputQuery(BaseSchema):
+    """Параметры HTTP query, собранные в одну Pydantic-модель.
+
+    В эндпоинте указывайте модель через ``Annotated[..., Query()]``, чтобы FastAPI
+    разобрал query-string в поля модели (без ``Query()`` на каждом поле)::
+
+        from typing import Annotated
+
+        from fastapi import Query
+
+        class ItemsQuery(InputQuery):
+            limit: int = 10
+            offset: int = 0
+
+        @app.get("/items/")
+        async def read_items(params: Annotated[ItemsQuery, Query()]):
+            return params
+    """

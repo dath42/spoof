@@ -1,6 +1,6 @@
 from pydantic import AmqpDsn, BaseModel, Field, computed_field
 
-from src.shared_kernel.adapters.config import BaseSettings
+from src.shared_kernel.adapters.config.base import BaseSettings
 
 
 class AppSettings(BaseSettings):
@@ -31,7 +31,7 @@ class APISettings(BaseSettings):
 class DatabaseSettings(BaseSettings):
     """Подключение к БД."""
 
-    dns: str = Field(default=..., alias='DATABASE_DSN')
+    dsn: str = Field(default=..., alias='DATABASE_DSN')
 
 
 class LoggingSettings(BaseSettings):
