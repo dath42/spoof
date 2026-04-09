@@ -17,7 +17,7 @@ _PROJECT_ROOT = Path(__file__).resolve().parents[5]
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
-_DOMAIN_RE = re.compile(r'^[a-z][a-z0-9_]*$')
+DOMAIN_RE = re.compile(r'^[a-z][a-z0-9_]*$')
 
 
 def _require_domain() -> str:
@@ -27,11 +27,11 @@ def _require_domain() -> str:
         print(
             'Укажите домен: alembic -x domain=<имя> <команда> …\n'
             'Или: migration-tool <имя> <команда> …\n'
-            'Пример: alembic -x domain=calculation upgrade head',
+            'Пример: alembic -x domain=tariffication upgrade head',
             file=sys.stderr,
         )
         raise SystemExit(2)
-    if not _DOMAIN_RE.match(raw):
+    if not DOMAIN_RE.match(raw):
         print(
             'Имя домена: только латиница в нижнем регистре, цифры и подчёркивание, начало с буквы.',
             file=sys.stderr,

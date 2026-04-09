@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import logging
 import sys
-from typing import Any
 
 import loguru
 import orjson
@@ -10,20 +9,6 @@ import orjson
 from src.config import settings
 from src.shared_kernel.application.abstract_logger import AbstractLogger
 from src.shared_kernel.application.log_context import get_or_create_log_context
-
-
-def format_message(msg: Any, *args) -> str:
-    """
-    Поддержка обоих форматов в одном логгере:
-    - Стиль logging: msg % args → возвращает готовую строку.
-    - Стиль loguru: в msg — плейсхолдеры `{}`, плюс args; иначе msg без изменений.
-    """
-    if not args:
-        return str(msg)
-    try:
-        return str(msg) % args
-    except (TypeError, ValueError):
-        return str(msg)
 
 
 class ConsoleJsonLogger(AbstractLogger):
@@ -42,52 +27,47 @@ class ConsoleJsonLogger(AbstractLogger):
         self._logger = loguru.logger.bind(**{self.FILTER_KEYWORD: True})
 
     def debug(self, msg, *args, **kwargs):
-        formatted_msg = format_message(msg, *args)
         self._logger.patch(
             self._patch_extra_dict_with_logging_dict,
         ).debug(
-            formatted_msg,
+            msg,
             *args,
             **kwargs,
         )
 
     def info(self, msg, *args, **kwargs):
-        formatted_msg = format_message(msg, *args)
         self._logger.patch(
             self._patch_extra_dict_with_logging_dict,
         ).info(
-            formatted_msg,
+            msg,
             *args,
             **kwargs,
         )
 
     def error(self, msg, *args, **kwargs):
-        formatted_msg = format_message(msg, *args)
         self._logger.patch(
             self._patch_extra_dict_with_logging_dict,
         ).error(
-            formatted_msg,
+            msg,
             *args,
             **kwargs,
         )
 
     def exception(self, msg, *args, exc_info=True, **kwargs):
-        formatted_msg = format_message(msg, *args)
         self._logger.patch(
             self._patch_extra_dict_with_logging_dict,
         ).exception(
-            formatted_msg,
+            msg,
             *args,
             exc_info=exc_info,
             **kwargs,
         )
 
     def warning(self, msg, *args, **kwargs):
-        formatted_msg = format_message(msg, *args)
         self._logger.patch(
             self._patch_extra_dict_with_logging_dict,
         ).warning(
-            formatted_msg,
+            msg,
             *args,
             **kwargs,
         )
@@ -122,32 +102,45 @@ class ConsolePlainLogger(AbstractLogger):
         self._logger = loguru.logger.bind(**{self.FILTER_KEYWORD: True})
 
     def debug(self, msg, *args, **kwargs):
-        formatted_msg: str = format_message(msg, *args)
-        for part in self._split(formatted_msg):
-            self._caller().debug(part, **kwargs)
+        if args:
+            self._caller().debug(msg, *args, **kwargs)
+        else:
+            for part in self._split(str(msg)):
+                self._caller().debug(part, **kwargs)
 
     def info(self, msg, *args, **kwargs):
-        formatted_msg: str = format_message(msg, *args)
-        for part in self._split(formatted_msg):
-            self._caller().info(part, **kwargs)
+        if args:
+            self._caller().info(msg, *args, **kwargs)
+        else:
+            for part in self._split(str(msg)):
+                self._caller().info(part, **kwargs)
 
     def warning(self, msg, *args, **kwargs):
-        formatted_msg: str = format_message(msg, *args)
-        for part in self._split(formatted_msg):
-            self._caller().warning(part, **kwargs)
+        if args:
+            self._caller().warning(msg, *args, **kwargs)
+        else:
+            for part in self._split(str(msg)):
+                self._caller().warning(part, **kwargs)
 
     def error(self, msg, *args, **kwargs):
-        formatted_msg: str = format_message(msg, *args)
-        for part in self._split(formatted_msg):
-            self._caller().error(part, **kwargs)
+        if args:
+            self._caller().error(msg, *args, **kwargs)
+        else:
+            for part in self._split(str(msg)):
+                self._caller().error(part, **kwargs)
 
     def exception(self, msg, *args, exc_info=True, **kwargs):
-        formatted_msg: str = format_message(msg, *args)
-        for part in self._split(formatted_msg):
+        if args:
             if exc_info:
-                self._caller().exception(part, **kwargs)
+                self._caller().exception(msg, *args, **kwargs)
             else:
-                self._caller().error(part, **kwargs)
+                self._caller().error(msg, *args, **kwargs)
+        else:
+            for part in self._split(str(msg)):
+                if exc_info:
+                    self._caller().exception(part, **kwargs)
+                else:
+                    self._caller().error(part, **kwargs)
 
     def _split(self, text: str) -> list[str]:
         return [text[i : i + self._limit] for i in range(0, len(text), self._limit)]

@@ -1,15 +1,15 @@
 from __future__ import annotations
 
 import os
-import re
 from pathlib import Path
 
 import click
 from alembic.config import CommandLine, Config
 
+from src.shared_kernel.adapters.db.alembic.env import DOMAIN_RE
+
 # src/shared_kernel/adapters/db/cli.py -> parents[4] = корень репозитория
 _PROJECT_ROOT = Path(__file__).resolve().parents[4]
-_DOMAIN_RE = re.compile(r'^[a-z][a-z0-9_]*$')
 
 
 @click.command(
@@ -31,7 +31,7 @@ _DOMAIN_RE = re.compile(r'^[a-z][a-z0-9_]*$')
 )
 def main(domain: str, alembic_argv: tuple[str, ...]) -> None:
     """Первый аргумент — имя домена (каталог src/<домен>/), далее — аргументы alembic."""
-    if not _DOMAIN_RE.match(domain):
+    if not DOMAIN_RE.match(domain):
         raise click.ClickException(
             'Имя домена: только латиница в нижнем регистре, цифры и подчёркивание, начало с буквы.',
         )

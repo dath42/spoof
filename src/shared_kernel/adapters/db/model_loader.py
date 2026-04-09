@@ -8,7 +8,7 @@ def import_submodules(models_package_name: str) -> None:
     """Импортирует все прямые подмодули пакета (не вложенные пакеты).
 
     Ожидается пакет, содержащий модули моделей; при импорте классы регистрируются на общем ``Base``.
-    ``models_package_name`` — полное имя пакета, например ``src.calculation.adapters.db.models``.
+    ``models_package_name`` — полное имя пакета, например ``src.tariffication.adapters.db.models``.
     """
     models_pkg = importlib.import_module(models_package_name)
     path = getattr(models_pkg, '__path__', None)
