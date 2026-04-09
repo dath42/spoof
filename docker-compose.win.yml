@@ -1,0 +1,56 @@
+# Локальная разработка на Windows (Docker Desktop, WSL2 backend рекомендуется).
+# docker compose -f docker-compose.win.yml up --build
+name: ${COMPOSE_PROJECT_NAME}
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile
+    env_file:
+      - .env
+    ports:
+      - "${COMPOSE_APP_PORT}:8000"
+    volumes:
+      - ./src:/app/src
+    depends_on:
+      db:
+        condition: service_healthy
+      mq:
+        condition: service_healthy
+
+  db:
+    image: ${DOCKER_POSTGRES_IMAGE}
+    env_file:
+      - .env
+    ports:
+      - "${COMPOSE_POSTGRES_PORT}:5432"
+    volumes:
+      - logistics-pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  mq:
+    image: ${DOCKER_RABBITMQ_IMAGE}
+    hostname: rabbitmq
+    env_file:
+      - .env
+    ports:
+      - "${COMPOSE_RABBITMQ_AMQP_PORT}:5672"
+      - "${COMPOSE_RABBITMQ_MANAGEMENT_PORT}:15672"
+    volumes:
+      - logistics-mq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 10s
+      retries: 10
+      start_period: 15s
+
+volumes:
+  logistics-pg-data:
+  logistics-mq-data:
