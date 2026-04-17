@@ -1,0 +1,18 @@
+---
+alwaysApply: true
+---
+
+# Python Development Rules
+
+Always use the virtual environment located at `.venv` in the current project root for any Python operations.
+
+## Python Commands
+- When running Python scripts: `source .venv/bin/activate && python script.py` (on Unix/macOS) or `.venv\Scripts\activate && python script.py` (on Windows)
+- When installing packages: `source .venv/bin/activate && pip install package_name`
+- When running tests: `source .venv/bin/activate && pytest`
+- The Python interpreter path is: `.venv/bin/python`
+
+## Verification
+Before running any Python command, verify that `.venv` exists in the current project root. If not, create it with `python -m venv .venv`.
+
+Never use the system Python interpreter for project-specific operations.

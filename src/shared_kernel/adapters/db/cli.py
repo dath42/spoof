@@ -6,7 +6,7 @@ from pathlib import Path
 import click
 from alembic.config import CommandLine, Config
 
-from src.shared_kernel.adapters.db.alembic.env import DOMAIN_RE
+from src.shared_kernel.adapters.db.regex import DOMAIN_RE
 
 # src/shared_kernel/adapters/db/cli.py -> parents[4] = корень репозитория
 _PROJECT_ROOT = Path(__file__).resolve().parents[4]
