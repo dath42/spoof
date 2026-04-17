@@ -29,9 +29,21 @@ class APISettings(BaseSettings):
 
 
 class DatabaseSettings(BaseSettings):
-    """Подключение к БД."""
+    """Подключение к БД (DSN, пул SQLAlchemy, повторы при установке соединения)."""
 
     dsn: str = Field(default=..., alias='DATABASE_DSN')
+
+    pool_size: int = Field(default=5, ge=1, alias='DATABASE_POOL_SIZE')
+    max_overflow: int = Field(default=10, ge=0, alias='DATABASE_MAX_OVERFLOW')
+    pool_recycle: int = Field(default=3600, ge=-1, alias='DATABASE_POOL_RECYCLE')
+    pool_pre_ping: bool = Field(default=True, alias='DATABASE_POOL_PRE_PING')
+    pool_timeout: float = Field(default=30.0, ge=0, alias='DATABASE_POOL_TIMEOUT')
+    echo: bool = Field(default=False, alias='DATABASE_ECHO')
+
+    connect_max_attempts: int = Field(default=5, ge=1, alias='DATABASE_RETRY_MAX_ATTEMPTS')
+    retry_wait_min_s: float = Field(default=1.0, ge=0, alias='DATABASE_RETRY_INITIAL_DELAY')
+    retry_wait_max_s: float = Field(default=30.0, ge=0, alias='DATABASE_RETRY_MAX_DELAY')
+    retry_multiplier: float = Field(default=1.0, gt=0, alias='DATABASE_RETRY_MULTIPLIER')
 
 
 class LoggingSettings(BaseSettings):

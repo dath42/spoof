@@ -1,0 +1,2 @@
+class DBConnectionException(RuntimeError):
+    pass

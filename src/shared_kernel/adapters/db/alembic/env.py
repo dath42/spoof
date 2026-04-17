@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 import importlib
-import re
 import sys
 from logging.config import fileConfig
 from pathlib import Path
 
 from alembic import context
 from sqlalchemy import engine_from_config, pool
+from src.shared_kernel.adapters.db.regex import DOMAIN_RE
 
 if context.config.config_file_name is not None:
     fileConfig(context.config.config_file_name)
@@ -16,8 +16,6 @@ if context.config.config_file_name is not None:
 _PROJECT_ROOT = Path(__file__).resolve().parents[5]
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
-
-DOMAIN_RE = re.compile(r'^[a-z][a-z0-9_]*$')
 
 
 def _require_domain() -> str:
@@ -110,7 +108,8 @@ def run_migrations_online() -> None:
             context.run_migrations()
 
 
-if context.is_offline_mode():
-    run_migrations_offline()
-else:
-    run_migrations_online()
+if getattr(context, 'config', None) is not None:
+    if context.is_offline_mode():
+        run_migrations_offline()
+    else:
+        run_migrations_online()
