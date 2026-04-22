@@ -36,7 +36,10 @@ class APISettings(BaseSettings):
     )
     allow_headers: list[str] = Field(default=['*'], alias='API_ALLOW_HEADERS')
     allow_credentials: bool = Field(default=False, alias='API_ALLOW_CREDENTIALS')
-    expose_headers: list[str] = Field(default=['content-disposition', 'date'], alias='API_EXPOSE_HEADERS')
+    expose_headers: list[str] = Field(
+        default=['content-disposition', 'date', 'x-correlation-id', 'x-trace-id'],
+        alias='API_EXPOSE_HEADERS',
+    )
 
 
 class DatabaseSettings(BaseSettings):

@@ -3,6 +3,10 @@ from __future__ import annotations
 from pydantic import BaseModel, ConfigDict, RootModel
 from pydantic.alias_generators import to_camel
 
+from src.shared_kernel.application.command import Command
+from src.shared_kernel.application.query import Query
+from src.shared_kernel.application.result import Result
+
 
 class BaseSchema(BaseModel):
     """Базовая схема Pydantic"""
@@ -41,3 +45,21 @@ class InputQuery(BaseSchema):
         async def read_items(params: Annotated[ItemsQuery, Query()]):
             return params
     """
+
+    def to_query(self) -> Query:
+        pass
+
+
+class InputSchema(BaseSchema):
+    """Корневая схема для запроса"""
+
+    def to_command(self) -> Command:
+        pass
+
+
+class OutputSchema(BaseSchema):
+    """Корневая схема для ответа"""
+
+    @classmethod
+    def from_result(cls, dto: Result) -> OutputSchema:
+        pass

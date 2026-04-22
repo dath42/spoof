@@ -7,7 +7,7 @@ from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.shared_kernel.adapters.db.session import get_session
-from src.shared_kernel.application.exceptions import EmptySessionException
+from src.shared_kernel.adapters.exceptions import EmptySessionException
 
 
 class AbstractSessionManager(ABC):

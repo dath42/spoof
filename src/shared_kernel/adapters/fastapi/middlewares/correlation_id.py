@@ -6,9 +6,10 @@ from typing import Final
 
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
-from starlette.responses import JSONResponse, Response
+from starlette.responses import Response
 
 from src.shared_kernel.adapters.context_vars import correlation_id_scope
+from src.shared_kernel.adapters.exceptions import MiddlewareException
 
 
 class CorrelationIDMiddleware(BaseHTTPMiddleware):
@@ -22,21 +23,18 @@ class CorrelationIDMiddleware(BaseHTTPMiddleware):
         call_next: Callable[[Request], Awaitable[Response]],
     ) -> Response:
         header_value = request.headers.get(self.CORRELATION_ID_HEADER)
-        if header_value is not None:
-            stripped = header_value.strip()
-            if stripped:
-                try:
-                    correlation_id = uuid.UUID(stripped)
-                except ValueError:
-                    # TODO: Доработать в https://tracker.yandex.ru/LGS-80
-                    return JSONResponse(
-                        status_code=400,
-                        content={'detail': 'x-correlation-id должен быть UUID'},
-                    )
-            else:
-                correlation_id = uuid.uuid4()
+        if header_value:
+            try:
+                correlation_id = uuid.UUID(header_value)
+            except ValueError as exc:
+                raise MiddlewareException(
+                    message=f'{self.CORRELATION_ID_HEADER} должен быть формата UUID',
+                    code='CORRELATION_ID_MUST_BE_UUID',
+                ) from exc
         else:
             correlation_id = uuid.uuid4()
+
+        request.state.correlation_id = str(correlation_id)
 
         with correlation_id_scope(correlation_id):
             response = await call_next(request)
