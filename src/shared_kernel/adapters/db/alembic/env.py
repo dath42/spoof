@@ -6,6 +6,7 @@ from logging.config import fileConfig
 from pathlib import Path
 
 from alembic import context
+from alembic.runtime.environment import IncludeNameFn
 from sqlalchemy import engine_from_config, pool
 from src.shared_kernel.adapters.db.regex import DOMAIN_RE
 
@@ -41,10 +42,7 @@ def _require_domain() -> str:
 def _sync_database_url() -> str:
     from src.config import settings
 
-    url = settings.db.dsn
-    if '+asyncpg' in url:
-        return url.replace('postgresql+asyncpg', 'postgresql+psycopg', 1)
-    return url
+    return settings.db.sync_dsn
 
 
 def _load_target_metadata(domain: str):
@@ -61,6 +59,22 @@ def _load_target_metadata(domain: str):
     return meta
 
 
+def _schema_name_filter(schema: str) -> IncludeNameFn:
+    """Autogenerate: отражаем и сравниваем только указанную схему БД.
+
+    Имя схемы совпадает с именем домена (см. ``{'schema': '<domain>'}`` в моделях).
+    Для ``type_ == "schema"`` и ``name is None`` (default schema в Alembic)
+    возвращаем False — схема по умолчанию в diff не попадает.
+    """
+
+    def _include_name(name, type_, _parent_names):
+        if type_ == 'schema':
+            return name == schema
+        return True
+
+    return _include_name
+
+
 def run_migrations_offline() -> None:
     domain = _require_domain()
     target_metadata = _load_target_metadata(domain)
@@ -75,6 +89,8 @@ def run_migrations_offline() -> None:
         dialect_opts={'paramstyle': 'named'},
         version_table=f'alembic_version_{domain}',
         compare_type=True,
+        include_schemas=True,
+        include_name=_schema_name_filter(schema=domain),
     )
 
     with context.begin_transaction():
@@ -102,6 +118,8 @@ def run_migrations_online() -> None:
             target_metadata=target_metadata,
             version_table=f'alembic_version_{domain}',
             compare_type=True,
+            include_schemas=True,
+            include_name=_schema_name_filter(schema=domain),
         )
 
         with context.begin_transaction():

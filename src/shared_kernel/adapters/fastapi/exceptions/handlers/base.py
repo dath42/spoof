@@ -3,7 +3,6 @@ from __future__ import annotations
 from fastapi import Request, status
 from fastapi.responses import JSONResponse
 
-from src.shared_kernel.adapters.exceptions import MiddlewareException
 from src.shared_kernel.adapters.fastapi.exceptions.schemas import ExceptionResponse
 from src.shared_kernel.adapters.fastapi.middlewares.correlation_id import CorrelationIDMiddleware
 from src.shared_kernel.adapters.fastapi.middlewares.trace_id import TraceIDMiddleware
@@ -14,8 +13,8 @@ from src.shared_kernel.application.exceptions import (
 )
 from src.shared_kernel.domain.exceptions import (
     AlreadyExistsException,
-    BaseDomainException,
     DomainException,
+    InternalException,
     InvalidDataException,
     NotFoundException,
 )
@@ -36,7 +35,7 @@ def tracking_headers_from_request(request: Request) -> dict[str, str]:
 
 def build_exception_to_response(
     request: Request,
-    exc: BaseDomainException,
+    exc: DomainException | InternalException,
     status_code: int,
 ) -> JSONResponse:
     payload = ExceptionResponse.from_exception(exc)
@@ -45,10 +44,6 @@ def build_exception_to_response(
         content=payload.model_dump(serialize_as_any=True),
         headers=tracking_headers_from_request(request),
     )
-
-
-def base_exception_handler(request: Request, exc: BaseDomainException) -> JSONResponse:
-    return build_exception_to_response(request, exc, status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 def unknown_exception_handler(request: Request, exc: Exception) -> JSONResponse:
@@ -75,10 +70,6 @@ def invalid_data_exception_handler(request: Request, exc: InvalidDataException) 
     return build_exception_to_response(request, exc, status.HTTP_400_BAD_REQUEST)
 
 
-def middleware_exception_handler(request: Request, exc: MiddlewareException) -> JSONResponse:
-    return build_exception_to_response(request, exc, status.HTTP_400_BAD_REQUEST)
-
-
 def application_exception_handler(request: Request, exc: ApplicationException) -> JSONResponse:
     return build_exception_to_response(request, exc, status.HTTP_400_BAD_REQUEST)
 
@@ -93,3 +84,7 @@ def unauthorized_exception_handler(request: Request, exc: UnauthorizedException)
 
 def permission_denied_exception_handler(request: Request, exc: PermissionDeniedException) -> JSONResponse:
     return build_exception_to_response(request, exc, status.HTTP_403_FORBIDDEN)
+
+
+def internal_exception_handler(request: Request, exc: InternalException) -> JSONResponse:
+    return build_exception_to_response(request, exc, status.HTTP_500_INTERNAL_SERVER_ERROR)

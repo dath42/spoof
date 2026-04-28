@@ -5,7 +5,7 @@ from typing import Any
 from pydantic import Field
 
 from src.shared_kernel.adapters.schemas.base import BaseSchema
-from src.shared_kernel.domain.exceptions import BaseDomainException
+from src.shared_kernel.domain.exceptions import DomainException, InternalException
 
 
 class ExceptionResponse(BaseSchema):
@@ -18,7 +18,7 @@ class ExceptionResponse(BaseSchema):
     )
 
     @classmethod
-    def from_exception(cls, exc: BaseDomainException) -> ExceptionResponse:
+    def from_exception(cls, exc: DomainException | InternalException) -> ExceptionResponse:
         return cls(
             message=str(exc),
             code=exc.code,

@@ -6,6 +6,8 @@ from urllib.parse import quote
 import aio_pika
 from pydantic import BaseModel, Field, computed_field, field_validator
 
+from src.tariffication.adapters.config import TarifficationInboxSettings, TarifficationOutboxSettings
+
 if TYPE_CHECKING:
     from aio_pika import ExchangeType as AioPikaExchangeType
 
@@ -43,25 +45,42 @@ class APISettings(BaseSettings):
 
 
 class DatabaseSettings(BaseSettings):
-    """Подключение к БД (DSN, пул SQLAlchemy, повторы при установке соединения)."""
+    """Подключение к БД."""
 
-    dsn: str = Field(default=..., alias='DATABASE_DSN')
+    user: str = Field(default=..., alias='POSTGRES_USER')
+    password: str = Field(default=..., alias='POSTGRES_PASSWORD')
+    db: str = Field(default=..., alias='POSTGRES_DB')
+    host: str = Field(default=..., alias='POSTGRES_HOST')
+    port: str = Field(default=..., alias='POSTGRES_PORT')
 
-    pool_size: int = Field(default=5, ge=1, alias='DATABASE_POOL_SIZE')
-    max_overflow: int = Field(default=10, ge=0, alias='DATABASE_MAX_OVERFLOW')
-    pool_recycle: int = Field(default=3600, ge=-1, alias='DATABASE_POOL_RECYCLE')
-    pool_pre_ping: bool = Field(default=True, alias='DATABASE_POOL_PRE_PING')
-    pool_timeout: float = Field(default=30.0, ge=0, alias='DATABASE_POOL_TIMEOUT')
-    echo: bool = Field(default=False, alias='DATABASE_ECHO')
+    pool_size: int = Field(default=5, ge=1, alias='POSTGRES_POOL_SIZE')
+    max_overflow: int = Field(default=10, ge=0, alias='POSTGRES_MAX_OVERFLOW')
+    pool_recycle: int = Field(default=3600, ge=-1, alias='POSTGRES_POOL_RECYCLE')
+    pool_pre_ping: bool = Field(default=True, alias='POSTGRES_POOL_PRE_PING')
+    pool_timeout: float = Field(default=30.0, ge=0, alias='POSTGRES_POOL_TIMEOUT')
+    echo: bool = Field(default=False, alias='POSTGRES_ECHO')
 
-    connect_max_attempts: int = Field(default=5, ge=1, alias='DATABASE_RETRY_MAX_ATTEMPTS')
-    retry_wait_min_s: float = Field(default=1.0, ge=0, alias='DATABASE_RETRY_INITIAL_DELAY')
-    retry_wait_max_s: float = Field(default=30.0, ge=0, alias='DATABASE_RETRY_MAX_DELAY')
-    retry_multiplier: float = Field(default=1.0, gt=0, alias='DATABASE_RETRY_MULTIPLIER')
+    connect_max_attempts: int = Field(default=5, ge=1, alias='POSTGRES_RETRY_MAX_ATTEMPTS')
+    retry_wait_min_s: float = Field(default=1.0, ge=0, alias='POSTGRES_RETRY_INITIAL_DELAY')
+    retry_wait_max_s: float = Field(default=30.0, ge=0, alias='POSTGRES_RETRY_MAX_DELAY')
+    retry_multiplier: float = Field(default=1.0, gt=0, alias='POSTGRES_RETRY_MULTIPLIER')
+
+    def _get_base_dsn(self) -> str:
+        return f'{self.user}:{self.password}@{self.host}:{self.port}/{self.db}'
+
+    @computed_field
+    @property
+    def dsn(self) -> str:
+        return f'postgresql+asyncpg://{self._get_base_dsn()}'
+
+    @computed_field
+    @property
+    def sync_dsn(self) -> str:
+        return f'postgresql+psycopg://{self._get_base_dsn()}'
 
 
 class LoggingSettings(BaseSettings):
-    """Параметры логирования (как в t12: длины фрагментов и усечение значений в JSON)."""
+    """Параметры логирования."""
 
     max_rest_logging_value_length: int = Field(
         default=50,
@@ -122,39 +141,6 @@ class RabbitMQSettings(BaseSettings):
         if self.heartbeat > 0:
             return f'{base}?heartbeat={self.heartbeat}'
         return base
-
-
-class TarifficationInboxSettings(BaseSettings):
-    """Параметры работы Inbox для домена tariffication."""
-
-    chunk_size: int = Field(default=50, ge=1, alias='TARIFFICATION_SUBSCRIBERS_CHUNK_SIZE')
-    idle_timeout_ms: int = Field(default=1000, ge=0, alias='TARIFFICATION_SUBSCRIBERS_IDLE_TIMEOUT_MS')
-    idle_backoff_batch_threshold: int = Field(
-        default=1,
-        ge=1,
-        alias='TARIFFICATION_SUBSCRIBERS_IDLE_BACKOFF_BATCH_THRESHOLD',
-    )
-    max_retry_count: int = Field(default=5, ge=0, alias='TARIFFICATION_SUBSCRIBERS_MAX_RETRY_COUNT')
-
-
-class TarifficationOutboxSettings(BaseSettings):
-    """Параметры работы Outbox для домена tariffication."""
-
-    chunk_size: int = Field(default=50, ge=1, alias='TARIFFICATION_OUTBOX_CHUNK_SIZE')
-    idle_timeout_ms: int = Field(default=1000, ge=0, alias='TARIFFICATION_OUTBOX_IDLE_TIMEOUT_MS')
-    idle_backoff_batch_threshold: int = Field(
-        default=1,
-        ge=1,
-        alias='TARIFFICATION_OUTBOX_IDLE_BACKOFF_BATCH_THRESHOLD',
-    )
-    failed_chunk_size: int = Field(default=50, ge=1, alias='TARIFFICATION_OUTBOX_FAILED_CHUNK_SIZE')
-    failed_idle_timeout_ms: int = Field(default=1000, ge=0, alias='TARIFFICATION_OUTBOX_FAILED_IDLE_TIMEOUT_MS')
-    failed_idle_backoff_batch_threshold: int = Field(
-        default=1,
-        ge=1,
-        alias='TARIFFICATION_OUTBOX_FAILED_IDLE_BACKOFF_BATCH_THRESHOLD',
-    )
-    max_retries: int = Field(default=5, ge=0, alias='TARIFFICATION_OUTBOX_MAX_RETRIES')
 
 
 class Settings(BaseModel):

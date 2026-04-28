@@ -9,7 +9,7 @@ from starlette.requests import Request
 from starlette.responses import Response
 
 from src.shared_kernel.adapters.context_vars import correlation_id_scope
-from src.shared_kernel.adapters.exceptions import MiddlewareException
+from src.shared_kernel.domain.exceptions import InvalidDataException
 
 
 class CorrelationIDMiddleware(BaseHTTPMiddleware):
@@ -27,7 +27,7 @@ class CorrelationIDMiddleware(BaseHTTPMiddleware):
             try:
                 correlation_id = uuid.UUID(header_value)
             except ValueError as exc:
-                raise MiddlewareException(
+                raise InvalidDataException(
                     message=f'{self.CORRELATION_ID_HEADER} должен быть формата UUID',
                     code='CORRELATION_ID_MUST_BE_UUID',
                 ) from exc

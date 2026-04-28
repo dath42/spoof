@@ -22,7 +22,10 @@ from src.shared_kernel.application.abstract_logger import StubLogger
 from src.shared_kernel.application.command import Command
 from src.shared_kernel.application.enums import InboxOutboxEventTypesEnum, OutboxEventStatusesEnum
 from src.shared_kernel.application.outbox.dto import OutboxEventRepoOutputDTO
+from src.shared_kernel.application.result import Result
+from src.shared_kernel.domain.abstract_repo import AbstractRepo
 from src.shared_kernel.domain.event import DomainEvent
+from src.shared_kernel.domain.services import DomainService
 
 OUTBOX_PUBLISHER_SAMPLE_ROUTING_KEY_A = 'pytest.outbox_publisher.a'
 OUTBOX_PUBLISHER_SAMPLE_ROUTING_KEY_B = 'pytest.outbox_publisher.b'
@@ -208,13 +211,18 @@ def outbox_failed_row_status(outbox_in_memory_failed_outbox: InMemoryOutbox):
 
 
 class _OutboxUnitTestCommandAction(AbstractCommandAction):
-    async def act(self, cmd: Command) -> None:
+    async def execute_command(self, cmd: Command) -> Result | None:
         return None
 
 
 @pytest.fixture
 def outbox_command_action_with_memory_outbox(outbox_in_memory_repo: InMemoryOutbox) -> AbstractCommandAction:
-    return _OutboxUnitTestCommandAction(uow=None, outbox=outbox_in_memory_repo)
+    return _OutboxUnitTestCommandAction(
+        uow=None,
+        logger=StubLogger(),
+        outbox=outbox_in_memory_repo,
+        domain_service=DomainService(repo=AbstractRepo()),
+    )
 
 
 @pytest.fixture
