@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 from src.config import settings
-from src.shared_kernel.adapters.db.connection import AsyncSQLAlchemyConnection
-from src.shared_kernel.adapters.db.transaction import AsyncSQLAlchemyTransaction
-from src.shared_kernel.adapters.db.unit_of_work import AsyncSQLAlchemyUnitOfWork
+from src.shared_kernel.adapters.db.connection import AsyncAlchemyConnection
+from src.shared_kernel.adapters.db.session_manager import AbstractSessionManager, AsyncAlchemySessionManager
+from src.shared_kernel.adapters.db.unit_of_work import AsyncAlchemyUnitOfWork
 from src.shared_kernel.application.abstract_app import AbstractApplication
 from src.shared_kernel.application.abstract_logger import AbstractLogger
 from src.shared_kernel.application.abstract_unit_of_work import AbstractUnitOfWork
@@ -18,7 +18,7 @@ class AppPool:
     ) -> None:
         self.applications: dict[type[AbstractApplication], AbstractApplication] = {}
         self.logger = logger
-        self.db: AsyncSQLAlchemyConnection = AsyncSQLAlchemyConnection(
+        self.db: AsyncAlchemyConnection = AsyncAlchemyConnection(
             dsn=settings.db.dsn,
             connect_attempts=settings.db.connect_max_attempts,
             wait_min_s=settings.db.retry_wait_min_s,
@@ -31,8 +31,8 @@ class AppPool:
             pool_timeout=settings.db.pool_timeout,
             echo=settings.db.echo,
         )
-        self.transaction: AsyncSQLAlchemyTransaction = AsyncSQLAlchemyTransaction(connection=self.db)
-        self.uow: AbstractUnitOfWork = AsyncSQLAlchemyUnitOfWork(connection=self.db)
+        self.session_manager: AbstractSessionManager = AsyncAlchemySessionManager()
+        self.uow: AbstractUnitOfWork = AsyncAlchemyUnitOfWork(connection=self.db)
         self._configure()
 
     def _configure(self) -> None:

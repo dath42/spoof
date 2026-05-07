@@ -1,7 +1,7 @@
-from src.shared_kernel.adapters.db.transaction import AsyncSQLAlchemyTransaction
-from src.shared_kernel.application.abstract_repo import AbstractRepo
+from src.shared_kernel.adapters.db.session_manager import AbstractSessionManager
+from src.shared_kernel.domain.abstract_repo import AbstractRepo
 
 
-class SQLAlchemyBaseRepo(AbstractRepo):
-    def __init__(self, transaction: AsyncSQLAlchemyTransaction):
-        self.transaction = transaction
+class AlchemyBaseRepo(AbstractRepo):
+    def __init__(self, session_manager: AbstractSessionManager):
+        self.session_manager = session_manager

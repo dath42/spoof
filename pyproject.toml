@@ -21,6 +21,10 @@ dependencies = [
 
 [project.scripts]
 migration-tool = "src.shared_kernel.adapters.db.cli:main"
+subscribers = "src.subscriber_manager:start_subscribers"
+failed-subscribers= "src.subscriber_manager:start_failed_subscribers"
+publisher = "src.publisher_manager:start_publisher"
+failed-publisher = "src.publisher_manager:start_failed_publisher"
 
 [build-system]
 requires = ["hatchling>=1.26"]
@@ -68,9 +72,12 @@ ignore = [
     "B008",   # Depends() и подобные в FastAPI вызываются при объявлении — ожидаемо
     "RUF001", # Игнорирование ошибки двухсмысленности символов unicode и ascii
     "RUF002", # Ошибки связанные с кирилицей и латиницей
+    "RUF003", # Игнорирование ошибки двухсмысленности символов unicode и ascii в кирилице
     "B024", # Игнорирование отсутствия реализации у абстрактного класса
 ]
 
 [tool.ruff.format]
 quote-style = "single"
 line-ending = "auto"
+indent-style = "space"
+
