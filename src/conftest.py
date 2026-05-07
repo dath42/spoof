@@ -1,4 +1,4 @@
-"""Pytest: отдельная тестовая БД, миграции, откат транзакции на тест, AsyncSQLAlchemyConnection."""
+"""Pytest: отдельная тестовая БД, миграции, откат транзакции на тест, AsyncAlchemyConnection."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 import src.config as cfg
 from src.shared_kernel.adapters.db.cli import main
-from src.shared_kernel.adapters.db.connection import AsyncSQLAlchemyConnection
+from src.shared_kernel.adapters.db.connection import AsyncAlchemyConnection
 from src.shared_kernel.adapters.db.session import bound_session_context
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -113,8 +113,8 @@ def project_root() -> Path:
 
 
 @pytest_asyncio.fixture(scope='session', loop_scope='session')
-async def db_connection() -> AsyncIterator[AsyncSQLAlchemyConnection]:
-    conn = AsyncSQLAlchemyConnection(
+async def db_connection() -> AsyncIterator[AsyncAlchemyConnection]:
+    conn = AsyncAlchemyConnection(
         dsn=cfg.settings.db.dsn,
         connect_attempts=cfg.settings.db.connect_max_attempts,
         wait_min_s=cfg.settings.db.retry_wait_min_s,
@@ -135,11 +135,11 @@ async def db_connection() -> AsyncIterator[AsyncSQLAlchemyConnection]:
 
 
 @pytest_asyncio.fixture(scope='function', loop_scope='session')
-async def db_session(db_connection: AsyncSQLAlchemyConnection) -> AsyncIterator[AsyncSession]:
+async def db_session(db_connection: AsyncAlchemyConnection) -> AsyncIterator[AsyncSession]:
     """Одна внешняя транзакция на соединение: в конце теста rollback.
 
     Фабрика сессий на время теста привязана к этому соединению с create_savepoint,
-    чтобы AsyncSQLAlchemyUnitOfWork и AsyncSQLAlchemyTransaction (вложенные begin)
+    чтобы AsyncAlchemyUnitOfWork и вложенные begin сессии (savepoint)
     работали как SAVEPOINT внутри внешней транзакции.
 
     Сессия кладётся в ContextVar через bound_session_context совместимо с кодом,
@@ -160,3 +160,10 @@ async def db_session(db_connection: AsyncSQLAlchemyConnection) -> AsyncIterator[
             await session.close()
             db_connection.bind_session_factory(None)
             await trans.rollback()
+
+
+@pytest_asyncio.fixture(scope='function', loop_scope='session')
+async def db_session_in_active_transaction(db_session: AsyncSession) -> AsyncIterator[AsyncSession]:
+    """Та же привязанная сессия с активной ORM-транзакцией для репозиториев на SessionManager."""
+    async with db_session.begin():
+        yield db_session

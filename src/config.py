@@ -1,6 +1,17 @@
-from pydantic import AmqpDsn, BaseModel, Field, computed_field
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Literal
+from urllib.parse import quote
+
+import aio_pika
+from pydantic import BaseModel, Field, computed_field, field_validator
+
+if TYPE_CHECKING:
+    from aio_pika import ExchangeType as AioPikaExchangeType
 
 from src.shared_kernel.adapters.config.base import BaseSettings
+
+OutboxRmqExchangeType = Literal['direct', 'fanout', 'headers', 'topic']
 
 
 class AppSettings(BaseSettings):
@@ -60,17 +71,87 @@ class LoggingSettings(BaseSettings):
 
 
 class RabbitMQSettings(BaseSettings):
-    """Брокер сообщений (как в t12: поля + собранный URL)."""
+    """Параметры подключения к RabbitMQ (учётные данные, хост, vhost, TLS, heartbeat → broker_url)."""
 
     user: str = Field(default='guest', alias='RABBITMQ_DEFAULT_USER')
     password: str = Field(default='guest', alias='RABBITMQ_DEFAULT_PASS')
     host: str = Field(default='127.0.0.1', alias='RABBITMQ_HOST')
     port: int = Field(default=5672, alias='RABBITMQ_PORT')
+    vhost: str = Field(default='/', alias='RABBITMQ_VHOST')
+    ssl: bool = Field(default=False, alias='RABBITMQ_SSL')
+    heartbeat: int = Field(default=60, ge=0, alias='RABBITMQ_HEARTBEAT')
+    exchange_name: str = Field(default='logistics.outbox', alias='RABBITMQ_EXCHANGE_NAME')
+    exchange_type: OutboxRmqExchangeType = Field(default='topic', alias='RABBITMQ_EXCHANGE_TYPE')
+    exchange_durable: bool = Field(default=True, alias='RABBITMQ_EXCHANGE_DURABLE')
+
+    @field_validator('exchange_type', mode='before')
+    @classmethod
+    def _normalize_exchange_type(cls, v: object) -> object:
+        if isinstance(v, str):
+            return v.lower().strip()
+        return v
+
+    def aio_pika_exchange_type(self) -> AioPikaExchangeType:
+        """Тип exchange для aio_pika.ExchangeType (ленивый импорт aio_pika)."""
+        mapping: dict[OutboxRmqExchangeType, aio_pika.ExchangeType] = {
+            'direct': aio_pika.ExchangeType.DIRECT,
+            'fanout': aio_pika.ExchangeType.FANOUT,
+            'headers': aio_pika.ExchangeType.HEADERS,
+            'topic': aio_pika.ExchangeType.TOPIC,
+        }
+        return mapping[self.exchange_type]
+
+    @staticmethod
+    def _amqp_vhost_path(vhost: str) -> str:
+        v = (vhost or '/').strip()
+        if v in ('/', ''):
+            return '/%2F'
+        return '/' + quote(v, safe='')
 
     @computed_field
     @property
-    def url(self) -> AmqpDsn:
-        return f'amqp://{self.user}:{self.password}@{self.host}:{self.port}/'
+    def broker_url(self) -> str:
+        scheme = 'amqps' if self.ssl else 'amqp'
+        user = quote(self.user, safe='')
+        password = quote(self.password, safe='')
+        path = self._amqp_vhost_path(self.vhost)
+        base = f'{scheme}://{user}:{password}@{self.host}:{self.port}{path}'
+        if self.heartbeat > 0:
+            return f'{base}?heartbeat={self.heartbeat}'
+        return base
+
+
+class TarifficationInboxSettings(BaseSettings):
+    """Параметры работы Inbox для домена tariffication."""
+
+    chunk_size: int = Field(default=50, ge=1, alias='TARIFFICATION_SUBSCRIBERS_CHUNK_SIZE')
+    idle_timeout_ms: int = Field(default=1000, ge=0, alias='TARIFFICATION_SUBSCRIBERS_IDLE_TIMEOUT_MS')
+    idle_backoff_batch_threshold: int = Field(
+        default=1,
+        ge=1,
+        alias='TARIFFICATION_SUBSCRIBERS_IDLE_BACKOFF_BATCH_THRESHOLD',
+    )
+    max_retry_count: int = Field(default=5, ge=0, alias='TARIFFICATION_SUBSCRIBERS_MAX_RETRY_COUNT')
+
+
+class TarifficationOutboxSettings(BaseSettings):
+    """Параметры работы Outbox для домена tariffication."""
+
+    chunk_size: int = Field(default=50, ge=1, alias='TARIFFICATION_OUTBOX_CHUNK_SIZE')
+    idle_timeout_ms: int = Field(default=1000, ge=0, alias='TARIFFICATION_OUTBOX_IDLE_TIMEOUT_MS')
+    idle_backoff_batch_threshold: int = Field(
+        default=1,
+        ge=1,
+        alias='TARIFFICATION_OUTBOX_IDLE_BACKOFF_BATCH_THRESHOLD',
+    )
+    failed_chunk_size: int = Field(default=50, ge=1, alias='TARIFFICATION_OUTBOX_FAILED_CHUNK_SIZE')
+    failed_idle_timeout_ms: int = Field(default=1000, ge=0, alias='TARIFFICATION_OUTBOX_FAILED_IDLE_TIMEOUT_MS')
+    failed_idle_backoff_batch_threshold: int = Field(
+        default=1,
+        ge=1,
+        alias='TARIFFICATION_OUTBOX_FAILED_IDLE_BACKOFF_BATCH_THRESHOLD',
+    )
+    max_retries: int = Field(default=5, ge=0, alias='TARIFFICATION_OUTBOX_MAX_RETRIES')
 
 
 class Settings(BaseModel):
@@ -79,6 +160,8 @@ class Settings(BaseModel):
     db: DatabaseSettings = DatabaseSettings()
     logging: LoggingSettings = LoggingSettings()
     rmq: RabbitMQSettings = RabbitMQSettings()
+    tariffication_inbox: TarifficationInboxSettings = TarifficationInboxSettings()
+    tariffication_outbox: TarifficationOutboxSettings = TarifficationOutboxSettings()
 
 
 settings = Settings()

@@ -1,0 +1,2 @@
+class PublicationException(RuntimeError):
+    pass

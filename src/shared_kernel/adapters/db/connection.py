@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import orjson
 from sqlalchemy import text
 from sqlalchemy.exc import DisconnectionError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
@@ -8,7 +9,11 @@ from tenacity import AsyncRetrying, retry_if_exception_type, stop_after_attempt,
 from src.shared_kernel.application.exceptions.db import DBConnectionException
 
 
-class AsyncSQLAlchemyConnection:
+def _orjson_serializer(obj) -> str:
+    return orjson.dumps(obj, option=orjson.OPT_NAIVE_UTC).decode('utf-8')
+
+
+class AsyncAlchemyConnection:
     def __init__(
         self,
         dsn: str,
@@ -61,6 +66,8 @@ class AsyncSQLAlchemyConnection:
                     pool_pre_ping=self._pool_pre_ping,
                     pool_timeout=self._pool_timeout,
                     echo=self._echo,
+                    json_serializer=_orjson_serializer,
+                    json_deserializer=orjson.loads,
                 )
                 try:
                     async with engine.connect() as conn:
