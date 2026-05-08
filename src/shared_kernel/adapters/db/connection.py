@@ -6,7 +6,7 @@ from sqlalchemy.exc import DisconnectionError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 from tenacity import AsyncRetrying, retry_if_exception_type, stop_after_attempt, wait_exponential
 
-from src.shared_kernel.application.exceptions.db import DBConnectionException
+from src.shared_kernel.adapters.exceptions import DBConnectionException
 
 
 def _orjson_serializer(obj) -> str:

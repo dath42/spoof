@@ -20,3 +20,11 @@ def correlation_id_scope(value: UUID) -> Iterator[None]:
         yield
     finally:
         _correlation_id_ctx.reset(token)
+
+
+def get_trace_id() -> str | None:
+    return None
+
+
+def set_trace_id(trace_id: str):
+    pass
