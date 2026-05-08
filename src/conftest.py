@@ -5,8 +5,8 @@ from __future__ import annotations
 import contextlib
 import os
 import uuid
-from collections.abc import AsyncIterator
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import psycopg
 import pytest
@@ -20,10 +20,20 @@ from src.shared_kernel.adapters.db.cli import main
 from src.shared_kernel.adapters.db.connection import AsyncAlchemyConnection
 from src.shared_kernel.adapters.db.session import bound_session_context
 
+if TYPE_CHECKING:
+    from collections.abc import AsyncIterator
+
+    from _pytest.config import Config
+    from _pytest.config.argparsing import Parser
+
+
 _PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 _STASH_EPHEMERAL_DB = pytest.StashKey[str]()
 _STASH_ADMIN_CONNINFO = pytest.StashKey[str]()
+
+INTEGRATION_MARKER_NAME = 'integration'
+INTEGRATION_OPTION = f'--{INTEGRATION_MARKER_NAME}'
 
 
 def _async_dsn_to_alembic_sync(async_dsn: str) -> str:
@@ -167,3 +177,41 @@ async def db_session_in_active_transaction(db_session: AsyncSession) -> AsyncIte
     """Та же привязанная сессия с активной ORM-транзакцией для репозиториев на SessionManager."""
     async with db_session.begin():
         yield db_session
+
+
+def pytest_addoption(parser: Parser):
+    """Хук, добавляющий кастомные опции запуска тестов через командную строку."""
+    parser.addoption(
+        INTEGRATION_OPTION,
+        action='store_true',
+        default=False,
+        help='Run only integration tests',
+    )
+
+
+def pytest_collection_modifyitems(config: Config, items: list[pytest.Item]):
+    """
+    Хук, который вызывается после того, как все тесты собраны, но до их запуска.
+    Позволяет изменять или фильтровать список тестов.
+    """
+    integration_skip_marker = pytest.mark.skip(reason=f'Use {INTEGRATION_OPTION} option to run integration tests')
+    unit_skip_marker = pytest.mark.skip(reason=f'Remove {INTEGRATION_OPTION} option to run unit tests')
+    integration_tests_option_was_added: bool | None = config.getoption(INTEGRATION_OPTION)
+
+    for item in items:
+        item_is_located_in_integration_dir = _check_item_path_has_directory_name(item, INTEGRATION_MARKER_NAME)
+
+        # Для интеграционных тестов пропускаем тесты, не расположенные в директориях с названием "integration"
+        if integration_tests_option_was_added and item_is_located_in_integration_dir is False:
+            item.add_marker(unit_skip_marker)
+
+        # Для юнит-тестов тестов пропускаем тесты, расположенные в директориях с названием "integration"
+        elif not integration_tests_option_was_added and item_is_located_in_integration_dir is True:
+            item.add_marker(integration_skip_marker)
+
+
+def _check_item_path_has_directory_name(item: pytest.Item, directory_name: str) -> bool | None:
+    """Возвращает True, если в пути к файлу с тестами есть директория с указанным названием."""
+    if item_path_attr := getattr(item, 'path', None):
+        item_path = Path(item_path_attr)
+        return directory_name in item_path.parts
