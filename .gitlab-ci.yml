@@ -1,0 +1,74 @@
+---
+
+include:
+  - project: 'transport2/infra/gitlab-ci'
+    ref: master
+    file: 'build.yaml'
+  - project: 'transport2/infra/gitlab-ci'
+    ref: master
+    file: 'deploy.yaml'
+
+stages:
+  - build
+  - release
+  - deploy
+
+cache:
+  key: "${CI_COMMIT_REF_SLUG}"
+  paths:
+    - .cache/pip
+
+build_image_be:
+  image: registry.yandexcloud.net/cn1cnqp7dpqohs8q7l04/infra/docker:1.23.0
+  variables:
+    DOCKER_REGISTRY_IMAGE: registry.yandexcloud.net/cn1cnqp7dpqohs8q7l04/app/be
+    DOCKERFILE: deploy/docker/Dockerfile
+  only:
+    - develop
+    - stage
+    - main
+  extends: .build_docker_image_cloud
+  tags:
+    - lgs-noprod
+
+release_image_be:
+  image: registry.yandexcloud.net/cn1cnqp7dpqohs8q7l04/infra/docker:1.23.0
+  variables:
+    DOCKER_REGISTRY_IMAGE: registry.yandexcloud.net/cn1cnqp7dpqohs8q7l04/app/be
+  only:
+    - develop
+    - stage 
+    - main
+  extends: .release_docker_image
+  tags:
+    - lgs-noprod
+
+deploy_dev:
+  image: registry.yandexcloud.net/cn1cnqp7dpqohs8q7l04/infra/ansible:13.6.0.2
+  variables:
+    DEPLOYMENT_ENV: dev
+  rules:
+    - if: ($CI_COMMIT_BRANCH == "develop")
+      allow_failure: false
+    - when: never
+  environment:
+    name: dev
+    url: https://logistics.tndev.ru
+  extends: .deploy_docker_by_ansible
+  tags:
+    - lgs-noprod
+
+deploy_stage:
+  image: registry.yandexcloud.net/cn1cnqp7dpqohs8q7l04/infra/ansible:13.6.0.2
+  variables:
+    DEPLOYMENT_ENV: stage
+  rules:
+    - if: ($CI_COMMIT_BRANCH == "stage")
+      allow_failure: false
+    - when: never
+  environment:
+    name: stage
+    url: https://logistics.tnstage.ru
+  extends: .deploy_docker_by_ansible
+  tags:
+    - lgs-noprod
