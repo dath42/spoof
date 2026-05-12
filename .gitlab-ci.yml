@@ -24,7 +24,7 @@ build_image_be:
     DOCKER_REGISTRY_IMAGE: registry.yandexcloud.net/cn1cnqp7dpqohs8q7l04/app/be
     DOCKERFILE: deploy/docker/Dockerfile
   only:
-    - develop
+    - dev
     - stage
     - main
   extends: .build_docker_image_cloud
@@ -36,7 +36,7 @@ release_image_be:
   variables:
     DOCKER_REGISTRY_IMAGE: registry.yandexcloud.net/cn1cnqp7dpqohs8q7l04/app/be
   only:
-    - develop
+    - dev
     - stage 
     - main
   extends: .release_docker_image
@@ -48,7 +48,7 @@ deploy_dev:
   variables:
     DEPLOYMENT_ENV: dev
   rules:
-    - if: ($CI_COMMIT_BRANCH == "develop")
+    - if: ($CI_COMMIT_BRANCH == "dev")
       allow_failure: false
     - when: never
   environment:
