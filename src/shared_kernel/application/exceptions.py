@@ -1,7 +1,7 @@
-from src.shared_kernel.domain.exceptions import BaseDomainException, InvalidDataException
+from src.shared_kernel.domain.exceptions import DomainException, InvalidDataException
 
 
-class ApplicationException(BaseDomainException):
+class ApplicationException(DomainException):
     """Ошибка уровня application"""
 
 
@@ -13,13 +13,9 @@ class InvalidQueryException(InvalidDataException):
     """Ошибка не правильного query"""
 
 
-class UnauthorizedException(BaseDomainException):
+class UnauthorizedException(DomainException):
     """Ошибка, что запрос не авторизован"""
 
 
-class PermissionDeniedException(BaseDomainException):
+class PermissionDeniedException(DomainException):
     """Ошибка, что не хватает доступов для выполнения запроса"""
-
-
-class EmptyOutboxException(BaseDomainException):
-    """Ошибка, что отсутствует outbox"""

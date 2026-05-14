@@ -79,9 +79,9 @@ class TestOutboxRMQPublisher:
         self,
         outbox_in_memory_repo: InMemoryOutbox,
         outbox_rmq_publisher: OutboxRmqPublisher,
-        outbox_row_status,
         rmq_connect_mock: dict,
         create_outbox_seed_dto_factory,
+        outbox_row_status,
     ) -> None:
         # arrange
         await outbox_in_memory_repo.seed_from_create_dto([create_outbox_seed_dto_factory()])
@@ -228,6 +228,7 @@ class TestOutboxRMQPublisher:
         outbox_failed_row_status,
         rmq_connect_mock: dict,
         create_outbox_seed_dto_factory,
+        outbox_row_status,
     ) -> None:
         # arrange
         await outbox_in_memory_failed_outbox.seed_from_create_dto(

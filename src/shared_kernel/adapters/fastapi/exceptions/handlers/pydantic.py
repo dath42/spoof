@@ -19,7 +19,7 @@ def request_validation_error_handler(request: Request, exc: RequestValidationErr
     payload = ExceptionResponse(
         message='Ошибка валидации входных данных',
         code='REQUEST_VALIDATION_ERROR',
-        details={'detail': jsonable_encoder(exc.errors())},
+        details=jsonable_encoder(exc.errors()),
     )
     return JSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -33,7 +33,7 @@ def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse
 
     Полезная нагрузка ``{"detail": ...}`` переносится в ``details`` (ключ ``detail``).
     """
-    exc_headers = getattr(exc, 'headers', {})
+    exc_headers = dict(exc.headers) if exc.headers is not None else {}
     merged_headers = {**tracking_headers_from_request(request), **exc_headers}
     if not is_body_allowed_for_status_code(exc.status_code):
         return Response(status_code=exc.status_code, headers=merged_headers)
@@ -42,7 +42,7 @@ def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse
     payload = ExceptionResponse(
         message=message,
         code='HTTP_EXCEPTION',
-        details={'detail': detail_payload},
+        details=detail_payload,
     )
     return JSONResponse(
         status_code=exc.status_code,

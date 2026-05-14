@@ -231,13 +231,4 @@ Temporary Items
 .apdisk
 
 # Project
-t12/uploaded-files
 .env
-libs_dist/
-deploy/secrets_private
-deploy/docker-swarm/docker-compose-db.yaml
-data/
-/src/api/public/client/jsonschema_docs/
-/t12/static/
-/src/user_manual/
-/src/user_manual.json

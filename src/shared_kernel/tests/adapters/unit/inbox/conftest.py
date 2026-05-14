@@ -16,6 +16,9 @@ from src.shared_kernel.application.abstract_logger import StubLogger
 from src.shared_kernel.application.command import Command
 from src.shared_kernel.application.enums import InboxEventStatusesEnum, InboxOutboxEventTypesEnum
 from src.shared_kernel.application.inbox.dto import CreateInboxEventRepoInput
+from src.shared_kernel.application.result import Result
+from src.shared_kernel.domain.abstract_repo import AbstractRepo
+from src.shared_kernel.domain.services import DomainService
 
 SAMPLE_ROUTING_KEY = 'pytest.InboxSample'
 SAMPLE_EVENT_NAME = 'pytest.InboxSample'
@@ -29,7 +32,7 @@ class InboxSampleSchema(AbstractInboxSubscriberSchema):
 
 
 class _StubInboxCommandAction(AbstractCommandAction):
-    async def act(self, cmd: Command) -> None:
+    async def execute_command(self, cmd: Command) -> Result | None:
         return None
 
 
@@ -93,7 +96,12 @@ def inbox_in_memory_uow() -> AsyncInMemoryUnitOfWork:
 
 @pytest.fixture
 def inbox_command_action() -> AbstractCommandAction:
-    return _StubInboxCommandAction(uow=None, outbox=None)
+    return _StubInboxCommandAction(
+        uow=None,
+        logger=StubLogger(),
+        outbox=None,
+        domain_service=DomainService(repo=AbstractRepo()),
+    )
 
 
 @pytest.fixture

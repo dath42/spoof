@@ -1,6 +1,8 @@
 from pydantic_settings import BaseSettings as PydanticBaseSettings
 from pydantic_settings import SettingsConfigDict
 
+from src.shared_kernel.application.config import Config
+
 
 class BaseSettings(PydanticBaseSettings):
     """Базовый класс для настроек"""
@@ -10,3 +12,5 @@ class BaseSettings(PydanticBaseSettings):
         case_sensitive=False,
         extra='ignore',
     )
+
+    def to_config(self) -> Config: ...

@@ -1,0 +1,2 @@
+class EmptySessionException(Exception):
+    pass
