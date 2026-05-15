@@ -1,4 +1,4 @@
-from src.shared_kernel.domain.enums import LabeledStrEnum
+from src.shared_kernel.adapters.enums import LabeledStrEnum
 
 
 class DeliveryTypeEnum(LabeledStrEnum):
