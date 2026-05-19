@@ -131,6 +131,7 @@ dmypy.json
 
 .vscode
 .zed
+codebook.toml
 
 # Gradle and Maven with auto-import
 # When using Gradle or Maven with auto-import, you should exclude module files,
@@ -229,6 +230,9 @@ Icon
 Network Trash Folder
 Temporary Items
 .apdisk
+
+# Linters
+.ruff_cache
 
 # Project
 .env

@@ -1,0 +1,19 @@
+from fastapi import APIRouter
+
+from src.api.web.tariffication.v1.delivery_rates.copy_delivery_rate.endpoint import copy_delivery_rate_router_v1
+from src.api.web.tariffication.v1.delivery_rates.create_delivery_rate.endpoint import create_delivery_rate_router_v1
+from src.api.web.tariffication.v1.delivery_rates.get_delivery_rate.endpoint import get_delivery_rate_router_v1
+from src.api.web.tariffication.v1.delivery_rates.get_delivery_rates.endpoint import get_delivery_rates_router_v1
+from src.api.web.tariffication.v1.delivery_rates.update_delivery_rate.endpoint import update_delivery_rate_router_v1
+from src.api.web.tariffication.v1.delivery_rates.update_delivery_rate_status.endpoint import (
+    update_delivery_rate_status_router_v1,
+)
+
+delivery_rates_router_v1 = APIRouter(prefix='/delivery-rates', tags=['delivery_rates'])
+
+delivery_rates_router_v1.include_router(update_delivery_rate_status_router_v1)
+delivery_rates_router_v1.include_router(copy_delivery_rate_router_v1)
+delivery_rates_router_v1.include_router(create_delivery_rate_router_v1)
+delivery_rates_router_v1.include_router(get_delivery_rate_router_v1)
+delivery_rates_router_v1.include_router(get_delivery_rates_router_v1)
+delivery_rates_router_v1.include_router(update_delivery_rate_router_v1)

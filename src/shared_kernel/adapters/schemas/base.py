@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict, RootModel
+from pydantic import BaseModel, ConfigDict, Field, RootModel
 from pydantic.alias_generators import to_camel
 
 from src.shared_kernel.application.command import Command
@@ -63,3 +63,7 @@ class OutputSchema(BaseSchema):
     @classmethod
     def from_result(cls, dto: Result) -> OutputSchema:
         pass
+
+
+class IDSchema(BaseSchema):
+    id: int = Field(alias='ID', description='ID сущности', json_schema_extra={'example': 1234})

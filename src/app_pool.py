@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from src.api.app import APIApplication
-from src.api.web.v1.tariffication.adapters.repo import TarifficationForReadAlchemyRepo
+from src.api.web.tariffication.adapters.repo import TarifficationForReadAlchemyRepo
 from src.config import settings
 from src.shared_kernel.adapters.db.connection import AsyncAlchemyConnection
 from src.shared_kernel.adapters.db.session_manager import AsyncAlchemySessionManager

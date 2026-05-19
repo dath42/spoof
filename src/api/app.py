@@ -1,5 +1,5 @@
-from src.api.web.v1.tariffication.actions_mapping import tariffication_actions_mapping
-from src.api.web.v1.tariffication.domain.repo import TarifficationForReadAbstractRepo
+from src.api.web.tariffication.actions_mapping import tariffication_actions_mapping
+from src.api.web.tariffication.domain.repo import TarifficationForReadAbstractRepo
 from src.shared_kernel.application.abstract_logger import AbstractLogger
 from src.shared_kernel.application.abstract_unit_of_work import AbstractUnitOfWork
 from src.shared_kernel.application.app import AbstractApplication
