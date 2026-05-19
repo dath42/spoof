@@ -21,8 +21,6 @@ dependencies = [
 
 [project.scripts]
 migration-tool = "src.shared_kernel.adapters.db.cli:main"
-subscribers = "src.subscriber_manager:start_subscribers"
-failed-subscribers = "src.subscriber_manager:start_failed_subscribers"
 publisher = "src.publisher_manager:start_publisher"
 failed-publisher = "src.publisher_manager:start_failed_publisher"
 

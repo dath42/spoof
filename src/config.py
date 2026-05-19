@@ -6,7 +6,7 @@ from urllib.parse import quote
 import aio_pika
 from pydantic import BaseModel, Field, computed_field, field_validator
 
-from src.tariffication.adapters.config import TarifficationInboxSettings, TarifficationOutboxSettings
+from src.tariffication.adapters.config import TarifficationOutboxSettings
 
 if TYPE_CHECKING:
     from aio_pika import ExchangeType as AioPikaExchangeType
@@ -149,7 +149,6 @@ class Settings(BaseModel):
     db: DatabaseSettings = DatabaseSettings()
     logging: LoggingSettings = LoggingSettings()
     rmq: RabbitMQSettings = RabbitMQSettings()
-    tariffication_inbox: TarifficationInboxSettings = TarifficationInboxSettings()
     tariffication_outbox: TarifficationOutboxSettings = TarifficationOutboxSettings()
 
 
