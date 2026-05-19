@@ -1,0 +1,21 @@
+from fastapi import APIRouter, status
+
+from src.api.responses import BASE_EXCEPTIONS_RESPONSES
+from src.api.web.tariffication.v1.extra_services_rates.update_extra_service.request import (
+    UpdateExtraServicesRateRequest,
+)
+
+update_extra_service_router_v1 = APIRouter()
+
+
+@update_extra_service_router_v1.put(
+    path='/',
+    name='Обновить дополнительную услугу',
+    description='Обновляет дополнительную услугу',
+    status_code=status.HTTP_200_OK,
+    responses=BASE_EXCEPTIONS_RESPONSES,
+)
+async def update_extra_service_endpoint(
+    input_schema: UpdateExtraServicesRateRequest,
+):
+    pass

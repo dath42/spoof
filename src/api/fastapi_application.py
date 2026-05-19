@@ -89,7 +89,7 @@ class FastAPIApplication:
         self._configure_dependencies(app_pool=app_pool)
 
     def _configure_routes(self):
-        self.fastapi_app.include_router(web_router.router, prefix='/web')
+        self.fastapi_app.include_router(web_router.web_router_v1, prefix='/web')
 
     def _configure_middlewares(self):
         self.fastapi_app.add_middleware(
