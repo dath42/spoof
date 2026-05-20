@@ -26,6 +26,7 @@ class InboxEventBase(Base):
     )
     event: Mapped[str] = mapped_column()
     source: Mapped[str] = mapped_column()
+    action: Mapped[str] = mapped_column()
     event_version: Mapped[int | None] = mapped_column(sa.SmallInteger)
     payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
     retry_count: Mapped[int | None] = mapped_column(sa.SmallInteger)
@@ -36,17 +37,22 @@ class InboxEventBase(Base):
     correlation_id: Mapped[UUID] = mapped_column(sa.UUID)
     trace_id: Mapped[UUID | None] = mapped_column(sa.UUID)
 
-    __table_args__ = (
-        sa.Index(
-            'idx_inbox_event_status_received',
-            'status',
-            'created_at',
-            postgresql_where=(sa.column('status', sa.String) == InboxEventStatusesEnum.RECEIVED.value),
-        ),
-        sa.Index(
-            'idx_inbox_event_status_failed',
-            'status',
-            'created_at',
-            postgresql_where=(sa.column('status', sa.String) == InboxEventStatusesEnum.FAILED.value),
-        ),
-    )
+    @staticmethod
+    def get_table_args(domain: str) -> tuple[sa.Index | dict[str, str], ...]:
+        return (
+            sa.Index(
+                f'idx_{domain}_inbox_event_status_received',
+                'status',
+                'action',
+                'created_at',
+                postgresql_where=(sa.column('status', sa.String) == InboxEventStatusesEnum.RECEIVED.value),
+            ),
+            sa.Index(
+                f'idx_{domain}_inbox_event_status_failed',
+                'status',
+                'action',
+                'created_at',
+                postgresql_where=(sa.column('status', sa.String) == InboxEventStatusesEnum.FAILED.value),
+            ),
+            {'schema': domain},
+        )

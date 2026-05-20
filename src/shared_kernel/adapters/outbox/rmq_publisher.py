@@ -253,7 +253,8 @@ class OutboxRmqPublisher:
         )
 
         try:
-            await self._exchange.publish(message, routing_key=prepared.routing_key)
+            # mandatory=False делается для того, чтобы не выпадала ошибка в случае отсутствия подписки на событие
+            await self._exchange.publish(message, routing_key=prepared.routing_key, mandatory=False)
         except Exception as exc:
             self._logger.error(
                 f'RabbitMQ: ошибка публикации event id:{event.id}, routing_key: {prepared.routing_key} pid={self._pid}',
