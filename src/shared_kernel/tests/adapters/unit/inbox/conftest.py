@@ -18,7 +18,9 @@ from src.shared_kernel.application.enums import InboxEventStatusesEnum, InboxOut
 from src.shared_kernel.application.inbox.dto import CreateInboxEventRepoInput
 from src.shared_kernel.application.result import Result
 from src.shared_kernel.domain.abstract_repo import AbstractRepo
-from src.shared_kernel.domain.services import DomainService
+from src.shared_kernel.domain.argument import Argument
+from src.shared_kernel.domain.result import DomainResult
+from src.shared_kernel.domain.services import AbstractDomainService
 
 SAMPLE_ROUTING_KEY = 'pytest.InboxSample'
 SAMPLE_EVENT_NAME = 'pytest.InboxSample'
@@ -29,6 +31,11 @@ class InboxSampleSchema(AbstractInboxSubscriberSchema):
 
     def to_command(self) -> Command:
         return Command()
+
+
+class _StubDomainService(AbstractDomainService):
+    async def execute(self, argument: Argument) -> DomainResult:
+        return DomainResult(events=[])
 
 
 class _StubInboxCommandAction(AbstractCommandAction):
@@ -100,7 +107,7 @@ def inbox_command_action() -> AbstractCommandAction:
         uow=None,
         logger=StubLogger(),
         outbox=None,
-        domain_service=DomainService(repo=AbstractRepo()),
+        domain_service=_StubDomainService(repo=AbstractRepo()),
     )
 
 

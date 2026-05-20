@@ -13,7 +13,7 @@ from src.shared_kernel.application.result import Result
 from src.shared_kernel.domain.abstract_repo import AbstractRepo
 from src.shared_kernel.domain.event import DomainEvent
 from src.shared_kernel.domain.mixins import AsyncCheckRulesMixin
-from src.shared_kernel.domain.services import DomainService
+from src.shared_kernel.domain.services import AbstractDomainService
 
 
 class Action(AsyncCheckRulesMixin[AbstractApplicationRule]):
@@ -30,7 +30,7 @@ class Action(AsyncCheckRulesMixin[AbstractApplicationRule]):
         self.uow = uow
 
 
-class AbstractCommandAction[DomainServiceType: DomainService, ConfigType: Config | None](Action, ABC):
+class AbstractCommandAction[DomainServiceType: AbstractDomainService, ConfigType: Config | None](Action, ABC):
     """Абстрактный класс командного экшена. Принимает команду для выполнения операций изменения в системе."""
 
     def __init__(

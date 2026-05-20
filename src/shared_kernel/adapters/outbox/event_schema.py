@@ -9,7 +9,6 @@ from src.shared_kernel.domain.event import DomainEvent
 
 class OutboxEventSchema(BaseSchema, ABC):
     data: BaseSchema
-    routing_key: str
     version: int | None = None
     event_type: InboxOutboxEventTypesEnum
 

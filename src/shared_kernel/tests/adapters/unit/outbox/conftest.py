@@ -24,8 +24,10 @@ from src.shared_kernel.application.enums import InboxOutboxEventTypesEnum, Outbo
 from src.shared_kernel.application.outbox.dto import OutboxEventRepoOutputDTO
 from src.shared_kernel.application.result import Result
 from src.shared_kernel.domain.abstract_repo import AbstractRepo
+from src.shared_kernel.domain.argument import Argument
 from src.shared_kernel.domain.event import DomainEvent
-from src.shared_kernel.domain.services import DomainService
+from src.shared_kernel.domain.result import DomainResult
+from src.shared_kernel.domain.services import AbstractDomainService
 
 OUTBOX_PUBLISHER_SAMPLE_ROUTING_KEY_A = 'pytest.outbox_publisher.a'
 OUTBOX_PUBLISHER_SAMPLE_ROUTING_KEY_B = 'pytest.outbox_publisher.b'
@@ -210,6 +212,11 @@ def outbox_failed_row_status(outbox_in_memory_failed_outbox: InMemoryOutbox):
     return _status
 
 
+class _StubDomainService(AbstractDomainService):
+    async def execute(self, argument: Argument) -> DomainResult:
+        return DomainResult(events=[])
+
+
 class _OutboxUnitTestCommandAction(AbstractCommandAction):
     async def execute_command(self, cmd: Command) -> Result | None:
         return None
@@ -221,7 +228,7 @@ def outbox_command_action_with_memory_outbox(outbox_in_memory_repo: InMemoryOutb
         uow=None,
         logger=StubLogger(),
         outbox=outbox_in_memory_repo,
-        domain_service=DomainService(repo=AbstractRepo()),
+        domain_service=_StubDomainService(repo=AbstractRepo()),
     )
 
 
