@@ -17,12 +17,14 @@ dependencies = [
     "sqlalchemy[asyncio]>=2.0.48",
     "tenacity>=9.0.0",
     "uvicorn>=0.42.0",
+    "apscheduler>=3.11.2",
 ]
 
 [project.scripts]
 migration-tool = "src.shared_kernel.adapters.db.cli:main"
 publisher = "src.publisher_manager:start_publisher"
 failed-publisher = "src.publisher_manager:start_failed_publisher"
+scheduler = "src.scheduler_manager:main"
 
 [build-system]
 requires = ["hatchling>=1.26"]
