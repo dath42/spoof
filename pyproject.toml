@@ -25,6 +25,9 @@ migration-tool = "src.shared_kernel.adapters.db.cli:main"
 publisher = "src.publisher_manager:start_publisher"
 failed-publisher = "src.publisher_manager:start_failed_publisher"
 scheduler = "src.scheduler_manager:main"
+inbox = "src.inbox_manager:start_inbox"
+subscriber = "src.inbox_manager:start_subscriber"
+failed-subscriber = "src.inbox_manager:start_failed_subscriber"
 
 [build-system]
 requires = ["hatchling>=1.26"]
