@@ -143,9 +143,17 @@ class RabbitMQSettings(BaseSettings):
         return base
 
 
+class AdminSiteSettings(BaseSettings):
+    """Параметры административной панели"""
+
+    admin_api_prefix: str = Field(default='/admin', alias='ADMIN_API_PREFIX')
+    admin_title: str = Field(default='ТН Логистика. Админ', alias='ADMIN_TITLE')
+
+
 class Settings(BaseModel):
     app: AppSettings = AppSettings()
     api: APISettings = APISettings()
+    admin_site: AdminSiteSettings = AdminSiteSettings()
     db: DatabaseSettings = DatabaseSettings()
     logging: LoggingSettings = LoggingSettings()
     rmq: RabbitMQSettings = RabbitMQSettings()

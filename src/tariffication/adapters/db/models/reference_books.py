@@ -189,6 +189,9 @@ class NomenclatureParent(Parent, IsArchived, GUID, Base):
         lazy='selectin',
     )
 
+    def __str__(self):
+        return f'{self.name} ({self.guid})'
+
 
 m2m_product_group_nomenclature = sa.Table(
     'm2m_product_group_nomenclature',
@@ -244,6 +247,9 @@ class Nomenclature(IsArchived, GUID, Base):
         back_populates='nomenclatures',
     )
 
+    def __str__(self):
+        return f'{self.name} ({self.guid})'
+
 
 class Region(Parent, GUID, Base):
     __tablename__ = 'regions'
@@ -271,6 +277,9 @@ class Region(Parent, GUID, Base):
     )
     timezones: Mapped[list[RegionTimeZone]] = relationship(back_populates='region', lazy='selectin')
     railway_stations: Mapped[list[RailwayStation]] = relationship(back_populates='region')
+
+    def __str__(self):
+        return f'{self.name}'
 
 
 class RegionTimeZone(IsArchived, GUID, Base):

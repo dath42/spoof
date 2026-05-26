@@ -9,7 +9,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from src.shared_kernel.adapters.db.model_base import GUID, Base, IsExternal
 from src.shared_kernel.adapters.db.types import DecimalType, EnumType
 from src.shared_kernel.domain.enums import CurrencyEnum, VATEnum
-from src.tariffication.adapters.db.models.dictionaries import ProductGroup, RailwayStation, Region, VehicleType
+from src.tariffication.adapters.db.models.reference_books import ProductGroup, RailwayStation, Region, VehicleType
 from src.tariffication.adapters.db.models.users import ResponsiblePerson
 from src.tariffication.domain.enums import (
     DeliveryRulesEnum,
