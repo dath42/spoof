@@ -18,6 +18,21 @@ services:
       mq:
         condition: service_healthy
 
+  admin:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile
+    env_file:
+      - .env
+    ports:
+      - "${COMPOSE_APP_ADMIN_PORT}:8000"
+    volumes:
+      - ./src:/app/src:cached
+    command: uv run uvicorn src.admin_app:admin_fastapi_app --host 0.0.0.0 --port 8000
+    depends_on:
+      db:
+        condition: service_healthy
+
   db:
     image: postgres:17-alpine
     env_file:

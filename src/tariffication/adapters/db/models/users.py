@@ -2,7 +2,7 @@ import sqlalchemy as sa
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.shared_kernel.adapters.db.model_base import GUID, Base, IsArchived
-from src.tariffication.adapters.db.models.dictionaries import OKS, Division
+from src.tariffication.adapters.db.models.reference_books import OKS, Division
 
 
 class User(Base):

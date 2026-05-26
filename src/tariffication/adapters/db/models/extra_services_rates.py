@@ -11,7 +11,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from src.shared_kernel.adapters.db.model_base import GUID, Base, IsArchived, IsExternal, Parent
 from src.shared_kernel.adapters.db.types import DecimalType, EnumType
 from src.shared_kernel.domain.enums import CurrencyEnum, VATEnum
-from src.tariffication.adapters.db.models.dictionaries import Nomenclature, Region
+from src.tariffication.adapters.db.models.reference_books import Nomenclature, Region
 from src.tariffication.adapters.db.models.users import ResponsiblePerson
 from src.tariffication.domain.enums import (
     CounterpartyTypesEnum,
@@ -48,6 +48,9 @@ class GeographicRuleParent(Parent, Base):
         lazy='selectin',
     )
 
+    def __str__(self):
+        return f'{self.name}'
+
 
 class GeographicRule(IsExternal, IsArchived, GUID, Base):
     __tablename__ = 'geographics_rules'
@@ -73,6 +76,9 @@ class GeographicRule(IsExternal, IsArchived, GUID, Base):
         back_populates='geographics_rule',
         lazy='selectin',
     )
+
+    def __str__(self):
+        return f'{self.name} (для {self.vehicle_type})'
 
 
 class AdditionalTransportExpenseParent(Parent, Base):

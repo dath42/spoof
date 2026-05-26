@@ -1,7 +1,7 @@
 """LGS-85: Tariffication Job Store model
 
 Revision ID: 0d57785b6123
-Revises: 74899980982d
+Revises: cd85cab0b4d5
 Create Date: 2026-05-22 11:07:28.515754
 
 """
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision: str = '0d57785b6123'
-down_revision: Union[str, Sequence[str], None] = '74899980982d'
+down_revision: Union[str, Sequence[str], None] = 'cd85cab0b4d5'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
