@@ -35,17 +35,20 @@ class OutboxEventBase(Base):
     correlation_id: Mapped[UUID] = mapped_column(sa.UUID)
     trace_id: Mapped[UUID | None] = mapped_column(sa.UUID)
 
-    __table_args__ = (
-        sa.Index(
-            'idx_outbox_event_status_new',
-            'status',
-            'created_at',
-            postgresql_where=(sa.column('status', sa.String) == OutboxEventStatusesEnum.NEW.value),
-        ),
-        sa.Index(
-            'idx_outbox_event_status_failed',
-            'status',
-            'created_at',
-            postgresql_where=(sa.column('status', sa.String) == OutboxEventStatusesEnum.FAILED.value),
-        ),
-    )
+    @classmethod
+    def get_table_args(cls, domain: str) -> tuple[sa.Index | dict[str, str], ...]:
+        return (
+            sa.Index(
+                f'idx_{domain}_outbox_event_status_new',
+                'status',
+                'created_at',
+                postgresql_where=(sa.column('status', sa.String) == OutboxEventStatusesEnum.NEW.value),
+            ),
+            sa.Index(
+                f'idx_{domain}_outbox_event_status_failed',
+                'status',
+                'created_at',
+                postgresql_where=(sa.column('status', sa.String) == OutboxEventStatusesEnum.FAILED.value),
+            ),
+            {'schema': domain},
+        )

@@ -80,6 +80,9 @@ ignore = [
     "B024", # Игнорирование отсутствия реализации у абстрактного класса
 ]
 
+[tool.ruff.lint.isort]
+lines-after-imports = 2
+
 [tool.ruff.format]
 quote-style = "single"
 line-ending = "auto"
