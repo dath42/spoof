@@ -5,6 +5,7 @@ from src.api.web.tariffication.v1.geographic_rules.update_geographic_rule.reques
     UpdateGeographicRuleRequest,
 )
 
+
 update_geographic_rule_router_v1 = APIRouter()
 
 

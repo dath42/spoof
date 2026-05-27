@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 from src.config import settings
 from src.shared_kernel.application.utils.string import truncate_values
 
+
 if TYPE_CHECKING:
     from loguru import Record
 

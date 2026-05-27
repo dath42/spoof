@@ -9,6 +9,7 @@ from src.api.web.tariffication.v1.responsible_persons.get_responsible_persons.re
     GetResponsiblePersonsResponse,
 )
 
+
 get_responsible_persons_router_v1 = APIRouter()
 
 

@@ -16,9 +16,10 @@ from sqlalchemy.engine.url import make_url
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import src.config as cfg
-from src.shared_kernel.adapters.db.cli import main
+from src.shared_kernel.adapters.db.cli import discover_migration_domains, main
 from src.shared_kernel.adapters.db.connection import AsyncAlchemyConnection
 from src.shared_kernel.adapters.db.session import bound_session_context
+
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -40,16 +41,6 @@ def _async_dsn_to_alembic_sync(async_dsn: str) -> str:
     if '+asyncpg' in async_dsn:
         return async_dsn.replace('postgresql+asyncpg', 'postgresql+psycopg', 1)
     return async_dsn
-
-
-def _discover_migration_domains(project_root: Path) -> list[str]:
-    domains: set[str] = set()
-    for path in project_root.glob('src/*/adapters/db/alembic/versions/*.py'):
-        if path.name.startswith('_'):
-            continue
-        domain = path.relative_to(project_root / 'src').parts[0]
-        domains.add(domain)
-    return sorted(domains)
 
 
 def _run_domain_migrations(domain: str, sync_dsn: str, project_root: Path) -> None:
@@ -100,7 +91,7 @@ def pytest_configure(config: pytest.Config) -> None:
 
     cfg.settings = cfg.Settings()
 
-    for domain in _discover_migration_domains(_PROJECT_ROOT):
+    for domain in discover_migration_domains(_PROJECT_ROOT):
         _run_domain_migrations(domain, sync_for_migrations, _PROJECT_ROOT)
 
     if ephemeral_db is not None and admin_conninfo is not None:

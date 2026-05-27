@@ -26,6 +26,7 @@ from src.shared_kernel.application.abstract_logger import AbstractLogger
 from src.shared_kernel.application.command import Command
 from src.shared_kernel.application.scheduler.abstract_scheduler import AbstractScheduler, SchedulerJob
 
+
 _current_application: ContextVar[AbstractApplication] = ContextVar('current_scheduler_execution_context_application')
 
 

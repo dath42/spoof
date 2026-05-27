@@ -3,10 +3,10 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from shared_kernel.adapters.schemas.base import Response
+from src.shared_kernel.adapters.schemas.base import OutputSchema
 
 
-class RefreshTokenResponse(Response):
+class RefreshTokenResponse(OutputSchema):
     token: str
     expires_at: datetime
 

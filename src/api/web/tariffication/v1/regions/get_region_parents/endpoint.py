@@ -3,6 +3,7 @@ from fastapi import APIRouter, status
 from src.api.responses import BASE_EXCEPTIONS_RESPONSES
 from src.api.web.tariffication.v1.regions.get_region_parents.response import GetRegionParentsResponse
 
+
 get_region_parents_router_v1 = APIRouter()
 
 

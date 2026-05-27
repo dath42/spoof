@@ -15,6 +15,7 @@ from src.shared_kernel.application.outbox.dto import OutboxEventRepoOutputDTO
 from src.tariffication.adapters.db.models.outbox import OutboxEvent
 from src.tariffication.adapters.outbox.outbox import TarifficationOutbox
 
+
 TARIFFICATION_OUTBOX_TEST_SOURCE = 'tariffication.tests.integration.outbox'
 TARIFFICATION_OUTBOX_SAMPLE_EVENT = 'pytest.TarifficationOutboxSample'
 

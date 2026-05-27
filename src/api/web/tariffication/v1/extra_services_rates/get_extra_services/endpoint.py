@@ -5,6 +5,7 @@ from src.api.responses import BASE_EXCEPTIONS_RESPONSES
 from src.api.web.tariffication.v1.extra_services_rates.get_extra_services.query import GetExtraServicesRatesInputQuery
 from src.api.web.tariffication.v1.extra_services_rates.get_extra_services.response import GetExtraServicesRatesResponse
 
+
 get_extra_services_router_v1 = APIRouter()
 
 

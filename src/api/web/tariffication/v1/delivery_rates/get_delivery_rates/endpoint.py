@@ -5,6 +5,7 @@ from src.api.responses import BASE_EXCEPTIONS_RESPONSES
 from src.api.web.tariffication.v1.delivery_rates.get_delivery_rates.query import GetDeliveryRatesWebInputQuery
 from src.api.web.tariffication.v1.delivery_rates.get_delivery_rates.response import GetDeliveryRatesWebResponse
 
+
 get_delivery_rates_router_v1 = APIRouter()
 
 

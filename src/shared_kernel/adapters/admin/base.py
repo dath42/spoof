@@ -13,6 +13,7 @@ from wtforms import Form, SelectField
 
 from src.shared_kernel.adapters.admin.fields import RawIDSelectField
 
+
 if TYPE_CHECKING:
     from src.shared_kernel.adapters.db.model_base import Base as ORMModelBase
 

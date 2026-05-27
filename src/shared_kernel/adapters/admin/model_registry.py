@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+
 if TYPE_CHECKING:
     from src.shared_kernel.adapters.admin.base import AdminModelView
     from src.shared_kernel.adapters.db.model_base import Base as ORMModelBase

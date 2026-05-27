@@ -2,6 +2,7 @@ from starlette import status
 
 from src.shared_kernel.adapters.fastapi.exceptions.schemas import ExceptionResponse
 
+
 HTTP_400_BAD_REQUEST = {'description': 'Ошибка в запросе', 'model': ExceptionResponse}
 HTTP_401_UNAUTHORIZED = {'description': 'Неавторизованный запрос', 'model': ExceptionResponse}
 HTTP_403_FORBIDDEN = {'description': 'Недостаточно прав', 'model': ExceptionResponse}

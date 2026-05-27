@@ -5,6 +5,7 @@ from src.api.responses import BASE_EXCEPTIONS_RESPONSES
 from src.api.web.tariffication.v1.nomenclatures.get_nomenclatures.query import GetNomenclaturesInputQuery
 from src.api.web.tariffication.v1.nomenclatures.get_nomenclatures.response import GetNomenclaturesResponse
 
+
 get_nomenclatures_router_v1 = APIRouter()
 
 

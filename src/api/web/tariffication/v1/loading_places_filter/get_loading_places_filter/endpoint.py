@@ -9,6 +9,7 @@ from src.api.web.tariffication.v1.loading_places_filter.get_loading_places_filte
     GetLoadingPlacesFilterResponse,
 )
 
+
 get_loading_places_filter_router_v1 = APIRouter()
 
 

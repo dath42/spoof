@@ -2,6 +2,7 @@ from enum import StrEnum
 
 import sqlalchemy as sa
 
+
 # Общая типизация колонки для Decimal
 DecimalType = sa.Numeric(precision=12, scale=2)
 

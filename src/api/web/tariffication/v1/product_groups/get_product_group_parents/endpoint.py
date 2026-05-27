@@ -9,6 +9,7 @@ from src.api.web.tariffication.v1.product_groups.get_product_group_parents.respo
     GetProductGroupParentsResponse,
 )
 
+
 get_product_group_parents_router_v1 = APIRouter()
 
 

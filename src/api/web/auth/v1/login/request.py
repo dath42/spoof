@@ -1,9 +1,9 @@
 from pydantic import Field
 
-from shared_kernel.adapters.schemas.base import Request
+from src.shared_kernel.adapters.schemas.base import InputSchema
 
 
-class LoginRequest(Request):
+class LoginRequest(InputSchema):
     code: str = Field(description='Код Цифрового профиля')
 
     def to_command(self): ...

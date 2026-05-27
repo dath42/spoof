@@ -6,6 +6,7 @@ from wtforms import fields
 
 from src.shared_kernel.adapters.admin.widgets import RawIDSelectWidget
 
+
 if TYPE_CHECKING:
     from src.shared_kernel.adapters.admin import AdminModelView
 

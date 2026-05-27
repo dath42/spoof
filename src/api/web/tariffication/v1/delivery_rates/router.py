@@ -9,6 +9,7 @@ from src.api.web.tariffication.v1.delivery_rates.update_delivery_rate_status.end
     update_delivery_rate_status_router_v1,
 )
 
+
 delivery_rates_router_v1 = APIRouter(prefix='/delivery-rates', tags=['delivery_rates'])
 
 delivery_rates_router_v1.include_router(update_delivery_rate_status_router_v1)

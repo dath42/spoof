@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any
 
 from src.shared_kernel.domain.abstract_rules import AbstractAsyncRule, AbstractDomainRule
 
+
 if TYPE_CHECKING:
     from src.shared_kernel.domain.aggregate import AggregateRoot
     from src.shared_kernel.domain.entity import Entity

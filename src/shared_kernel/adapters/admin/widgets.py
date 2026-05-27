@@ -8,6 +8,7 @@ from wtforms.widgets import html_params
 
 from src.config import settings
 
+
 if TYPE_CHECKING:
     from src.shared_kernel.adapters.admin.fields import RawIDSelectField
 

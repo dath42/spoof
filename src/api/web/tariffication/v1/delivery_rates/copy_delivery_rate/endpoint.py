@@ -4,6 +4,7 @@ from src.api.responses import BASE_EXCEPTIONS_RESPONSES
 from src.api.web.tariffication.v1.delivery_rates.copy_delivery_rate.request import CopyDeliveryRateRequest
 from src.api.web.tariffication.v1.delivery_rates.copy_delivery_rate.response import CopyDeliveryRateResponse
 
+
 copy_delivery_rate_router_v1 = APIRouter()
 
 

@@ -5,6 +5,7 @@ from src.api.web.tariffication.v1.extra_services_rates.update_extra_service.requ
     UpdateExtraServicesRateRequest,
 )
 
+
 update_extra_service_router_v1 = APIRouter()
 
 

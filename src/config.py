@@ -8,10 +8,12 @@ from pydantic import BaseModel, Field, computed_field, field_validator
 
 from src.tariffication.adapters.config import TarifficationInboxSettings, TarifficationOutboxSettings
 
+
 if TYPE_CHECKING:
     from aio_pika import ExchangeType as AioPikaExchangeType
 
 from src.shared_kernel.adapters.config.base import BaseSettings
+
 
 OutboxRmqExchangeType = Literal['direct', 'fanout', 'headers', 'topic']
 
