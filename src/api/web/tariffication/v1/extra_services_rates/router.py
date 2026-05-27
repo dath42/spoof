@@ -12,6 +12,7 @@ from src.api.web.tariffication.v1.extra_services_rates.update_status.endpoint im
     update_extra_service_status_router_v1,
 )
 
+
 extra_services_rates_router_v1 = APIRouter(prefix='/extra-services-rates', tags=['extra_services_rates'])
 
 extra_services_rates_router_v1.include_router(update_extra_service_status_router_v1)

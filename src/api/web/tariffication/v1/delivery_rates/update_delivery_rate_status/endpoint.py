@@ -5,6 +5,7 @@ from src.api.web.tariffication.v1.delivery_rates.update_delivery_rate_status.req
     ChangeStatusDeliveryRateRequest,
 )
 
+
 update_delivery_rate_status_router_v1 = APIRouter()
 
 

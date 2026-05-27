@@ -5,6 +5,7 @@ from src.api.responses import BASE_EXCEPTIONS_RESPONSES
 from src.api.web.tariffication.v1.product_groups.get_product_groups.query import GetProductGroupsInputQuery
 from src.api.web.tariffication.v1.product_groups.get_product_groups.response import GetProductGroupsResponse
 
+
 get_product_groups_router_v1 = APIRouter()
 
 

@@ -1,12 +1,13 @@
 from fastapi import APIRouter, Depends, status
 from starlette import status as starlette_status
 
-from api.responses import (
+from src.api.responses import (
     HTTP_400_BAD_REQUEST,
     HTTP_422_UNPROCESSABLE_CONTENT,
     HTTP_500_INTERNAL_SERVER_ERROR,
 )
-from api.web.auth.v1.login.request import LoginRequest
+from src.api.web.auth.v1.login.request import LoginRequest
+
 
 login_router = APIRouter()
 

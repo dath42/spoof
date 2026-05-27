@@ -8,7 +8,9 @@ from pathlib import Path
 from alembic import context
 from alembic.runtime.environment import IncludeNameFn
 from sqlalchemy import engine_from_config, pool
+
 from src.shared_kernel.adapters.db.regex import DOMAIN_RE
+
 
 if context.config.config_file_name is not None:
     fileConfig(context.config.config_file_name)

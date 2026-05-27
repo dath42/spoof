@@ -1,7 +1,8 @@
 from fastapi import APIRouter, status
 
-from api.responses import BASE_EXCEPTIONS_RESPONSES
-from api.web.auth.v1.refresh.response import RefreshTokenResponse
+from src.api.responses import BASE_EXCEPTIONS_RESPONSES
+from src.api.web.auth.v1.refresh.response import RefreshTokenResponse
+
 
 refresh_router = APIRouter()
 

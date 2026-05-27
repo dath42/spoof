@@ -3,6 +3,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from uuid import UUID
 
+
 _correlation_id_ctx: ContextVar[UUID | None] = ContextVar('correlation_id', default=None)
 
 

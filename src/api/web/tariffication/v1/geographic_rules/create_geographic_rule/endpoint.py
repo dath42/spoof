@@ -8,6 +8,7 @@ from src.api.web.tariffication.v1.geographic_rules.create_geographic_rule.respon
     CreateGeographicRuleResponse,
 )
 
+
 create_geographic_rule_router_v1 = APIRouter()
 
 

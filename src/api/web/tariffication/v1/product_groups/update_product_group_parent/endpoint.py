@@ -5,6 +5,7 @@ from src.api.web.tariffication.v1.product_groups.update_product_group_parent.req
     UpdateProductGroupParentSchema,
 )
 
+
 update_product_group_parents_router_v1 = APIRouter()
 
 

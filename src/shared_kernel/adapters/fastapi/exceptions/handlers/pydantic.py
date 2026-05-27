@@ -37,12 +37,11 @@ def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse
     merged_headers = {**tracking_headers_from_request(request), **exc_headers}
     if not is_body_allowed_for_status_code(exc.status_code):
         return Response(status_code=exc.status_code, headers=merged_headers)
-    detail_payload = jsonable_encoder(exc.detail)
     message = exc.detail if isinstance(exc.detail, str) else 'Ошибка запроса'
     payload = ExceptionResponse(
         message=message,
         code='HTTP_EXCEPTION',
-        details=detail_payload,
+        details={'description': exc.detail},
     )
     return JSONResponse(
         status_code=exc.status_code,

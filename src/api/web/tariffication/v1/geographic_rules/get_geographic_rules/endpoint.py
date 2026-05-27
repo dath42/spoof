@@ -5,6 +5,7 @@ from src.api.responses import BASE_EXCEPTIONS_RESPONSES
 from src.api.web.tariffication.v1.geographic_rules.get_geographic_rules.query import GetGeographicRulesInputQuery
 from src.api.web.tariffication.v1.geographic_rules.get_geographic_rules.response import GetGeographicRulesResponse
 
+
 get_geographic_rules_router_v1 = APIRouter()
 
 

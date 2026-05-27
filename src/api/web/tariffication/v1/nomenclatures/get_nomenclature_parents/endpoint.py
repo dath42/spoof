@@ -5,6 +5,7 @@ from src.api.web.tariffication.v1.nomenclatures.get_nomenclature_parents.respons
     GetNomenclatureParentsResponse,
 )
 
+
 get_nomenclature_parents_router_v1 = APIRouter()
 
 

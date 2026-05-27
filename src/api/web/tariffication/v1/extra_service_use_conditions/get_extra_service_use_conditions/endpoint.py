@@ -9,6 +9,7 @@ from src.api.web.tariffication.v1.extra_service_use_conditions.get_extra_service
     GetExtraServicesUseConditionsResponse,
 )
 
+
 get_extra_service_use_conditions_router_v1 = APIRouter()
 
 

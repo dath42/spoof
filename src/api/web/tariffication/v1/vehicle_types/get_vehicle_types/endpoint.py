@@ -5,6 +5,7 @@ from src.api.responses import BASE_EXCEPTIONS_RESPONSES
 from src.api.web.tariffication.v1.vehicle_types.get_vehicle_types.query import GetVehicleTypesInputQuery
 from src.api.web.tariffication.v1.vehicle_types.get_vehicle_types.response import GetVehicleTypesResponse
 
+
 get_vehicle_types_router_v1 = APIRouter()
 
 

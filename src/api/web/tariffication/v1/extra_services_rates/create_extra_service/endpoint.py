@@ -8,6 +8,7 @@ from src.api.web.tariffication.v1.extra_services_rates.create_extra_service.resp
     CreateExtraServicesRateResponse,
 )
 
+
 create_extra_service_router_v1 = APIRouter()
 
 

@@ -25,6 +25,7 @@ from src.shared_kernel.domain.result import DomainResult
 from src.shared_kernel.domain.services import AbstractDomainService
 from src.tariffication.adapters.inbox.repo import ReceivedTarifficationInboxInMemoryRepo
 
+
 INBOX_UNIT_SAMPLE_ROUTING_KEY = 'pytest.sample_event.v1'
 INBOX_UNIT_OTHER_ROUTING_KEY = 'pytest.other_event.v1'
 

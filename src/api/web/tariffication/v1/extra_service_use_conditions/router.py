@@ -22,6 +22,7 @@ from src.api.web.tariffication.v1.extra_service_use_conditions.update_extra_serv
     update_extra_service_use_condition_parents_router_v1,
 )
 
+
 extra_service_use_conditions_router_v1 = APIRouter(
     prefix='/extra-services-use-conditions',
     tags=['extra_service_use_conditions'],

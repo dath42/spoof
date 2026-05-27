@@ -5,6 +5,7 @@ from src.api.web.tariffication.v1.extra_service_use_conditions.update_extra_serv
     UpdateExtraServicesUseConditionRequest,
 )
 
+
 update_extra_service_use_condition_router_v1 = APIRouter()
 
 

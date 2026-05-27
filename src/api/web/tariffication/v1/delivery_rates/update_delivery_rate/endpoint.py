@@ -3,6 +3,7 @@ from fastapi import APIRouter, status
 from src.api.responses import BASE_EXCEPTIONS_RESPONSES
 from src.api.web.tariffication.v1.delivery_rates.update_delivery_rate.request import UpdateDeliveryRateRequest
 
+
 update_delivery_rate_router_v1 = APIRouter()
 
 

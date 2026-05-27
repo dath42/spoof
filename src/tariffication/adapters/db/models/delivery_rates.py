@@ -18,6 +18,7 @@ from src.tariffication.domain.enums import (
     TransportationTypesEnum,
 )
 
+
 m2m_delivery_rate_region = sa.Table(
     'm2m_delivery_rate_region',
     Base.metadata,

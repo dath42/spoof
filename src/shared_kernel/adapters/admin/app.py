@@ -11,6 +11,7 @@ from sqlalchemy import inspect as sa_inspect
 from src.shared_kernel.adapters.admin.base import AdminModelView
 from src.shared_kernel.adapters.admin.model_registry import admin_model_view_registry
 
+
 if TYPE_CHECKING:
     from src.shared_kernel.adapters.db.model_base import Base as ORMModelBase
 

@@ -4,6 +4,7 @@ from contextvars import ContextVar
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+
 _session_ctx: ContextVar[AsyncSession | None] = ContextVar('sqlalchemy_async_session', default=None)
 
 

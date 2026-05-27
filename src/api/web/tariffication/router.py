@@ -13,6 +13,7 @@ from src.api.web.tariffication.v1.reports.router import reports_router_v1
 from src.api.web.tariffication.v1.responsible_persons.router import responsible_persons_router_v1
 from src.api.web.tariffication.v1.vehicle_types.router import vehicle_types_router_v1
 
+
 tariffication_router_v1 = APIRouter(prefix='/tariffication')
 
 tariffication_router_v1.include_router(additional_transport_expenses_router_v1)

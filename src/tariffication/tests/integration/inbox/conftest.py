@@ -18,6 +18,7 @@ from src.tariffication.adapters.inbox.repo import (
     ReceivedTarifficationInboxAlchemyRepo,
 )
 
+
 TARIFFICATION_INBOX_TEST_SOURCE = 'tariffication.tests.integration.inbox'
 TARIFFICATION_INBOX_SAMPLE_EVENT = 'pytest.TarifficationInboxSample'
 TARIFFICATION_INBOX_SAMPLE_ACTION = 'tariffication.pytest_sample'

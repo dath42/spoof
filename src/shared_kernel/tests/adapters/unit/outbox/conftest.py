@@ -29,6 +29,7 @@ from src.shared_kernel.domain.event import DomainEvent
 from src.shared_kernel.domain.result import DomainResult
 from src.shared_kernel.domain.services import AbstractDomainService
 
+
 OUTBOX_PUBLISHER_SAMPLE_ROUTING_KEY_A = 'pytest.outbox_publisher.a'
 OUTBOX_PUBLISHER_SAMPLE_ROUTING_KEY_B = 'pytest.outbox_publisher.b'
 

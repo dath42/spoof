@@ -2,37 +2,74 @@
 # docker compose -f docker-compose.macos.yml up --build
 name: ${COMPOSE_PROJECT_NAME}
 
+x-app-common: &app-common
+  build:
+    context: .
+    dockerfile: deploy/docker/Dockerfile
+  env_file:
+    - .env
+  volumes:
+    - ./src:/app/src:cached
+  depends_on:
+    db:
+      condition: service_healthy
+    mq:
+      condition: service_healthy
+    migrate:
+      condition: service_completed_successfully
+
 services:
-  app:
+  migrate:
     build:
       context: .
       dockerfile: deploy/docker/Dockerfile
     env_file:
       - .env
-    ports:
-      - "${COMPOSE_APP_PORT}:8000"
     volumes:
       - ./src:/app/src:cached
+    restart: "no"
+    command: uv run migration-tool --migrate-all
     depends_on:
       db:
         condition: service_healthy
       mq:
         condition: service_healthy
 
+  app:
+    <<: *app-common
+    ports:
+      - "${COMPOSE_APP_PORT}:8000"
+    command: uv run uvicorn src.main:fastapi_app --host 0.0.0.0 --port 8000
+
   admin:
-    build:
-      context: .
-      dockerfile: deploy/docker/Dockerfile
-    env_file:
-      - .env
+    <<: *app-common
     ports:
       - "${COMPOSE_APP_ADMIN_PORT}:8000"
-    volumes:
-      - ./src:/app/src:cached
     command: uv run uvicorn src.admin_app:admin_fastapi_app --host 0.0.0.0 --port 8000
-    depends_on:
-      db:
-        condition: service_healthy
+
+  tariffication-publisher:
+    <<: *app-common
+    command: uv run publisher tariffication
+
+  tariffication-failed-publisher:
+    <<: *app-common
+    command: uv run failed-publisher tariffication
+
+  tariffication-inbox:
+    <<: *app-common
+    command: uv run inbox tariffication
+
+  tariffication-subscriber:
+    <<: *app-common
+    command: uv run subscriber tariffication
+
+  tariffication-failed-subscriber:
+    <<: *app-common
+    command: uv run failed-subscriber tariffication
+
+  tariffication-scheduler:
+    <<: *app-common
+    command: uv run scheduler tariffication
 
   db:
     image: postgres:17-alpine

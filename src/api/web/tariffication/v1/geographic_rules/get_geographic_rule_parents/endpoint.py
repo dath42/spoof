@@ -9,6 +9,7 @@ from src.api.web.tariffication.v1.geographic_rules.get_geographic_rule_parents.r
     GetGeographicRuleParentsResponse,
 )
 
+
 get_geographic_rule_parents_router_v1 = APIRouter()
 
 

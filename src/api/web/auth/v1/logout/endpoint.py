@@ -1,6 +1,7 @@
 from fastapi import APIRouter, status
 
-from api.responses import BASE_EXCEPTIONS_RESPONSES
+from src.api.responses import BASE_EXCEPTIONS_RESPONSES
+
 
 logout_router = APIRouter()
 
