@@ -10,6 +10,7 @@ from src.shared_kernel.adapters.exceptions import EmptySessionException
 from src.shared_kernel.application.dto import PaginationResultDTO
 from src.shared_kernel.application.pagination import PageSizePagination
 
+
 if TYPE_CHECKING:
     from collections.abc import Sequence
 

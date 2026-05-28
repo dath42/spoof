@@ -29,6 +29,7 @@ scheduler = "src.scheduler_manager:main"
 inbox = "src.inbox_manager:start_inbox"
 subscriber = "src.inbox_manager:start_subscriber"
 failed-subscriber = "src.inbox_manager:start_failed_subscriber"
+script-manager = "src.script_manager:run_script"
 
 [build-system]
 requires = ["hatchling>=1.26"]
@@ -81,8 +82,8 @@ ignore = [
 ]
 
 [tool.ruff.lint.isort]
-lines-after-imports = 2
 known-first-party = ["src"]
+lines-after-imports = 2
 
 [tool.ruff.format]
 quote-style = "single"

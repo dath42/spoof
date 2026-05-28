@@ -4,18 +4,18 @@ from collections.abc import Sequence
 from typing import ClassVar
 
 from src.shared_kernel.adapters.admin.base import MODEL_ATTR, AdminModelView
-from src.tariffication.adapters.db.models.users import ResponsiblePerson, User
+from src.tariffication.adapters.db.models.users import ResponsiblePerson, TarifficationUser
 
 
-class UserAdmin(AdminModelView, model=User):
+class UserAdmin(AdminModelView, model=TarifficationUser):
     name = 'Пользователь'
     name_plural = 'Пользователи'
     column_searchable_list: ClassVar[Sequence[MODEL_ATTR]] = [
-        User.email,
+        TarifficationUser.email,
     ]
     column_list: ClassVar[Sequence[MODEL_ATTR]] = [
-        User.id,
-        User.email,
+        TarifficationUser.id,
+        TarifficationUser.email,
     ]
 
 

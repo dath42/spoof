@@ -17,6 +17,7 @@ from sqlalchemy import (
     column,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from src.shared_kernel.adapters.db.model_base import Base
 from src.shared_kernel.adapters.db.types import EnumType
 from src.users.domain.enums import SessionStatusEnum
@@ -63,7 +64,7 @@ class User(Base):
         back_populates='users',
         lazy='selectin',
     )
-    session: Mapped[list[Session]] = relationship(
+    sessions: Mapped[list[Session]] = relationship(
         back_populates='user',
         cascade='all, delete-orphan',
         lazy='selectin',
@@ -129,4 +130,4 @@ class Session(Base):
         nullable=False,
         index=True,
     )
-    user: Mapped[User] = relationship(back_populates='session_tokens', lazy='selectin')
+    user: Mapped[User] = relationship(back_populates='sessions', lazy='selectin')
