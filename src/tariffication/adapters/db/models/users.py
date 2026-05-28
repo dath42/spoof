@@ -5,7 +5,7 @@ from src.shared_kernel.adapters.db.model_base import GUID, Base, IsArchived
 from src.tariffication.adapters.db.models.reference_books import OKS, Division
 
 
-class User(Base):
+class TarifficationUser(Base):
     __tablename__ = 'users'
     __table_args__ = ({'schema': 'tariffication'},)
 

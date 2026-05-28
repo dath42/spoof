@@ -11,6 +11,9 @@ from src.shared_kernel.application.app import AbstractApplication
 from src.tariffication.adapters.outbox.outbox import TarifficationOutbox
 from src.tariffication.adapters.repositories.alchemy_repo import TarifficationAlchemyRepo
 from src.tariffication.application.app import TarifficationApplication
+from src.users.adapters.outbox.outbox import UsersOutbox
+from src.users.adapters.repositories.users_alchemy_repo import UsersAlchemyRepo
+from src.users.application.app import UsersApplication
 
 
 class AppPool:
@@ -53,6 +56,12 @@ class AppPool:
             logger=self.logger,
             uow=self.uow,
             tariffication_repo=TarifficationForReadAlchemyRepo(session_manager=self.session_manager),
+        )
+        self.applications[UsersApplication] = UsersApplication(
+            logger=self.logger,
+            uow=self.uow,
+            repo=UsersAlchemyRepo(session_manager=self.session_manager),
+            outbox=UsersOutbox(session_manager=self.session_manager, logger=self.logger),
         )
 
     def __getitem__(self, key: type[AbstractApplication]) -> AbstractApplication:
