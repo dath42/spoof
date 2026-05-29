@@ -11,3 +11,7 @@ class AppPool(Protocol):
     async def startup(self): ...
 
     async def shutdown(self): ...
+
+
+async def get_app_pool() -> AppPool:
+    raise RuntimeError('AppPool dependency is not configured')
