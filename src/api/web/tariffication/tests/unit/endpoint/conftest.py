@@ -1,0 +1,31 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from src.api.app import APIApplication
+from src.api.app_pool import get_app_pool
+from src.api.web.tariffication.adapters.repo import TarifficationForReadInMemoryRepo
+from src.app_pool import AppPool
+from src.main import fastapi_app
+from src.shared_kernel.adapters.db.unit_of_work import AsyncInMemoryUnitOfWork
+from src.shared_kernel.adapters.logger import get_json_logger
+
+
+@pytest.fixture
+def tariffication_repo():
+    repo = TarifficationForReadInMemoryRepo()
+    yield repo
+
+
+@pytest.fixture
+def test_client(tariffication_repo) -> TestClient:
+    logger = get_json_logger()
+    api_app = APIApplication(
+        logger=logger,
+        uow=AsyncInMemoryUnitOfWork(),
+        tariffication_repo=tariffication_repo,
+    )
+    test_app_pool = AppPool(logger=logger)
+    test_app_pool.applications[APIApplication] = api_app
+    fastapi_app.dependency_overrides[get_app_pool] = lambda: test_app_pool
+
+    return TestClient(fastapi_app, raise_server_exceptions=False)

@@ -8,6 +8,7 @@ from src.api.web.tariffication.v1.geographic_rules.router import geographic_rule
 from src.api.web.tariffication.v1.loading_places_filter.router import loading_places_filter_router_v1
 from src.api.web.tariffication.v1.nomenclatures.router import nomenclatures_router_v1
 from src.api.web.tariffication.v1.product_groups.router import product_groups_router_v1
+from src.api.web.tariffication.v1.railway_stations.router import railway_stations_router_v1
 from src.api.web.tariffication.v1.regions.router import regions_router_v1
 from src.api.web.tariffication.v1.reports.router import reports_router_v1
 from src.api.web.tariffication.v1.responsible_persons.router import responsible_persons_router_v1
@@ -25,6 +26,7 @@ tariffication_router_v1.include_router(loading_places_filter_router_v1)
 tariffication_router_v1.include_router(nomenclatures_router_v1)
 tariffication_router_v1.include_router(product_groups_router_v1)
 tariffication_router_v1.include_router(regions_router_v1)
+tariffication_router_v1.include_router(railway_stations_router_v1)
 tariffication_router_v1.include_router(reports_router_v1)
 tariffication_router_v1.include_router(responsible_persons_router_v1)
 tariffication_router_v1.include_router(vehicle_types_router_v1)

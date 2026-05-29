@@ -55,7 +55,10 @@ class ParentSchema(IDSchema):
 
 class ReadParentSchema(IDSchema, BaseSchema):
     name: str = Field(description='Название', json_schema_extra={'example': 'Папка в папке'})
-    children: list[ReadParentSchema] = Field(description='Дочерние элементы')
+    children: list[ReadParentSchema] = Field(
+        description='Дочерние элементы',
+        json_schema_extra={'example': [{'id': 2, 'name': 'Пример дочернего элемента', 'children': []}]},
+    )
 
 
 class WriteParentSchema(ParentIDSchema, BaseSchema):

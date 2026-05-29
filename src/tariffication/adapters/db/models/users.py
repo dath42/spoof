@@ -6,7 +6,7 @@ from src.tariffication.adapters.db.models.reference_books import OKS, Division
 
 
 class TarifficationUser(Base):
-    __tablename__ = 'users'
+    __tablename__ = 'tariffication_users'
     __table_args__ = ({'schema': 'tariffication'},)
 
     email: Mapped[str] = mapped_column(sa.String(255))
@@ -19,7 +19,7 @@ class ResponsiblePerson(IsArchived, GUID, Base):
     full_name: Mapped[str] = mapped_column(sa.String(255))
     user_id: Mapped[int | None] = mapped_column(
         sa.BigInteger,
-        sa.ForeignKey('tariffication.users.id', ondelete='RESTRICT'),
+        sa.ForeignKey('tariffication.tariffication_users.id', ondelete='RESTRICT'),
         nullable=True,
     )
     oks_id: Mapped[int] = mapped_column(
