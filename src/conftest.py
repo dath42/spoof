@@ -76,20 +76,23 @@ def _drop_ephemeral_database(admin_conninfo: str, db_name: str) -> None:
         conn.execute(f'DROP DATABASE IF EXISTS "{db_name}"')
 
 
-def pytest_configure(config: pytest.Config) -> None:
-    test_override = os.environ.get('TEST_DATABASE_DSN', '').strip()
+def pytest_configure(config: Config) -> None:
+    if not _check_integration_option_enabled(config=config):
+        return
+
+    test_db_name = os.environ.get('TEST_POSTGRES_DB', '').strip()
     ephemeral_db: str | None = None
     admin_conninfo: str | None = None
 
-    if test_override:
-        async_dsn = test_override
+    if test_db_name:
+        cfg.settings.db.db = test_db_name
+        async_dsn = cfg.settings.db.dsn
     else:
-        async_dsn, _sync_unused, ephemeral_db, admin_conninfo = _provision_ephemeral_database(cfg.settings.db.dsn)
+        async_dsn, _, test_db_name, admin_conninfo = _provision_ephemeral_database(cfg.settings.db.dsn)
+        cfg.settings.db.db = test_db_name
+        ephemeral_db = test_db_name
 
-    os.environ['DATABASE_DSN'] = async_dsn
     sync_for_migrations = _async_dsn_to_alembic_sync(async_dsn)
-
-    cfg.settings = cfg.Settings()
 
     for domain in discover_migration_domains(_PROJECT_ROOT):
         _run_domain_migrations(domain, sync_for_migrations, _PROJECT_ROOT)
@@ -187,7 +190,7 @@ def pytest_collection_modifyitems(config: Config, items: list[pytest.Item]):
     """
     integration_skip_marker = pytest.mark.skip(reason=f'Use {INTEGRATION_OPTION} option to run integration tests')
     unit_skip_marker = pytest.mark.skip(reason=f'Remove {INTEGRATION_OPTION} option to run unit tests')
-    integration_tests_option_was_added: bool | None = config.getoption(INTEGRATION_OPTION)
+    integration_tests_option_was_added = _check_integration_option_enabled(config=config)
 
     for item in items:
         item_is_located_in_integration_dir = _check_item_path_has_directory_name(item, INTEGRATION_MARKER_NAME)
@@ -206,3 +209,7 @@ def _check_item_path_has_directory_name(item: pytest.Item, directory_name: str) 
     if item_path_attr := getattr(item, 'path', None):
         item_path = Path(item_path_attr)
         return directory_name in item_path.parts
+
+
+def _check_integration_option_enabled(config: Config) -> bool:
+    return config.getoption(INTEGRATION_OPTION) or False

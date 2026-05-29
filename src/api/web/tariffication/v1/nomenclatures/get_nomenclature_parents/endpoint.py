@@ -1,6 +1,12 @@
-from fastapi import APIRouter, status
+from typing import Annotated
 
+from fastapi import APIRouter, status
+from fastapi.params import Depends
+
+from src.api.app import APIApplication
+from src.api.app_pool import AppPool, get_app_pool
 from src.api.responses import BASE_EXCEPTIONS_RESPONSES
+from src.api.web.tariffication.application.actions.get_nomenclature_parents.query import GetNomenclatureParentsQuery
 from src.api.web.tariffication.v1.nomenclatures.get_nomenclature_parents.response import (
     GetNomenclatureParentsResponse,
 )
@@ -17,5 +23,8 @@ get_nomenclature_parents_router_v1 = APIRouter()
     responses=BASE_EXCEPTIONS_RESPONSES,
     response_model=GetNomenclatureParentsResponse,
 )
-async def get_nomenclature_parents_endpoint():
-    pass
+async def get_nomenclature_parents_endpoint(
+    app_pool: Annotated[AppPool, Depends(get_app_pool)],
+) -> GetNomenclatureParentsResponse:
+    result = await app_pool[APIApplication].call_query_action(query=GetNomenclatureParentsQuery())
+    return GetNomenclatureParentsResponse.from_result(result)
