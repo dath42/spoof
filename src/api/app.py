@@ -7,7 +7,10 @@ from src.shared_kernel.application.app import AbstractApplication
 
 class APIApplication(AbstractApplication):
     def __init__(
-        self, logger: AbstractLogger, uow: AbstractUnitOfWork, tariffication_repo: TarifficationForReadAbstractRepo
+        self,
+        logger: AbstractLogger,
+        uow: AbstractUnitOfWork,
+        tariffication_repo: TarifficationForReadAbstractRepo,
     ):
         super().__init__(logger=logger)
         self.uow = uow

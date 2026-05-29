@@ -21,8 +21,8 @@ from apscheduler.util import iscoroutinefunction_partial
 from sqlalchemy import Engine
 
 from src.shared_kernel.adapters.db.models.scheduler import SchedulerJobStoreBase
-from src.shared_kernel.application.abstract_app import AbstractApplication
 from src.shared_kernel.application.abstract_logger import AbstractLogger
+from src.shared_kernel.application.app import AbstractApplication
 from src.shared_kernel.application.command import Command
 from src.shared_kernel.application.scheduler.abstract_scheduler import AbstractScheduler, SchedulerJob
 

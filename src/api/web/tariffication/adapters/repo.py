@@ -1,3 +1,7 @@
+from src.api.web.tariffication.adapters.repositories.nomenclatures import (
+    NomenclaturesForReadAlchemyRepo,
+    NomenclaturesForReadInMemoryRepo,
+)
 from src.api.web.tariffication.adapters.repositories.railway_stations import (
     RailwayStationsForReadAlchemyRepo,
     RailwayStationsForReadInMemoryRepo,
@@ -5,11 +9,18 @@ from src.api.web.tariffication.adapters.repositories.railway_stations import (
 from src.shared_kernel.adapters.repo import AlchemyBaseRepo
 
 
-class TarifficationForReadAlchemyRepo(RailwayStationsForReadAlchemyRepo, AlchemyBaseRepo):
+class TarifficationForReadAlchemyRepo(
+    RailwayStationsForReadAlchemyRepo,
+    NomenclaturesForReadAlchemyRepo,
+    AlchemyBaseRepo,
+):
     """Композиция реализаций репозиториев конкретных модулей"""
 
 
-class TarifficationForReadInMemoryRepo(RailwayStationsForReadInMemoryRepo):
+class TarifficationForReadInMemoryRepo(
+    RailwayStationsForReadInMemoryRepo,
+    NomenclaturesForReadInMemoryRepo,
+):
     """Композиция реализаций in-memory репозиториев конкретных модулей для тестов"""
 
     def __init__(self):

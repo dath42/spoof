@@ -14,6 +14,7 @@ from src.shared_kernel.adapters.logger import get_json_logger
 def tariffication_repo():
     repo = TarifficationForReadInMemoryRepo()
     yield repo
+    repo.nomenclature_parents.clear()
 
 
 @pytest.fixture
