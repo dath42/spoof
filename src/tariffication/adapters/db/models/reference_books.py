@@ -218,12 +218,13 @@ class ProductGroup(IsExternal, IsArchived, GUID, Base):
 
     name: Mapped[str] = mapped_column(sa.String)
     is_all_products_required: Mapped[bool] = mapped_column(sa.Boolean)
-    parent_id: Mapped[int] = mapped_column(
+    parent_id: Mapped[int | None] = mapped_column(
         sa.BigInteger,
         sa.ForeignKey('tariffication.product_group_parents.id', ondelete='RESTRICT'),
+        nullable=True,
     )
 
-    parent: Mapped[ProductGroupParent] = relationship(back_populates='product_groups')
+    parent: Mapped[ProductGroupParent | None] = relationship(back_populates='product_groups')
     nomenclatures: Mapped[list[Nomenclature]] = relationship(
         secondary=m2m_product_group_nomenclature,
         back_populates='product_groups',
