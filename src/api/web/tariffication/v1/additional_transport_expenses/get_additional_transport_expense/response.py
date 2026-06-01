@@ -12,5 +12,5 @@ class GetAdditionalTransportExpenseSchema(IDSchema, OutputSchema):
     parent: ParentSchema = Field(description='Родитель')
     nomenclature: NomenclatureSchema = Field(description='Номенклатура')
     is_delivery_rate: bool = Field(description='Признак тарифа доставки', json_schema_extra={'example': True})
-    vehicle_type: VehicleTypeEnum = Field(description='Вид ТС', json_schema_extra={'example': VehicleTypeEnum.VEHICLE})
+    vehicle_type: VehicleTypeEnum = Field(description='Вид ТС', json_schema_extra={'example': VehicleTypeEnum.AUTO})
     is_archived: bool = Field(description='Признак архивности')

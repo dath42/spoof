@@ -105,7 +105,7 @@ class BodyTypeEnum(LabeledStrEnum):
 
 
 class VehicleTypeEnum(LabeledStrEnum):
-    VEHICLE = 'VEHICLE', 'Автомобиль'
+    AUTO = 'AUTO', 'Автомобиль'
     CONTAINER = 'CONTAINER', 'Контейнер'
     CARRIAGE = 'CARRIAGE', 'Вагон'
 
