@@ -348,8 +348,12 @@ class ContainerLiftingCapacity(Base):
     delivery_place: Mapped[str] = mapped_column(sa.String)
     oks: Mapped[str] = mapped_column(sa.String)
     lifting_capacity: Mapped[Decimal] = mapped_column(DecimalType)
-    uom: Mapped[str] = mapped_column(sa.String)
+    uom_id: Mapped[int] = mapped_column(
+        sa.BigInteger,
+        sa.ForeignKey('tariffication.uom_classifiers.id', ondelete='RESTRICT'),
+    )
 
+    uom: Mapped[UOMClassifier] = relationship(lazy='noload')
     vehicle_types: Mapped[list[VehicleType]] = relationship(
         secondary=m2m_vehicle_type_container_lifting_capacity,
         back_populates='container_lifting_capacities',
@@ -358,14 +362,29 @@ class ContainerLiftingCapacity(Base):
 
 class VehicleType(IsArchived, GUID, Base):
     __tablename__ = 'vehicle_types'
-    __table_args__ = ({'schema': 'tariffication'},)
+    __table_args__ = (
+        sa.Index(
+            'ix_tariffication_vehicle_types_name_tsv',
+            sa.text("to_tsvector('russian', name)"),
+            postgresql_using='gin',
+        ),
+        {'schema': 'tariffication'},
+    )
 
     name: Mapped[str] = mapped_column(sa.String)
     type: Mapped[VehicleTypesEnum] = mapped_column(EnumType(VehicleTypesEnum))
     body_type: Mapped[BodyTypesEnum] = mapped_column(EnumType(BodyTypesEnum))
     lifting_capacity_type: Mapped[LiftingCapacityTypesEnum] = mapped_column(EnumType(LiftingCapacityTypesEnum))
     volume: Mapped[Decimal] = mapped_column(DecimalType)
-    volume_uom: Mapped[str] = mapped_column(sa.String)
+    volume_uom_id: Mapped[int] = mapped_column(
+        sa.BigInteger,
+        sa.ForeignKey('tariffication.uom_classifiers.id', ondelete='RESTRICT'),
+    )
+    lifting_capacity: Mapped[Decimal] = mapped_column(DecimalType)
+    lifting_capacity_uom_id: Mapped[int] = mapped_column(
+        sa.BigInteger,
+        sa.ForeignKey('tariffication.uom_classifiers.id', ondelete='RESTRICT'),
+    )
     is_allowed_for_delivery: Mapped[bool] = mapped_column(sa.Boolean)
     is_allowed_for_pickup: Mapped[bool] = mapped_column(sa.Boolean)
     is_connected_to_eshop: Mapped[bool] = mapped_column(sa.Boolean)
@@ -376,6 +395,8 @@ class VehicleType(IsArchived, GUID, Base):
     width: Mapped[Decimal] = mapped_column(DecimalType)
     height: Mapped[Decimal] = mapped_column(DecimalType)
 
+    volume_uom: Mapped[UOMClassifier] = relationship(foreign_keys=[volume_uom_id], lazy='noload')
+    lifting_capacity_uom: Mapped[UOMClassifier] = relationship(foreign_keys=[lifting_capacity_uom_id], lazy='noload')
     container_lifting_capacities: Mapped[list[ContainerLiftingCapacity]] = relationship(
         secondary=m2m_vehicle_type_container_lifting_capacity,
         back_populates='vehicle_types',
