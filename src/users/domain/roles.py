@@ -1,4 +1,14 @@
+from enum import StrEnum
+
 from src.users.domain.permissions import PermissionDomainEnum
+
+
+class RoleEnum(StrEnum):
+    logist_oks = 'logist_oks'
+    logist_kc = 'logist_kc'
+    manager_oks = 'manager_oks'
+    admin = 'admin'
+    doc_specialist = 'doc_specialist'
 
 
 user_roles: dict[str, list[PermissionDomainEnum]] = {

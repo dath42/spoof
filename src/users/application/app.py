@@ -4,22 +4,31 @@ from src.shared_kernel.application.app import AbstractApplication
 from src.shared_kernel.application.outbox.abstract_outbox import AbstractOutbox
 from src.users.application.actions.actualize_permissions.action import ActualizePermissionsAction
 from src.users.application.actions.actualize_permissions.command import ActualizePermissionsCommand
-from src.users.domain.repo import UsersAbstractRepo
+from src.users.application.actions.create_superuser.action import CreateSuperuserAction
+from src.users.application.actions.create_superuser.command import CreateSuperuserCommand
+from src.users.application.actions.create_superuser.config import CreateSuperuserConfig
+from src.users.application.config import UsersApplicationConfig
+from src.users.domain.repo import PasswordHasherAbstractRepo, UsersAbstractRepo
 from src.users.domain.services.actualize_permissions.service import ActualizePermissionsDomainService
+from src.users.domain.services.create_superuser.service import CreateSuperuserDomainService
 
 
 class UsersApplication(AbstractApplication):
     def __init__(
         self,
+        config: UsersApplicationConfig,
         logger: AbstractLogger,
-        uow: AbstractUnitOfWork,
         outbox: AbstractOutbox,
+        password_hasher_repo: PasswordHasherAbstractRepo,
         repo: UsersAbstractRepo,
+        uow: AbstractUnitOfWork,
     ):
         super().__init__(logger=logger)
         self.outbox = outbox
+        self.config = config
         self.uow = uow
         self.repo = repo
+        self.password_hasher_repo = password_hasher_repo
         self.register_actions()
 
     def register_actions(self):
@@ -30,5 +39,21 @@ class UsersApplication(AbstractApplication):
                 logger=self.logger,
                 outbox=self.outbox,
                 domain_service=ActualizePermissionsDomainService(repo=self.repo),
+            ),
+        )
+        self.register_command_action(
+            cmd_type=CreateSuperuserCommand,
+            action=CreateSuperuserAction(
+                uow=self.uow,
+                logger=self.logger,
+                outbox=self.outbox,
+                domain_service=CreateSuperuserDomainService(
+                    password_hasher_repo=self.password_hasher_repo,
+                    repo=self.repo,
+                ),
+                config=CreateSuperuserConfig(
+                    admin_default_pass=self.config.admin_default_pass,
+                    admin_default_email=self.config.admin_default_email,
+                ),
             ),
         )

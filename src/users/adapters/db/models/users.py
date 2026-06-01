@@ -44,6 +44,7 @@ class User(Base):
     __tablename__ = 'users'
     __table_args__ = ({'schema': 'users'},)
     email: Mapped[str] = mapped_column(String(255), nullable=False, unique=True, index=True)
+    password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True, default=None)
     last_name: Mapped[str | None] = mapped_column(String(128), nullable=True, default=None)
     first_name: Mapped[str | None] = mapped_column(String(128), nullable=True, default=None)
     middle_name: Mapped[str | None] = mapped_column(String(128), nullable=True, default=None)

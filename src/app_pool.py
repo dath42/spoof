@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from argon2 import PasswordHasher
+
 from src.api.app import APIApplication
 from src.api.web.tariffication.adapters.repo import TarifficationForReadAlchemyRepo
 from src.config import settings
@@ -12,8 +14,9 @@ from src.tariffication.adapters.outbox.outbox import TarifficationOutbox
 from src.tariffication.adapters.repositories.alchemy_repo import TarifficationAlchemyRepo
 from src.tariffication.application.app import TarifficationApplication
 from src.users.adapters.outbox.outbox import UsersOutbox
-from src.users.adapters.repositories.users_alchemy_repo import UsersAlchemyRepo
+from src.users.adapters.repositories.users_alchemy_repo import Argon2PasswordHasherRepo, UsersAlchemyRepo
 from src.users.application.app import UsersApplication
+from src.users.application.config import UsersApplicationConfig
 
 
 class AppPool:
@@ -58,9 +61,22 @@ class AppPool:
             tariffication_repo=TarifficationForReadAlchemyRepo(session_manager=self.session_manager),
         )
         self.applications[UsersApplication] = UsersApplication(
+            config=UsersApplicationConfig(
+                admin_default_email=settings.admin_site.admin_default_email,
+                admin_default_pass=settings.admin_site.admin_default_pass,
+            ),
             logger=self.logger,
             uow=self.uow,
             repo=UsersAlchemyRepo(session_manager=self.session_manager),
+            password_hasher_repo=Argon2PasswordHasherRepo(
+                password_hasher=PasswordHasher(
+                    time_cost=settings.users.hasher_time_cost,
+                    memory_cost=settings.users.hasher_memory_cost,
+                    parallelism=settings.users.hasher_parallelism,
+                    hash_len=settings.users.hasher_hash_len,
+                    salt_len=settings.users.hasher_salt_len,
+                ),
+            ),
             outbox=UsersOutbox(session_manager=self.session_manager, logger=self.logger),
         )
 

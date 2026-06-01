@@ -9,6 +9,7 @@ from src.shared_kernel.adapters.logger import get_json_logger
 from src.shared_kernel.application.app import AbstractApplication
 from src.shared_kernel.application.command import Command
 from src.users.application.actions.actualize_permissions.command import ActualizePermissionsCommand
+from src.users.application.actions.create_superuser.command import CreateSuperuserCommand
 from src.users.application.app import UsersApplication
 
 
@@ -18,6 +19,7 @@ class ScriptManager:
     }
     SCRIPT_COMMAND_MAP: dict[str, Command] = {  # noqa: RUF012
         'actualize_permissions': ActualizePermissionsCommand,
+        'create_superuser': CreateSuperuserCommand,
     }
 
     def __init__(self):

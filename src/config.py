@@ -7,6 +7,7 @@ import aio_pika
 from pydantic import BaseModel, Field, computed_field, field_validator
 
 from src.tariffication.adapters.config import TarifficationInboxSettings, TarifficationOutboxSettings
+from src.users.adapters.config import UsersOutboxSettings, UsersSettings
 
 
 if TYPE_CHECKING:
@@ -150,6 +151,8 @@ class AdminSiteSettings(BaseSettings):
 
     admin_api_prefix: str = Field(default='/admin', alias='ADMIN_API_PREFIX')
     admin_title: str = Field(default='ТН Логистика. Админ', alias='ADMIN_TITLE')
+    admin_default_pass: str = Field(alias='ADMIN_DEFAULT_PASS')
+    admin_default_email: str = Field(alias='ADMIN_DEFAULT_EMAIL')
 
 
 class Settings(BaseModel):
@@ -161,6 +164,8 @@ class Settings(BaseModel):
     rmq: RabbitMQSettings = RabbitMQSettings()
     tariffication_inbox: TarifficationInboxSettings = TarifficationInboxSettings()
     tariffication_outbox: TarifficationOutboxSettings = TarifficationOutboxSettings()
+    users: UsersSettings = UsersSettings()
+    users_outbox: UsersOutboxSettings = UsersOutboxSettings()
 
 
 settings = Settings()
