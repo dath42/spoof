@@ -5,6 +5,8 @@ from __future__ import annotations
 import contextlib
 import os
 import uuid
+from dataclasses import dataclass, field
+from enum import StrEnum
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -12,6 +14,7 @@ import psycopg
 import pytest
 import pytest_asyncio
 from click.testing import CliRunner
+from sqlalchemy import event
 from sqlalchemy.engine.url import make_url
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -22,10 +25,12 @@ from src.shared_kernel.adapters.db.session import bound_session_context
 
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
+    from collections.abc import AsyncGenerator, AsyncIterator, Callable
 
     from _pytest.config import Config
     from _pytest.config.argparsing import Parser
+    from sqlalchemy.engine import Connection
+    from sqlalchemy.ext.asyncio import AsyncConnection
 
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -213,3 +218,107 @@ def _check_item_path_has_directory_name(item: pytest.Item, directory_name: str) 
 
 def _check_integration_option_enabled(config: Config) -> bool:
     return config.getoption(INTEGRATION_OPTION) or False
+
+
+@dataclass
+class QueriesCollector:
+    count: int = 0
+    statements: list[str] = field(default_factory=list)
+
+
+class QueriesNumberAssertionModeEnum(StrEnum):
+    EXACT = 'exact'
+    MAX = 'max'
+
+
+@contextlib.asynccontextmanager
+async def _queries_count_context(
+    session: AsyncSession,
+    expected_queries_number: int,
+    assertion_mode: QueriesNumberAssertionModeEnum,
+) -> AsyncGenerator[None]:
+    """
+    Подсчитывает количество отправленных в БД SQL-запросов. Сохраняет список запросов.
+    Проверяет соответствие количества зарегистрированных запросов ожидаемому.
+    """
+    queries_collector = QueriesCollector()
+
+    # Получаем из текущей сессии объект синхронного соединения (через него происходит взаимодействие с DBAPI)
+    async_conn: AsyncConnection = await session.connection()
+    sync_conn: Connection | None = async_conn.sync_connection
+    if sync_conn is None:
+        raise RuntimeError('У _assert_queries нет синхронного соединения (sync_connection is None)')
+
+    def _before_cursor_execute_callback(
+        conn: Connection,
+        cursor,
+        statement: str,
+        parameters,
+        context,
+        executemany,
+    ) -> None:
+        if conn is not sync_conn:
+            return
+
+        queries_collector.count += 1
+        queries_collector.statements.append(statement.strip())
+
+    event.listen(sync_conn, 'before_cursor_execute', _before_cursor_execute_callback)
+    try:
+        yield
+    finally:
+        # отключаем event listener, чтобы последующие запросы не попадали в счетчик:
+        event.remove(sync_conn, 'before_cursor_execute', _before_cursor_execute_callback)
+
+    match assertion_mode:
+        case QueriesNumberAssertionModeEnum.EXACT:
+            _check_exact_queries_number(expected_queries_number, queries_collector)
+        case QueriesNumberAssertionModeEnum.MAX:
+            _check_max_queries_number(expected_queries_number, queries_collector)
+
+
+def _check_exact_queries_number(expected_queries_number: int, queries_collector: QueriesCollector) -> None:
+    if queries_collector.count != expected_queries_number:
+        captured_queries = '\n---\n'.join(queries_collector.statements) if queries_collector.statements else '---'
+        raise AssertionError(
+            f'Ожидалось {expected_queries_number} SQL-запросов, но фактически выполнено {queries_collector.count}.'
+            f'\nСписок зарегистрированных SQL-запросов:\n\n{captured_queries}'
+        )
+
+
+def _check_max_queries_number(expected_queries_number: int, queries_collector: QueriesCollector) -> None:
+    if queries_collector.count > expected_queries_number:
+        captured_queries = '\n---\n'.join(queries_collector.statements) if queries_collector.statements else '---'
+        raise AssertionError(
+            f'Ожидалось не более {expected_queries_number} SQL-запросов, '
+            f'но фактически выполнено {queries_collector.count}.'
+            f'\nСписок зарегистрированных SQL-запросов:\n\n{captured_queries}'
+        )
+
+
+@pytest.fixture
+def assert_num_queries(
+    db_session_in_active_transaction: AsyncSession,
+) -> Callable[[int], contextlib.AbstractAsyncContextManager[None]]:
+    def _factory(num: int) -> contextlib.AbstractAsyncContextManager[None]:
+        return _queries_count_context(
+            session=db_session_in_active_transaction,
+            expected_queries_number=num,
+            assertion_mode=QueriesNumberAssertionModeEnum.EXACT,
+        )
+
+    return _factory
+
+
+@pytest.fixture
+def assert_max_num_queries(
+    db_session_in_active_transaction: AsyncSession,
+) -> Callable[[int], contextlib.AbstractAsyncContextManager[None]]:
+    def _factory(num: int) -> contextlib.AbstractAsyncContextManager[None]:
+        return _queries_count_context(
+            session=db_session_in_active_transaction,
+            expected_queries_number=num,
+            assertion_mode=QueriesNumberAssertionModeEnum.MAX,
+        )
+
+    return _factory

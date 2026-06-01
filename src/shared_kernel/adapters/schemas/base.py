@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Self
+
 from pydantic import BaseModel, ConfigDict, Field, RootModel
 from pydantic.alias_generators import to_camel
 
@@ -57,12 +59,11 @@ class InputSchema(BaseSchema):
         pass
 
 
-class OutputSchema(BaseSchema):
+class OutputSchema[ResultType: Result](BaseSchema):
     """Корневая схема для ответа"""
 
     @classmethod
-    def from_result(cls, dto: Result) -> OutputSchema:
-        pass
+    def from_result(cls: type[Self], dto: ResultType) -> Self: ...
 
 
 class IDSchema(BaseSchema):

@@ -40,6 +40,7 @@ class NomenclaturesForReadAlchemyRepo(NomenclaturesForReadAbstractRepo, AlchemyB
 
 class NomenclaturesForReadInMemoryRepo(NomenclaturesForReadAbstractRepo):
     def __init__(self):
+        super().__init__()
         self.nomenclature_parents: list[NomenclaturesParentRepoDTO] = []
 
     async def get_nomenclature_parents(self) -> GetNomenclatureParentsRepoOutput:

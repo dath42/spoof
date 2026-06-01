@@ -270,16 +270,12 @@ class Region(Parent, GUID, Base):
         remote_side='Region.id',
         back_populates='children',
     )
-    children: Mapped[list[Region]] = relationship(
-        foreign_keys=[region_id],
-        back_populates='parent',
-        lazy='selectin',
-    )
-    timezones: Mapped[list[RegionTimeZone]] = relationship(back_populates='region', lazy='selectin')
+    children: Mapped[list[Region]] = relationship(foreign_keys=[region_id], back_populates='parent')
+    timezones: Mapped[list[RegionTimeZone]] = relationship(back_populates='region')
     railway_stations: Mapped[list[RailwayStation]] = relationship(back_populates='region')
 
     def __str__(self):
-        return f'{self.name}'
+        return f'Регион id={self.id}, "{self.name}".'
 
 
 class RegionTimeZone(IsArchived, GUID, Base):
