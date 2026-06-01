@@ -3,10 +3,12 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 
 import pytest
+from argon2 import PasswordHasher
 
+from src.config import settings
 from src.shared_kernel.adapters.db.session_manager import AsyncAlchemySessionManager
-from src.users.adapters.db.models.users import Permission
-from src.users.adapters.repositories.users_alchemy_repo import UsersAlchemyRepo
+from src.users.adapters.db.models.users import Permission, User
+from src.users.adapters.repositories.users_alchemy_repo import Argon2PasswordHasherRepo, UsersAlchemyRepo
 from src.users.domain.permissions import PermissionDomainEnum
 from src.users.domain.roles import user_roles
 
@@ -15,6 +17,15 @@ class TestUsersAlchemyRepo:
     @pytest.fixture(autouse=True)
     def setup(self):
         self.repo = UsersAlchemyRepo(session_manager=AsyncAlchemySessionManager())
+        self.password_hash_repo = Argon2PasswordHasherRepo(
+            password_hasher=PasswordHasher(
+                time_cost=settings.users.hasher_time_cost,
+                memory_cost=settings.users.hasher_memory_cost,
+                parallelism=settings.users.hasher_parallelism,
+                hash_len=settings.users.hasher_hash_len,
+                salt_len=settings.users.hasher_salt_len,
+            ),
+        )
 
     @staticmethod
     def expected_permission_codes() -> list[str]:
@@ -105,3 +116,79 @@ class TestUsersAlchemyRepo:
         roles = await users_fetch_roles_with_permissions()
         assert roles['admin'] == self.expected_role_permissions()['admin']
         assert 'admin.users.ro' not in roles['admin']
+
+    @pytest.mark.asyncio
+    async def test_create_superuser__new_user__inserts_row_with_admin_role_and_settings(
+        self,
+        users_fetch_user_by_email: Callable[[str], Awaitable[User | None]],
+        users_fetch_admin_role_id: Callable[[], Awaitable[int]],
+        users_count_users: Callable[[], Awaitable[int]],
+    ) -> None:
+        # arrange
+        email = settings.admin_site.admin_default_email
+        password = settings.admin_site.admin_default_pass
+        await self.repo.update_permissions()
+        admin_role_id = await users_fetch_admin_role_id()
+
+        # act
+        password_hash = self.password_hash_repo.hash(value=password)
+        user_id = await self.repo.create_superuser(email=email, password_hash=password_hash)
+
+        # assert
+        user = await users_fetch_user_by_email(email)
+        is_password_valid = self.password_hash_repo.is_valid(
+            value=password,
+            hash_string=user.password_hash,
+        )
+        assert user is not None
+        assert user_id == user.id
+        assert user.email == email
+        assert user.role_id == admin_role_id
+        assert is_password_valid
+        assert await users_count_users() == 1
+
+    @pytest.mark.asyncio
+    async def test_create_superuser__user_already_exists__returns_same_id_without_new_row(
+        self,
+        users_insert_user: Callable[..., Awaitable[User]],
+        users_fetch_admin_role_id: Callable[[], Awaitable[int]],
+        users_count_users: Callable[[], Awaitable[int]],
+    ) -> None:
+        # arrange
+        email = settings.admin_site.admin_default_email
+        password = settings.admin_site.admin_default_pass
+        await self.repo.update_permissions()
+        admin_role_id = await users_fetch_admin_role_id()
+        existing = await users_insert_user(
+            email=email,
+            role_id=admin_role_id,
+            admin_password='old-password',
+        )
+        assert await users_count_users() == 1
+
+        # act
+        password_hash = self.password_hash_repo.hash(value=password)
+        user_id = await self.repo.create_superuser(email=email, password_hash=password_hash)
+
+        # assert
+        assert user_id == existing.id
+        assert await users_count_users() == 1
+
+    @pytest.mark.asyncio
+    async def test_create_superuser__called_twice__is_idempotent(
+        self,
+        users_count_users: Callable[[], Awaitable[int]],
+    ) -> None:
+        # arrange
+        email = settings.admin_site.admin_default_email
+        password = settings.admin_site.admin_default_pass
+        await self.repo.update_permissions()
+
+        # act
+        password_hash = self.password_hash_repo.hash(value=password)
+        first_id = await self.repo.create_superuser(email=email, password_hash=password_hash)
+        second_id = await self.repo.create_superuser(email=email, password_hash=password_hash)
+
+        # assert
+        assert first_id == second_id
+        assert await users_count_users() == 1

@@ -28,7 +28,7 @@ services:
     volumes:
       - ./src:/app/src:cached
     restart: "no"
-    command: uv run migration-tool --migrate-all
+    command: uv run migration-tool --migrate-all && uv run script-manager -d users -s actualize_permissions && uv run script-manager -d users -s create_superuser
     depends_on:
       db:
         condition: service_healthy
@@ -70,6 +70,14 @@ services:
   tariffication-scheduler:
     <<: *app-common
     command: uv run scheduler tariffication
+
+  users-publisher:
+    <<: *app-common
+    command: uv run publisher users
+
+  users-failed-publisher:
+    <<: *app-common
+    command: uv run failed-publisher users
 
   db:
     image: postgres:17-alpine

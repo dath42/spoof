@@ -3,11 +3,15 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 
 import pytest
+from argon2 import PasswordHasher
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from src.users.adapters.db.models.users import Permission, Role
+from src.config import settings
+from src.users.adapters.db.models.users import Permission, Role, User
+from src.users.adapters.repositories.users_alchemy_repo import Argon2PasswordHasherRepo
+from src.users.domain.roles import RoleEnum
 
 
 @pytest.fixture
@@ -84,6 +88,75 @@ def users_count_roles(
     async def _count() -> int:
         total = await db_session_in_active_transaction.scalar(
             select(func.count()).select_from(Role),
+        )
+        return int(total or 0)
+
+    return _count
+
+
+@pytest.fixture
+def users_insert_user(
+    db_session_in_active_transaction: AsyncSession,
+) -> Callable[..., Awaitable[User]]:
+    async def _insert(
+        *,
+        email: str,
+        role_id: int,
+        admin_password: str | None = None,
+    ) -> User:
+        password_hash = None
+        if admin_password is not None:
+            password_hasher_repo = Argon2PasswordHasherRepo(
+                password_hasher=PasswordHasher(
+                    time_cost=settings.users.hasher_time_cost,
+                    memory_cost=settings.users.hasher_memory_cost,
+                    parallelism=settings.users.hasher_parallelism,
+                    hash_len=settings.users.hasher_hash_len,
+                    salt_len=settings.users.hasher_salt_len,
+                ),
+            )
+            password_hash = password_hasher_repo.hash(admin_password)
+        user = User(email=email, role_id=role_id, password_hash=password_hash)
+        db_session_in_active_transaction.add(user)
+        await db_session_in_active_transaction.flush()
+        return user
+
+    return _insert
+
+
+@pytest.fixture
+def users_fetch_user_by_email(
+    db_session_in_active_transaction: AsyncSession,
+) -> Callable[[str], Awaitable[User | None]]:
+    async def _fetch(email: str) -> User | None:
+        return await db_session_in_active_transaction.scalar(
+            select(User).where(User.email == email),
+        )
+
+    return _fetch
+
+
+@pytest.fixture
+def users_fetch_admin_role_id(
+    db_session_in_active_transaction: AsyncSession,
+) -> Callable[[], Awaitable[int]]:
+    async def _fetch() -> int:
+        role_id = await db_session_in_active_transaction.scalar(
+            select(Role.id).where(Role.name == RoleEnum.admin.value),
+        )
+        assert role_id is not None
+        return role_id
+
+    return _fetch
+
+
+@pytest.fixture
+def users_count_users(
+    db_session_in_active_transaction: AsyncSession,
+) -> Callable[[], Awaitable[int]]:
+    async def _count() -> int:
+        total = await db_session_in_active_transaction.scalar(
+            select(func.count()).select_from(User),
         )
         return int(total or 0)
 

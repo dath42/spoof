@@ -13,6 +13,7 @@ from src.shared_kernel.adapters.logger import get_logger
 from src.shared_kernel.adapters.outbox.rmq_publisher import OutboxRmqPublisher
 from src.shared_kernel.application.abstract_unit_of_work import AbstractUnitOfWork
 from src.tariffication.adapters.outbox.outbox import TarifficationFailedOutbox, TarifficationOutbox
+from src.users.adapters.outbox.outbox import UsersFailedOutbox, UsersOutbox
 
 
 class PublisherManager:
@@ -102,6 +103,36 @@ class PublisherManager:
             idle_timeout_ms=settings.tariffication_outbox.idle_timeout_ms,
             idle_backoff_batch_threshold=settings.tariffication_outbox.idle_backoff_batch_threshold,
             max_retries=settings.tariffication_outbox.max_retries,
+        )
+
+    def _register_users_failed_publisher(self):
+        self.users_outbox_publisher = OutboxRmqPublisher(
+            outbox=UsersFailedOutbox(logger=self.logger, session_manager=self.session_manager),
+            uow=self.uow,
+            logger=self.logger,
+            broker_url=settings.rmq.broker_url,
+            exchange_name=settings.rmq.exchange_name,
+            exchange_type=settings.rmq.aio_pika_exchange_type(),
+            exchange_durable=settings.rmq.exchange_durable,
+            chunk_size=settings.users_outbox.failed_chunk_size,
+            idle_timeout_ms=settings.users_outbox.failed_idle_timeout_ms,
+            idle_backoff_batch_threshold=settings.users_outbox.failed_idle_backoff_batch_threshold,
+            max_retries=settings.users_outbox.max_retries,
+        )
+
+    def _register_users_publisher(self):
+        self.users_outbox_publisher = OutboxRmqPublisher(
+            outbox=UsersOutbox(logger=self.logger, session_manager=self.session_manager),
+            uow=self.uow,
+            logger=self.logger,
+            broker_url=settings.rmq.broker_url,
+            exchange_name=settings.rmq.exchange_name,
+            exchange_type=settings.rmq.aio_pika_exchange_type(),
+            exchange_durable=settings.rmq.exchange_durable,
+            chunk_size=settings.users_outbox.chunk_size,
+            idle_timeout_ms=settings.users_outbox.idle_timeout_ms,
+            idle_backoff_batch_threshold=settings.users_outbox.idle_backoff_batch_threshold,
+            max_retries=settings.users_outbox.max_retries,
         )
 
 
