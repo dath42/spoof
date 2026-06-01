@@ -1,3 +1,7 @@
+from src.api.web.tariffication.adapters.repositories.geographic_rules import (
+    GeographicRulesForReadAlchemyRepo,
+    GeographicRulesForReadInMemoryRepo,
+)
 from src.api.web.tariffication.adapters.repositories.nomenclatures import (
     NomenclaturesForReadAlchemyRepo,
     NomenclaturesForReadInMemoryRepo,
@@ -12,6 +16,7 @@ from src.shared_kernel.adapters.repo import AlchemyBaseRepo
 class TarifficationForReadAlchemyRepo(
     RailwayStationsForReadAlchemyRepo,
     NomenclaturesForReadAlchemyRepo,
+    GeographicRulesForReadAlchemyRepo,
     AlchemyBaseRepo,
 ):
     """Композиция реализаций репозиториев конкретных модулей"""
@@ -20,6 +25,7 @@ class TarifficationForReadAlchemyRepo(
 class TarifficationForReadInMemoryRepo(
     RailwayStationsForReadInMemoryRepo,
     NomenclaturesForReadInMemoryRepo,
+    GeographicRulesForReadInMemoryRepo
 ):
     """Композиция реализаций in-memory репозиториев конкретных модулей для тестов"""
 

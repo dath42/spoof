@@ -38,18 +38,11 @@ class GeographicRuleParent(Parent, Base):
         remote_side='GeographicRuleParent.id',
         back_populates='children',
     )
-    children: Mapped[list[GeographicRuleParent]] = relationship(
-        foreign_keys=[parent_id],
-        back_populates='parent',
-        lazy='selectin',
-    )
-    geographics_rules: Mapped[list[GeographicRule]] = relationship(
-        back_populates='parent',
-        lazy='selectin',
-    )
+    children: Mapped[list[GeographicRuleParent]] = relationship(foreign_keys=[parent_id], back_populates='parent')
+    geographics_rules: Mapped[list[GeographicRule]] = relationship(back_populates='parent')
 
     def __str__(self):
-        return f'{self.name}'
+        return f'Папка для картографического полигона id={self.id}, "{self.name}".'
 
 
 class GeographicRule(IsExternal, IsArchived, GUID, Base):
@@ -70,15 +63,12 @@ class GeographicRule(IsExternal, IsArchived, GUID, Base):
         nullable=True,
     )
 
-    region: Mapped[Region] = relationship(backref='geographics_rules', lazy='selectin')
-    parent: Mapped[GeographicRuleParent | None] = relationship(back_populates='geographics_rules', lazy='selectin')
-    direction_conditions: Mapped[list[DirectionCondition]] = relationship(
-        back_populates='geographics_rule',
-        lazy='selectin',
-    )
+    region: Mapped[Region] = relationship(backref='geographics_rules')
+    parent: Mapped[GeographicRuleParent | None] = relationship(back_populates='geographics_rules')
+    direction_conditions: Mapped[list[DirectionCondition]] = relationship(back_populates='geographics_rule')
 
     def __str__(self):
-        return f'{self.name} (для {self.vehicle_type})'
+        return f'Картографический полигон id={self.id}, "{self.name}" (для {self.vehicle_type}).'
 
 
 class AdditionalTransportExpenseParent(Parent, Base):
