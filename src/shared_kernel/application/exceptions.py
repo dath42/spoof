@@ -1,4 +1,4 @@
-from src.shared_kernel.domain.exceptions import DomainException, InvalidDataException
+from src.shared_kernel.domain.exceptions import DomainException, InternalException, InvalidDataException
 
 
 class ApplicationException(DomainException):
@@ -19,3 +19,7 @@ class UnauthorizedException(DomainException):
 
 class PermissionDeniedException(DomainException):
     """Ошибка, что не хватает доступов для выполнения запроса"""
+
+
+class NestingDepthError(InternalException):
+    """Ошибка репозитория: превышена глубина вложенности или ошибка рекурсии"""

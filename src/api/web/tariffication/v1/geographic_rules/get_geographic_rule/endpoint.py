@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Annotated
 
 from fastapi import APIRouter, status
 from fastapi.params import Depends
@@ -32,8 +32,8 @@ get_geographic_rule_router_v1 = APIRouter()
     response_model=GetGeographicRuleSchema,
 )
 async def get_geographic_rule_endpoint(
-    input_query: GetGeographicRuleInputQuery = Depends(),
-    app_pool: AppPool = Depends(get_app_pool),
+    input_query: Annotated[GetGeographicRuleInputQuery, Depends()],
+    app_pool: Annotated[AppPool, Depends(get_app_pool)],
 ):
     query: GetGeographicRuleQuery = input_query.to_query()
     result: GetGeographicRuleResult = await app_pool[APIApplication].call_query_action(query=query)
