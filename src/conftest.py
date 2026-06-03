@@ -38,8 +38,12 @@ _PROJECT_ROOT = Path(__file__).resolve().parents[1]
 _STASH_EPHEMERAL_DB = pytest.StashKey[str]()
 _STASH_ADMIN_CONNINFO = pytest.StashKey[str]()
 
-INTEGRATION_MARKER_NAME = 'integration'
-INTEGRATION_OPTION = f'--{INTEGRATION_MARKER_NAME}'
+INTEGRATION_TESTS_MARKER_NAME = 'integration'
+INTEGRATION_TESTS_OPTION = f'--{INTEGRATION_TESTS_MARKER_NAME}'
+INTEGRATION_TESTS_OPTION_SHORT = '-I'
+UNIT_TESTS_MARKER_NAME = 'unit'
+UNIT_TESTS_OPTION = f'--{UNIT_TESTS_MARKER_NAME}'
+UNIT_TESTS_OPTION_SHORT = '-U'
 
 
 def _async_dsn_to_alembic_sync(async_dsn: str) -> str:
@@ -82,7 +86,7 @@ def _drop_ephemeral_database(admin_conninfo: str, db_name: str) -> None:
 
 
 def pytest_configure(config: Config) -> None:
-    if not _check_integration_option_enabled(config=config):
+    if _check_unit_tests_option_enabled(config=config) and not _check_both_tests_options_enabled(config=config):
         return
 
     test_db_name = os.environ.get('TEST_POSTGRES_DB', '').strip()
@@ -181,10 +185,18 @@ async def db_session_in_active_transaction(db_session: AsyncSession) -> AsyncIte
 def pytest_addoption(parser: Parser):
     """Хук, добавляющий кастомные опции запуска тестов через командную строку."""
     parser.addoption(
-        INTEGRATION_OPTION,
+        INTEGRATION_TESTS_OPTION,
+        INTEGRATION_TESTS_OPTION_SHORT,
         action='store_true',
         default=False,
         help='Run only integration tests',
+    )
+    parser.addoption(
+        UNIT_TESTS_OPTION,
+        UNIT_TESTS_OPTION_SHORT,
+        action='store_true',
+        default=False,
+        help='Run only unit tests',
     )
 
 
@@ -193,20 +205,40 @@ def pytest_collection_modifyitems(config: Config, items: list[pytest.Item]):
     Хук, который вызывается после того, как все тесты собраны, но до их запуска.
     Позволяет изменять или фильтровать список тестов.
     """
-    integration_skip_marker = pytest.mark.skip(reason=f'Use {INTEGRATION_OPTION} option to run integration tests')
-    unit_skip_marker = pytest.mark.skip(reason=f'Remove {INTEGRATION_OPTION} option to run unit tests')
-    integration_tests_option_was_added = _check_integration_option_enabled(config=config)
+    integration_tests_skip_marker = pytest.mark.skip(
+        reason=(
+            'Для запуска только интеграционных тестов используйте ключ '
+            f'{INTEGRATION_TESTS_OPTION} или {INTEGRATION_TESTS_OPTION_SHORT}'
+        ),
+    )
+    unit_tests_skip_marker = pytest.mark.skip(
+        reason=(f'Для запуска только юнит-тестов используйте ключ {UNIT_TESTS_OPTION} или {UNIT_TESTS_OPTION_SHORT}'),
+    )
+    integration_tests_option_was_added = _check_integration_tests_option_enabled(config=config)
+    unit_tests_option_was_added = _check_unit_tests_option_enabled(config=config)
+    both_tests_options_were_added = _check_both_tests_options_enabled(config=config)
+
+    # Если передали оба ключа сразу, то прогоняем все тесты, ничего не пропускаем
+    if both_tests_options_were_added:
+        return
 
     for item in items:
-        item_is_located_in_integration_dir = _check_item_path_has_directory_name(item, INTEGRATION_MARKER_NAME)
+        item_is_located_in_integration_dir = _check_item_path_has_directory_name(
+            item=item,
+            directory_name=INTEGRATION_TESTS_MARKER_NAME,
+        )
+        item_is_located_in_unit_dir = _check_item_path_has_directory_name(
+            item=item,
+            directory_name=UNIT_TESTS_MARKER_NAME,
+        )
 
         # Для интеграционных тестов пропускаем тесты, не расположенные в директориях с названием "integration"
         if integration_tests_option_was_added and item_is_located_in_integration_dir is False:
-            item.add_marker(unit_skip_marker)
+            item.add_marker(unit_tests_skip_marker)
 
-        # Для юнит-тестов тестов пропускаем тесты, расположенные в директориях с названием "integration"
-        elif not integration_tests_option_was_added and item_is_located_in_integration_dir is True:
-            item.add_marker(integration_skip_marker)
+        # Для юнит-тестов пропускаем тесты, не расположенные в директориях с названием "unit"
+        elif unit_tests_option_was_added and item_is_located_in_unit_dir is False:
+            item.add_marker(integration_tests_skip_marker)
 
 
 def _check_item_path_has_directory_name(item: pytest.Item, directory_name: str) -> bool | None:
@@ -216,8 +248,21 @@ def _check_item_path_has_directory_name(item: pytest.Item, directory_name: str) 
         return directory_name in item_path.parts
 
 
-def _check_integration_option_enabled(config: Config) -> bool:
-    return config.getoption(INTEGRATION_OPTION) or False
+def _check_integration_tests_option_enabled(config: Config) -> bool:
+    return bool(config.getoption(INTEGRATION_TESTS_OPTION) or config.getoption(INTEGRATION_TESTS_OPTION_SHORT))
+
+
+def _check_unit_tests_option_enabled(config: Config) -> bool:
+    return bool(config.getoption(UNIT_TESTS_OPTION) or config.getoption(UNIT_TESTS_OPTION_SHORT))
+
+
+def _check_both_tests_options_enabled(config: Config) -> bool:
+    return all(
+        [
+            _check_integration_tests_option_enabled(config=config),
+            _check_unit_tests_option_enabled(config=config),
+        ]
+    )
 
 
 @dataclass
