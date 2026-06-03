@@ -4,7 +4,9 @@ from fastapi.testclient import TestClient
 from src.api.app import APIApplication
 from src.api.app_pool import get_app_pool
 from src.api.web.tariffication.adapters.repo import TarifficationForReadInMemoryRepo
+from src.api.web.tariffication.application.config import TarifficationApiApplicationConfig
 from src.app_pool import AppPool
+from src.config import settings
 from src.main import fastapi_app
 from src.shared_kernel.adapters.db.unit_of_work import AsyncInMemoryUnitOfWork
 from src.shared_kernel.adapters.logger import get_json_logger
@@ -25,6 +27,9 @@ def test_client(tariffication_repo) -> TestClient:
         logger=logger,
         uow=AsyncInMemoryUnitOfWork(),
         tariffication_repo=tariffication_repo,
+        tariffication_api_config=TarifficationApiApplicationConfig(
+            max_nesting_depth=settings.tariffication_dictionaries.max_nesting_depth,
+        ),
     )
     test_app_pool = AppPool(logger=logger)
     test_app_pool.applications[APIApplication] = api_app

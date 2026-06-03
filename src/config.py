@@ -6,7 +6,11 @@ from urllib.parse import quote
 import aio_pika
 from pydantic import BaseModel, Field, computed_field, field_validator
 
-from src.tariffication.adapters.config import TarifficationInboxSettings, TarifficationOutboxSettings
+from src.tariffication.adapters.config import (
+    TarifficationDictionariesSettings,
+    TarifficationInboxSettings,
+    TarifficationOutboxSettings,
+)
 from src.users.adapters.config import UsersOutboxSettings, UsersSettings
 
 
@@ -164,6 +168,7 @@ class Settings(BaseModel):
     rmq: RabbitMQSettings = RabbitMQSettings()
     tariffication_inbox: TarifficationInboxSettings = TarifficationInboxSettings()
     tariffication_outbox: TarifficationOutboxSettings = TarifficationOutboxSettings()
+    tariffication_dictionaries: TarifficationDictionariesSettings = TarifficationDictionariesSettings()
     users: UsersSettings = UsersSettings()
     users_outbox: UsersOutboxSettings = UsersOutboxSettings()
 

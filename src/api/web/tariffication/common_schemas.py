@@ -1,11 +1,18 @@
 from __future__ import annotations
 
 import datetime as dt
+from typing import TYPE_CHECKING, Self
 
 from pydantic import Field
 
 from src.api.web.tariffication.common_enums import LoadingPlaceTypesEnum
 from src.shared_kernel.adapters.schemas.base import BaseSchema, IDSchema
+
+
+if TYPE_CHECKING:
+    from src.api.web.tariffication.application.actions.get_geographic_rule_parents.result import (
+        GeographicRuleParentResultDTO,
+    )
 
 
 class LoadingPlaceSchema(BaseSchema):
@@ -59,6 +66,14 @@ class ReadParentSchema(IDSchema, BaseSchema):
         description='Дочерние элементы',
         json_schema_extra={'example': [{'id': 2, 'name': 'Пример дочернего элемента', 'children': []}]},
     )
+
+    @classmethod
+    def from_result(cls: type[Self], dto: GeographicRuleParentResultDTO) -> Self:
+        return cls(
+            id=dto.id,
+            name=dto.name,
+            children=[cls.from_result(child) for child in dto.children],
+        )
 
 
 class WriteParentSchema(ParentIDSchema, BaseSchema):

@@ -1,5 +1,11 @@
 from src.api.web.tariffication.application.actions.get_geographic_rule.action import GetGeographicRuleAction
 from src.api.web.tariffication.application.actions.get_geographic_rule.query import GetGeographicRuleQuery
+from src.api.web.tariffication.application.actions.get_geographic_rule_parents.action import (
+    GetGeographicRuleParentsAction,
+)
+from src.api.web.tariffication.application.actions.get_geographic_rule_parents.query import (
+    GetGeographicRuleParentsQuery,
+)
 from src.api.web.tariffication.application.actions.get_nomenclature_parents.action import GetNomenclatureParentsAction
 from src.api.web.tariffication.application.actions.get_nomenclature_parents.query import GetNomenclatureParentsQuery
 from src.api.web.tariffication.application.actions.get_railway_station_parents.action import (
@@ -19,4 +25,5 @@ tariffication_actions_mapping: dict[type[Query], type[AbstractQueryAction]] = {
     GetNomenclatureParentsQuery: GetNomenclatureParentsAction,
     GetGeographicRuleQuery: GetGeographicRuleAction,
     GetVehicleTypesQuery: GetVehicleTypesAction,
+    GetGeographicRuleParentsQuery: GetGeographicRuleParentsAction,
 }

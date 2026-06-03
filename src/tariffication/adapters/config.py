@@ -42,3 +42,9 @@ class TarifficationOutboxSettings(BaseSettings):
         alias='TARIFFICATION_OUTBOX_FAILED_IDLE_BACKOFF_BATCH_THRESHOLD',
     )
     max_retries: int = Field(default=5, ge=0, alias='TARIFFICATION_OUTBOX_MAX_RETRIES')
+
+
+class TarifficationDictionariesSettings(BaseSettings):
+    """Параметры работы со справочниками для домена tariffication."""
+
+    max_nesting_depth: int = Field(default=3, ge=0, alias='DICTIONARIES_MAX_NESTING_DEPTH')
