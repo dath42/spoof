@@ -1,8 +1,17 @@
-from fastapi import APIRouter, Depends, status
+from typing import TYPE_CHECKING, Annotated
 
+from fastapi import APIRouter, Depends, Query, status
+
+from src.api.app import APIApplication
+from src.api.app_pool import AppPool, get_app_pool
 from src.api.responses import BASE_EXCEPTIONS_RESPONSES
+from src.api.web.tariffication.application.actions.get_regions.result import GetRegionsResult
 from src.api.web.tariffication.v1.regions.get_regions.query import GetRegionsInputQuery
 from src.api.web.tariffication.v1.regions.get_regions.response import GetRegionsResponse
+
+
+if TYPE_CHECKING:
+    from src.api.web.tariffication.application.actions.get_regions.query import GetRegionsQuery
 
 
 get_regions_router_v1 = APIRouter()
@@ -17,6 +26,9 @@ get_regions_router_v1 = APIRouter()
     response_model=GetRegionsResponse,
 )
 async def get_regions_endpoint(
-    input_query: GetRegionsInputQuery = Depends(),
+    input_query: Annotated[GetRegionsInputQuery, Query()],
+    app_pool: Annotated[AppPool, Depends(get_app_pool)],
 ):
-    pass
+    query: GetRegionsQuery = input_query.to_query()
+    result: GetRegionsResult = await app_pool[APIApplication].call_query_action(query=query)
+    return GetRegionsResponse.from_result(dto=result)
