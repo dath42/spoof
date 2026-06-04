@@ -94,3 +94,16 @@ class UpdateDeliveryRateRepoInput(RepoInput):
     is_time_in_hours: bool
     direction_costs: tuple[DirectionCostRepoDTO, ...]
     comment: str | None
+
+
+@dataclass(frozen=True)
+class ChangeDeliveryRateStatusRepoInput(RepoInput):
+    id: int
+    status: StatusesEnum
+
+
+@dataclass(frozen=True)
+class ChangeDeliveryRateStatusRepoOutput(RepoOutput):
+    id: int
+    guid: UUID
+    status: StatusesEnum

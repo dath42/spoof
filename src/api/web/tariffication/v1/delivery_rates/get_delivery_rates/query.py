@@ -86,7 +86,8 @@ class GetDeliveryRatesWebInputQuery(PaginationSchema, InputQuery):
             date=self.date,
             transportation_type=(
                 TRANSPORTATION_TYPE_ENUM_TO_DOMAIN[self.transportation_type]
-                if self.transportation_type is not None else None
+                if self.transportation_type is not None
+                else None
             ),
             responsible_person_id=self.responsible_person_id,
             currency=self.currency,

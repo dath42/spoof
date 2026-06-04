@@ -24,6 +24,7 @@ from src.tariffication.adapters.db.models.reference_books import (
 from src.tariffication.adapters.db.models.users import ResponsiblePerson, TarifficationUser
 from src.tariffication.adapters.repositories.delivery_rates_repo import DeliveryRatesAlchemyRepo
 from src.tariffication.domain.delivery_rate.repo_dto import (
+    ChangeDeliveryRateStatusRepoInput,
     CreateDeliveryRateRepoInput,
     DirectionCostRepoDTO,
     UpdateDeliveryRateRepoInput,
@@ -33,6 +34,7 @@ from src.tariffication.domain.enums import (
     DeliveryRulesEnum,
     LiftingCapacityTypesEnum,
     RegionTypesEnum,
+    StatusesEnum,
     TimeControlTypesEnum,
     TransportationTypesEnum,
     VehicleTypesEnum,
@@ -575,21 +577,31 @@ async def delivery_rates_create_seed(
 
 @pytest.fixture
 def delivery_rates_direction_cost_repo_dto_factory() -> Callable[..., DirectionCostRepoDTO]:
-    def _factory(**kwargs: object) -> DirectionCostRepoDTO:
-        base: dict[str, object] = {
-            'region_id': None,
-            'railway_station_id': None,
-            'vehicle_type_id': 0,
-            'product_group_ids': [],
-            'customer_delivery_cost': Decimal('100.00'),
-            'expeditor_delivery_cost': Decimal('80.00'),
-            'vat': VATEnum.VAT_TWENTY_TWO,
-            'gross_weight': 1_000,
-            'search_time': Decimal('1.00'),
-            'delivery_time': Decimal('2.00'),
-        }
-        base.update(kwargs)
-        return DirectionCostRepoDTO(**base)
+    def _factory(
+        *,
+        region_id: int | None = None,
+        railway_station_id: int | None = None,
+        vehicle_type_id: int = 0,
+        product_group_ids: tuple[int, ...] = (),
+        customer_delivery_cost: Decimal = Decimal('100.00'),
+        expeditor_delivery_cost: Decimal = Decimal('80.00'),
+        vat: VATEnum = VATEnum.VAT_TWENTY_TWO,
+        gross_weight: int = 1_000,
+        search_time: Decimal = Decimal('1.00'),
+        delivery_time: Decimal = Decimal('2.00'),
+    ) -> DirectionCostRepoDTO:
+        return DirectionCostRepoDTO(
+            region_id=region_id,
+            railway_station_id=railway_station_id,
+            vehicle_type_id=vehicle_type_id,
+            product_group_ids=product_group_ids,
+            customer_delivery_cost=customer_delivery_cost,
+            expeditor_delivery_cost=expeditor_delivery_cost,
+            vat=vat,
+            gross_weight=gross_weight,
+            search_time=search_time,
+            delivery_time=delivery_time,
+        )
 
     return _factory
 
@@ -601,47 +613,50 @@ def delivery_rates_create_repo_input_factory(
     def _factory(
         seed: DeliveryRatesCreateSeed,
         *,
-        region_ids: list[int] | None = None,
-        railway_station_ids: list[int] | None = None,
-        direction_costs: list[DirectionCostRepoDTO] | None = None,
-        **kwargs: object,
+        region_ids: list[int] | tuple[int, ...] | None = None,
+        railway_station_ids: list[int] | tuple[int, ...] | None = None,
+        direction_costs: list[DirectionCostRepoDTO] | tuple[DirectionCostRepoDTO, ...] | None = None,
+        user_id: int | None = None,
+        period_start_at: dt.datetime | None = None,
+        period_end_at: dt.datetime | None = None,
+        time_control_type: TimeControlTypesEnum = TimeControlTypesEnum.VIOLATION_WARNINGS,
+        delivery_rule: DeliveryRulesEnum = DeliveryRulesEnum.DEFAULT,
+        transportation_type: TransportationTypesEnum = TransportationTypesEnum.AUTO,
+        currency: CurrencyEnum = CurrencyEnum.RUB,
+        is_sum_with_vat: bool = True,
+        is_time_in_hours: bool = True,
+        comment: str | None = DELIVERY_RATES_TEST_COMMENT,
     ) -> CreateDeliveryRateRepoInput:
         if direction_costs is None:
-            direction_costs = [
+            direction_costs = (
                 delivery_rates_direction_cost_repo_dto_factory(
                     region_id=seed.region_ids[0],
                     railway_station_id=None,
                     vehicle_type_id=seed.vehicle_type_ids[0],
-                    product_group_ids=[seed.product_group_ids[0]],
+                    product_group_ids=(seed.product_group_ids[0],),
                 ),
                 delivery_rates_direction_cost_repo_dto_factory(
                     region_id=None,
                     railway_station_id=seed.railway_station_ids[1],
                     vehicle_type_id=seed.vehicle_type_ids[1],
-                    product_group_ids=[seed.product_group_ids[1]],
+                    product_group_ids=(seed.product_group_ids[1],),
                 ),
-            ]
-        base: dict[str, object] = {
-            'user_id': seed.user_id,
-            'railway_station_ids': seed.railway_station_ids,
-            'region_ids': seed.region_ids,
-            'period_start_at': DELIVERY_RATES_TEST_PERIOD_START_AT,
-            'period_end_at': DELIVERY_RATES_TEST_PERIOD_END_AT,
-            'time_control_type': TimeControlTypesEnum.VIOLATION_WARNINGS,
-            'delivery_rule': DeliveryRulesEnum.DEFAULT,
-            'transportation_type': TransportationTypesEnum.AUTO,
-            'currency': CurrencyEnum.RUB,
-            'is_sum_with_vat': True,
-            'is_time_in_hours': True,
-            'direction_costs': direction_costs,
-            'comment': DELIVERY_RATES_TEST_COMMENT,
-        }
-        if region_ids is not None:
-            base['region_ids'] = region_ids
-        if railway_station_ids is not None:
-            base['railway_station_ids'] = railway_station_ids
-        base.update(kwargs)
-        return CreateDeliveryRateRepoInput(**base)
+            )
+        return CreateDeliveryRateRepoInput(
+            user_id=seed.user_id if user_id is None else user_id,
+            railway_station_ids=tuple(seed.railway_station_ids if railway_station_ids is None else railway_station_ids),
+            region_ids=tuple(seed.region_ids if region_ids is None else region_ids),
+            period_start_at=period_start_at if period_start_at is not None else DELIVERY_RATES_TEST_PERIOD_START_AT,
+            period_end_at=period_end_at if period_end_at is not None else DELIVERY_RATES_TEST_PERIOD_END_AT,
+            time_control_type=time_control_type,
+            delivery_rule=delivery_rule,
+            transportation_type=transportation_type,
+            currency=currency,
+            is_sum_with_vat=is_sum_with_vat,
+            is_time_in_hours=is_time_in_hours,
+            direction_costs=tuple(direction_costs),
+            comment=comment,
+        )
 
     return _factory
 
@@ -654,46 +669,65 @@ def delivery_rates_update_repo_input_factory(
         seed: DeliveryRatesCreateSeed,
         delivery_rate_id: int,
         *,
-        region_ids: list[int] | None = None,
-        railway_station_ids: list[int] | None = None,
-        direction_costs: list[DirectionCostRepoDTO] | None = None,
-        **kwargs: object,
+        region_ids: list[int] | tuple[int, ...] | None = None,
+        railway_station_ids: list[int] | tuple[int, ...] | None = None,
+        direction_costs: list[DirectionCostRepoDTO] | tuple[DirectionCostRepoDTO, ...] | None = None,
+        period_start_at: dt.datetime | None = None,
+        period_end_at: dt.datetime | None = None,
+        time_control_type: TimeControlTypesEnum = TimeControlTypesEnum.VIOLATION_WARNINGS,
+        delivery_rule: DeliveryRulesEnum = DeliveryRulesEnum.DEFAULT,
+        transportation_type: TransportationTypesEnum = TransportationTypesEnum.AUTO,
+        currency: CurrencyEnum = CurrencyEnum.RUB,
+        is_sum_with_vat: bool = False,
+        is_time_in_hours: bool = False,
+        comment: str | None = DELIVERY_RATES_TEST_UPDATE_COMMENT,
     ) -> UpdateDeliveryRateRepoInput:
         if direction_costs is None:
-            direction_costs = [
+            direction_costs = (
                 delivery_rates_direction_cost_repo_dto_factory(
                     region_id=seed.region_ids[0],
                     railway_station_id=None,
                     vehicle_type_id=seed.vehicle_type_ids[0],
-                    product_group_ids=[seed.product_group_ids[0]],
+                    product_group_ids=(seed.product_group_ids[0],),
                 ),
                 delivery_rates_direction_cost_repo_dto_factory(
                     region_id=None,
                     railway_station_id=seed.railway_station_ids[1],
                     vehicle_type_id=seed.vehicle_type_ids[1],
-                    product_group_ids=[seed.product_group_ids[1]],
+                    product_group_ids=(seed.product_group_ids[1],),
                 ),
-            ]
-        base: dict[str, object] = {
-            'id': delivery_rate_id,
-            'railway_station_ids': seed.railway_station_ids,
-            'region_ids': seed.region_ids,
-            'period_start_at': DELIVERY_RATES_TEST_UPDATE_PERIOD_START_AT,
-            'period_end_at': DELIVERY_RATES_TEST_UPDATE_PERIOD_END_AT,
-            'time_control_type': TimeControlTypesEnum.VIOLATION_WARNINGS,
-            'delivery_rule': DeliveryRulesEnum.DEFAULT,
-            'transportation_type': TransportationTypesEnum.AUTO,
-            'currency': CurrencyEnum.RUB,
-            'is_sum_with_vat': False,
-            'is_time_in_hours': False,
-            'direction_costs': direction_costs,
-            'comment': DELIVERY_RATES_TEST_UPDATE_COMMENT,
-        }
-        if region_ids is not None:
-            base['region_ids'] = region_ids
-        if railway_station_ids is not None:
-            base['railway_station_ids'] = railway_station_ids
-        base.update(kwargs)
-        return UpdateDeliveryRateRepoInput(**base)
+            )
+        return UpdateDeliveryRateRepoInput(
+            id=delivery_rate_id,
+            railway_station_ids=tuple(seed.railway_station_ids if railway_station_ids is None else railway_station_ids),
+            region_ids=tuple(seed.region_ids if region_ids is None else region_ids),
+            period_start_at=period_start_at
+            if period_start_at is not None
+            else DELIVERY_RATES_TEST_UPDATE_PERIOD_START_AT,
+            period_end_at=period_end_at if period_end_at is not None else DELIVERY_RATES_TEST_UPDATE_PERIOD_END_AT,
+            time_control_type=time_control_type,
+            delivery_rule=delivery_rule,
+            transportation_type=transportation_type,
+            currency=currency,
+            is_sum_with_vat=is_sum_with_vat,
+            is_time_in_hours=is_time_in_hours,
+            direction_costs=tuple(direction_costs),
+            comment=comment,
+        )
+
+    return _factory
+
+
+@pytest.fixture
+def delivery_rates_change_status_repo_input_factory() -> Callable[..., ChangeDeliveryRateStatusRepoInput]:
+    def _factory(
+        delivery_rate_id: int,
+        *,
+        status: StatusesEnum = StatusesEnum.ACTIVE,
+    ) -> ChangeDeliveryRateStatusRepoInput:
+        return ChangeDeliveryRateStatusRepoInput(
+            id=delivery_rate_id,
+            status=status,
+        )
 
     return _factory

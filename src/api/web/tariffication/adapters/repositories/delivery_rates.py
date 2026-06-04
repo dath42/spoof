@@ -72,8 +72,7 @@ class DeliveryRatesForReadAlchemyRepo(DeliveryRatesForReadAbstractRepo, AlchemyB
             )
 
             delivery_rates = tuple(
-                self._map_get_delivery_rates_item(delivery_rate)
-                for delivery_rate in (await session.scalars(stmt))
+                self._map_get_delivery_rates_item(delivery_rate) for delivery_rate in (await session.scalars(stmt))
             )
 
         return GetDeliveryRatesRepoOutput(delivery_rates=delivery_rates, total_count=total_count)
@@ -157,7 +156,9 @@ class DeliveryRatesForReadAlchemyRepo(DeliveryRatesForReadAbstractRepo, AlchemyB
                 ResponsiblePerson.id,
                 ResponsiblePerson.full_name,
             ),
-            contains_eager(DeliveryRate.responsible_person).contains_eager(ResponsiblePerson.division).load_only(
+            contains_eager(DeliveryRate.responsible_person)
+            .contains_eager(ResponsiblePerson.division)
+            .load_only(
                 Division.name,
             ),
         )

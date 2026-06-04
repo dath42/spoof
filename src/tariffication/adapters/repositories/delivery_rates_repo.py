@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from uuid import NAMESPACE_OID, UUID, uuid4, uuid5
 
-from sqlalchemy import delete, insert, select
+from sqlalchemy import delete, insert, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import load_only
 
 from src.shared_kernel.adapters.db.model_base import Base
 from src.shared_kernel.adapters.repo import AlchemyBaseRepo
@@ -21,6 +23,8 @@ from src.tariffication.adapters.db.models.reference_books import ProductGroup, R
 from src.tariffication.adapters.db.models.users import ResponsiblePerson
 from src.tariffication.domain.delivery_rate.repo import DeliveryRatesAbstractRepo
 from src.tariffication.domain.delivery_rate.repo_dto import (
+    ChangeDeliveryRateStatusRepoInput,
+    ChangeDeliveryRateStatusRepoOutput,
     CreateDeliveryRateRepoInput,
     DeliveryRateRepoOutput,
     DirectionCostRepoDTO,
@@ -354,6 +358,21 @@ class DeliveryRatesAlchemyRepo(DeliveryRatesAbstractRepo, AlchemyBaseRepo):
                 )
         return ', '.join(names)
 
+    async def change_status(self, dto: ChangeDeliveryRateStatusRepoInput) -> ChangeDeliveryRateStatusRepoOutput:
+        stmt = (
+            select(DeliveryRate)
+            .where(DeliveryRate.id == dto.id)
+            .options(load_only(DeliveryRate.guid, DeliveryRate.status))
+        )
+        async with self.session_manager.use_transaction() as session:
+            await session.execute(update(DeliveryRate), [{'id': dto.id, 'status': dto.status}])
+            result = (await session.execute(stmt)).scalar()
+            return ChangeDeliveryRateStatusRepoOutput(
+                id=dto.id,
+                status=result.status,
+                guid=result.guid,
+            )
+
     async def exists(self, id_: int) -> bool:
         return await self.object_exists(model=DeliveryRate, id_=id_)
 
@@ -392,6 +411,7 @@ class DeliveryRatesInMemoryRepo(DeliveryRatesAbstractRepo):
         super().__init__()
         self.created_objects: list[dict[int, CreateDeliveryRateRepoInput]] = []
         self.updated_objects: list[dict[int, UpdateDeliveryRateRepoInput]] = []
+        self.changed_status_objects: list[dict[int, ChangeDeliveryRateStatusRepoInput]] = []
         self.write_output: DeliveryRateRepoOutput | None = None
         self.last_output: DeliveryRateRepoOutput | None = None
         self._stored_outputs: dict[int, DeliveryRateRepoOutput] = {}
@@ -542,4 +562,16 @@ class DeliveryRatesInMemoryRepo(DeliveryRatesAbstractRepo):
         return ObjectsExistRepoOutput(
             is_exist=self.is_product_groups_exist,
             missing_ids=tuple(ids) if not self.is_product_groups_exist else None,
+        )
+
+    async def change_status(self, dto: ChangeDeliveryRateStatusRepoInput) -> ChangeDeliveryRateStatusRepoOutput:
+        self.changed_status_objects.append({dto.id: dto})
+        existing_output = self._stored_outputs.get(dto.id)
+        guid = existing_output.guid if existing_output is not None else self._entity_guid('delivery_rate', dto.id)
+        if existing_output is not None:
+            self._stored_outputs[dto.id] = replace(existing_output, status=dto.status)
+        return ChangeDeliveryRateStatusRepoOutput(
+            id=dto.id,
+            status=dto.status,
+            guid=guid,
         )

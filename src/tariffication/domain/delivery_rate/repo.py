@@ -3,6 +3,8 @@ from abc import abstractmethod
 from src.shared_kernel.domain.abstract_repo import AbstractRepo
 from src.shared_kernel.domain.dto.repo_dto import ObjectsExistRepoOutput
 from src.tariffication.domain.delivery_rate.repo_dto import (
+    ChangeDeliveryRateStatusRepoInput,
+    ChangeDeliveryRateStatusRepoOutput,
     CreateDeliveryRateRepoInput,
     DeliveryRateRepoOutput,
     UpdateDeliveryRateRepoInput,
@@ -19,6 +21,10 @@ class DeliveryRatesAbstractRepo(AbstractRepo):
     @abstractmethod
     async def update(self, dto: UpdateDeliveryRateRepoInput) -> DeliveryRateRepoOutput:
         """Обновление тарифа доставки"""
+
+    @abstractmethod
+    async def change_status(self, dto: ChangeDeliveryRateStatusRepoInput) -> ChangeDeliveryRateStatusRepoOutput:
+        """Изменение статуса тарифа доставки"""
 
     @abstractmethod
     async def exists(self, id_: int) -> bool:

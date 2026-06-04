@@ -1,7 +1,11 @@
 from src.shared_kernel.adapters.outbox.event_mapper import EventMapper
 from src.tariffication.adapters.outbox.events import (
     DeliveryRateCreatedOutboxEventSchema,
+    DeliveryRateStatusChangedOutboxEventSchema,
     DeliveryRateUpdatedOutboxEventSchema,
+)
+from src.tariffication.domain.delivery_rate.services.change_status.domain_event import (
+    DeliveryRateStatusChangedDomainEvent,
 )
 from src.tariffication.domain.delivery_rate.services.create_delivery_rate.domain_event import (
     DeliveryRateCreatedDomainEvent,
@@ -19,4 +23,8 @@ event_mapper.register_event(
 event_mapper.register_event(
     event=DeliveryRateUpdatedDomainEvent,
     schemas=[DeliveryRateUpdatedOutboxEventSchema],
+)
+event_mapper.register_event(
+    event=DeliveryRateStatusChangedDomainEvent,
+    schemas=[DeliveryRateStatusChangedOutboxEventSchema],
 )
