@@ -3,16 +3,15 @@ from __future__ import annotations
 from typing import Any, get_type_hints
 
 
-class PermissionPathMember:
+class PermissionPathMember(str):
+    def __new__(cls, name: str, value: str) -> PermissionPathMember:
+        return super().__new__(cls, value)
+
     def __init__(self, name: str, value: str) -> None:
         self.name = name
-        self.value = value
-
-    def __str__(self) -> str:
-        return self.value
 
     def __repr__(self) -> str:
-        return f'{type(self).__name__}({self.value!r})'
+        return f'{type(self).__name__}({str(self)!r})'
 
 
 class PermissionPathNode:

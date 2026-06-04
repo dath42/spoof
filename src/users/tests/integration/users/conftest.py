@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime, timedelta
+from uuid import UUID, uuid4
 
 import pytest
 from argon2 import PasswordHasher
@@ -9,8 +11,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from src.config import settings
-from src.users.adapters.db.models.users import Permission, Role, User
-from src.users.adapters.repositories.users_alchemy_repo import Argon2PasswordHasherRepo
+from src.users.adapters.db.models.users import Permission, Role, Session, User
+from src.users.adapters.repositories.users_alchemy_repo import PasswordHasherArgon2Repo
+from src.users.domain.enums import SessionStatusEnum
 from src.users.domain.roles import RoleEnum
 
 
@@ -106,7 +109,7 @@ def users_insert_user(
     ) -> User:
         password_hash = None
         if admin_password is not None:
-            password_hasher_repo = Argon2PasswordHasherRepo(
+            password_hasher_repo = PasswordHasherArgon2Repo(
                 password_hasher=PasswordHasher(
                     time_cost=settings.users.hasher_time_cost,
                     memory_cost=settings.users.hasher_memory_cost,
@@ -161,3 +164,49 @@ def users_count_users(
         return int(total or 0)
 
     return _count
+
+
+@pytest.fixture
+def users_insert_session(
+    db_session_in_active_transaction: AsyncSession,
+) -> Callable[..., Awaitable[Session]]:
+    async def _insert(
+        *,
+        user_id: int,
+        token: UUID | None = None,
+        status: SessionStatusEnum = SessionStatusEnum.ACTIVE,
+        expires_at: datetime | None = None,
+        refresh_token: str = uuid4().hex,
+    ) -> Session:
+        session_row = Session(
+            user_id=user_id,
+            token=token or uuid4(),
+            status=status,
+            expires_at=expires_at or datetime.now(UTC) + timedelta(days=1),
+            refresh_token=refresh_token,
+        )
+        db_session_in_active_transaction.add(session_row)
+        await db_session_in_active_transaction.flush()
+        return session_row
+
+    return _insert
+
+
+@pytest.fixture
+def users_assign_user_permissions(
+    db_session_in_active_transaction: AsyncSession,
+) -> Callable[[int, list[str]], Awaitable[None]]:
+    async def _assign(user_id: int, permission_codes: list[str]) -> None:
+        user = await db_session_in_active_transaction.scalar(
+            select(User).options(selectinload(User.permissions)).where(User.id == user_id),
+        )
+        assert user is not None
+        permissions = list(
+            await db_session_in_active_transaction.scalars(
+                select(Permission).where(Permission.code.in_(permission_codes)),
+            ),
+        )
+        user.permissions = permissions
+        await db_session_in_active_transaction.flush()
+
+    return _assign

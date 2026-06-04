@@ -8,7 +8,7 @@ from argon2 import PasswordHasher
 from src.config import settings
 from src.shared_kernel.adapters.db.session_manager import AsyncAlchemySessionManager
 from src.users.adapters.db.models.users import Permission, User
-from src.users.adapters.repositories.users_alchemy_repo import Argon2PasswordHasherRepo, UsersAlchemyRepo
+from src.users.adapters.repositories.users_alchemy_repo import PasswordHasherArgon2Repo, UsersAlchemyRepo
 from src.users.domain.permissions import PermissionDomainEnum
 from src.users.domain.roles import user_roles
 
@@ -17,7 +17,7 @@ class TestUsersAlchemyRepo:
     @pytest.fixture(autouse=True)
     def setup(self):
         self.repo = UsersAlchemyRepo(session_manager=AsyncAlchemySessionManager())
-        self.password_hash_repo = Argon2PasswordHasherRepo(
+        self.password_hash_repo = PasswordHasherArgon2Repo(
             password_hasher=PasswordHasher(
                 time_cost=settings.users.hasher_time_cost,
                 memory_cost=settings.users.hasher_memory_cost,

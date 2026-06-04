@@ -4,8 +4,18 @@ from src.shared_kernel.adapters.config.base import BaseSettings
 
 
 class UsersSettings(BaseSettings):
-    """Параметры работы Inbox для домена tariffication."""
+    """Параметры работы Inbox для домена users."""
 
+    is_digital_profile_mock_enabled: bool = Field(
+        alias='IS_DIGITAL_PROFILE_MOCK_ENABLED',
+        default=False,
+        description='Включён ли мок авторизации через цифровой профиль',
+    )
+    digital_profile_mock_response: str = Field(
+        alias='DIGITAL_PROFILE_MOCK_RESPONSE',
+        default='',
+        description='json ответ мока цифрового профиля',
+    )
     hasher_time_cost: int = Field(
         alias='HASHER_TIME_COST',
         default=3,
@@ -36,6 +46,22 @@ class UsersSettings(BaseSettings):
         description='размер случайной соли для каждого пароля',
         ge=1,
     )
+    digital_profile_result_url: str = Field(
+        default='',
+        description='URL для получения созданного Цифрового профиля',
+        alias='DIGITAL_PROFILE_RESULT_URL',
+    )
+    digital_profile_secret: str = Field(default='', alias='DIGITAL_PROFILE_SECRET')
+    digital_profile_client_id: str = Field(
+        default='86c2b4c4-c1c5-438b-baec-b9018bcb427a',
+        alias='DIGITAL_PROFILE_CLIENT_ID',
+    )
+    digital_profile_session_timeout: int = Field(
+        default=5,
+        description='Таймаут запросов к цифровому профилю',
+        alias='DIGITAL_PROFILE_SESSION_TIMEOUT',
+    )
+    base_site_url: str = Field(default='https://logistics.xyz/', alias='BASE_SITE_URL')
 
 
 class UsersOutboxSettings(BaseSettings):

@@ -1,16 +1,22 @@
+from datetime import UTC, datetime
+from uuid import UUID, uuid4
+
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
-from sqlalchemy import select
-from sqlalchemy.orm import selectinload
+from sqlalchemy import select, update
+from sqlalchemy.orm import joinedload, load_only, selectinload
 
 from src.shared_kernel.adapters.repo import AlchemyBaseRepo
-from src.users.adapters.db.models.users import Permission, Role, User
+from src.users.adapters.db.models.users import Permission, Role, Session, User
+from src.users.application.repo.dto import GetSessionRepoOutput, LoginRepoInput, LoginRepoOutput
+from src.users.domain.enums import SessionStatusEnum
+from src.users.domain.exceptions import UserNotFoundException
 from src.users.domain.permissions import PermissionDomainEnum
 from src.users.domain.repo import PasswordHasherAbstractRepo, UsersAbstractRepo
 from src.users.domain.roles import RoleEnum, user_roles
 
 
-class Argon2PasswordHasherRepo(PasswordHasherAbstractRepo):
+class PasswordHasherArgon2Repo(PasswordHasherAbstractRepo):
     def __init__(self, password_hasher: PasswordHasher):
         self.password_hasher = password_hasher
 
@@ -61,3 +67,115 @@ class UsersAlchemyRepo(UsersAbstractRepo, AlchemyBaseRepo):
             session.add(repo_user)
             await session.flush()
             return repo_user.id
+
+    async def get_session(self, session_token: UUID) -> GetSessionRepoOutput | None:
+        output_dto = None
+        async with self.session_manager.use_transaction() as session:
+            stmt = (
+                select(Session)
+                .options(
+                    load_only(Session.id, Session.user_id),
+                    joinedload(Session.user).options(
+                        load_only(
+                            User.id,
+                            User.email,
+                            User.full_name,
+                            User.tn_id,
+                            User.role_id,
+                        ),
+                        joinedload(User.role).load_only(Role.id, Role.name),
+                        selectinload(User.permissions).load_only(Permission.id, Permission.code),
+                    ),
+                )
+                .where(
+                    Session.token == session_token,
+                    Session.status == SessionStatusEnum.ACTIVE,
+                    Session.expires_at > datetime.now(UTC),
+                )
+            )
+            repo_session = (await session.scalars(stmt)).unique().one_or_none()
+            if repo_session is not None:
+                user = repo_session.user
+                permission_codes = {permission.code for permission in user.permissions}
+                output_dto = GetSessionRepoOutput(
+                    user_id=user.id,
+                    user_role=RoleEnum(user.role.name),
+                    email=user.email,
+                    permissions=permission_codes,
+                    full_name=user.full_name,
+                    tn_id=user.tn_id,
+                )
+        return output_dto
+
+    async def login(self, user_data: LoginRepoInput) -> LoginRepoOutput:
+        async with self.session_manager.use_transaction() as session:
+            repo_user_id = await session.scalar(
+                select(User.id).where(User.email == user_data.email, User.is_active),
+            )
+            if repo_user_id is None:
+                raise UserNotFoundException(message=f'Пользователь с email={user_data.email} не найден в системе')
+            await session.execute(
+                update(User)
+                .where(User.id == repo_user_id)
+                .values(
+                    first_name=user_data.first_name,
+                    last_name=user_data.last_name,
+                    middle_name=user_data.patronymic,
+                    tn_id=user_data.tn_id,
+                    phone=user_data.phone,
+                    position=user_data.position,
+                ),
+            )
+            repo_session_token = Session(
+                user_id=repo_user_id,
+                status=SessionStatusEnum.ACTIVE,
+                token=uuid4(),
+                expires_at=datetime.fromtimestamp(user_data.expires_at, tz=UTC),
+                refresh_token=user_data.refresh_token,
+            )
+            session.add(repo_session_token)
+        return LoginRepoOutput(
+            user_id=repo_user_id,
+            email=user_data.email,
+            session_token=repo_session_token.token,
+            expires_at=repo_session_token.expires_at,
+        )
+
+
+class UsersInMemoryRepo(UsersAbstractRepo):
+    def __init__(self):
+        super().__init__()
+        self.users: dict[int, str] = {}
+        self.sessions: dict[UUID, GetSessionRepoOutput] = {}
+
+    async def update_permissions(self):
+        pass
+
+    async def create_superuser(self, email: str, password_hash: str) -> int:
+        pass
+
+    async def login(self, user_data: LoginRepoInput) -> LoginRepoOutput:
+        repo_user_id = next(
+            (user_id for user_id in self.users if self.users[user_id] == user_data.email),
+            None,
+        )
+        if repo_user_id is None:
+            raise UserNotFoundException(message=f'Пользователь с email={user_data.email} не найден в системе')
+        session_token = uuid4()
+        self.sessions[session_token] = GetSessionRepoOutput(
+            user_id=repo_user_id,
+            email=user_data.email,
+            user_role=RoleEnum.admin,
+            permissions=set(user_roles[RoleEnum.admin.value]),
+            full_name=user_data.first_name,
+            tn_id=uuid4(),
+        )
+        return LoginRepoOutput(
+            user_id=repo_user_id,
+            email=user_data.email,
+            session_token=session_token,
+            expires_at=datetime.fromtimestamp(user_data.expires_at, tz=UTC),
+        )
+
+    async def get_session(self, session_token: UUID) -> GetSessionRepoOutput | None:
+        return self.sessions.get(session_token)

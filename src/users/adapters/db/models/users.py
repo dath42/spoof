@@ -59,16 +59,16 @@ class User(Base):
         nullable=False,
         index=True,
     )
-    role: Mapped[Role] = relationship(back_populates='users', lazy='selectin')
+    role: Mapped[Role] = relationship(back_populates='users', lazy='noload')
     permissions: Mapped[list[Permission]] = relationship(
         secondary=m2m_user_permissions,
         back_populates='users',
-        lazy='selectin',
+        lazy='noload',
     )
     sessions: Mapped[list[Session]] = relationship(
         back_populates='user',
         cascade='all, delete-orphan',
-        lazy='selectin',
+        lazy='noload',
     )
 
 
@@ -76,11 +76,11 @@ class Role(Base):
     __table_args__ = ({'schema': 'users'},)
     __tablename__ = 'roles'
     name: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
-    users: Mapped[list[User]] = relationship(back_populates='role', lazy='selectin')
+    users: Mapped[list[User]] = relationship(back_populates='role', lazy='noload')
     permissions: Mapped[list[Permission]] = relationship(
         secondary=m2m_role_permissions,
         back_populates='roles',
-        lazy='selectin',
+        lazy='noload',
     )
 
 
@@ -91,12 +91,12 @@ class Permission(Base):
     roles: Mapped[list[Role]] = relationship(
         secondary=m2m_role_permissions,
         back_populates='permissions',
-        lazy='selectin',
+        lazy='noload',
     )
     users: Mapped[list[User]] = relationship(
         secondary=m2m_user_permissions,
         back_populates='permissions',
-        lazy='selectin',
+        lazy='noload',
     )
 
 
@@ -131,4 +131,4 @@ class Session(Base):
         nullable=False,
         index=True,
     )
-    user: Mapped[User] = relationship(back_populates='sessions', lazy='selectin')
+    user: Mapped[User] = relationship(back_populates='sessions', lazy='noload')
