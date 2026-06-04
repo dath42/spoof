@@ -119,7 +119,7 @@ def users_insert_user(
                 ),
             )
             password_hash = password_hasher_repo.hash(admin_password)
-        user = User(email=email, role_id=role_id, password_hash=password_hash)
+        user = User(email=email, role_id=role_id, password_hash=password_hash, is_active=True)
         db_session_in_active_transaction.add(user)
         await db_session_in_active_transaction.flush()
         return user
