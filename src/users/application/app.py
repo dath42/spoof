@@ -7,10 +7,13 @@ from src.users.application.actions.actualize_permissions.command import Actualiz
 from src.users.application.actions.create_superuser.action import CreateSuperuserAction
 from src.users.application.actions.create_superuser.command import CreateSuperuserCommand
 from src.users.application.actions.create_superuser.config import CreateSuperuserConfig
+from src.users.application.actions.login.action import LoginAction
+from src.users.application.actions.login.command import LoginCommand
 from src.users.application.config import UsersApplicationConfig
-from src.users.domain.repo import PasswordHasherAbstractRepo, UsersAbstractRepo
+from src.users.domain.repo import DigitalProfileAbstractRepo, PasswordHasherAbstractRepo, UsersAbstractRepo
 from src.users.domain.services.actualize_permissions.service import ActualizePermissionsDomainService
 from src.users.domain.services.create_superuser.service import CreateSuperuserDomainService
+from src.users.domain.services.login.service import LoginDomainService
 
 
 class UsersApplication(AbstractApplication):
@@ -19,6 +22,7 @@ class UsersApplication(AbstractApplication):
         config: UsersApplicationConfig,
         logger: AbstractLogger,
         outbox: AbstractOutbox,
+        digital_profile_repo: DigitalProfileAbstractRepo,
         password_hasher_repo: PasswordHasherAbstractRepo,
         repo: UsersAbstractRepo,
         uow: AbstractUnitOfWork,
@@ -29,6 +33,7 @@ class UsersApplication(AbstractApplication):
         self.uow = uow
         self.repo = repo
         self.password_hasher_repo = password_hasher_repo
+        self.digital_profile_repo = digital_profile_repo
         self.register_actions()
 
     def register_actions(self):
@@ -55,5 +60,14 @@ class UsersApplication(AbstractApplication):
                     admin_default_pass=self.config.admin_default_pass,
                     admin_default_email=self.config.admin_default_email,
                 ),
+            ),
+        )
+        self.register_command_action(
+            cmd_type=LoginCommand,
+            action=LoginAction(
+                uow=self.uow,
+                logger=self.logger,
+                outbox=self.outbox,
+                domain_service=LoginDomainService(repo=self.repo, digital_profile_repo=self.digital_profile_repo),
             ),
         )

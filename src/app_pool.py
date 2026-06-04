@@ -15,7 +15,8 @@ from src.tariffication.adapters.outbox.outbox import TarifficationOutbox
 from src.tariffication.adapters.repositories.alchemy_repo import TarifficationAlchemyRepo
 from src.tariffication.application.app import TarifficationApplication
 from src.users.adapters.outbox.outbox import UsersOutbox
-from src.users.adapters.repositories.users_alchemy_repo import Argon2PasswordHasherRepo, UsersAlchemyRepo
+from src.users.adapters.repositories.digital_profile_repo import DigitalProfileRepo
+from src.users.adapters.repositories.users_alchemy_repo import PasswordHasherArgon2Repo, UsersAlchemyRepo
 from src.users.application.app import UsersApplication
 from src.users.application.config import UsersApplicationConfig
 
@@ -72,7 +73,17 @@ class AppPool:
             logger=self.logger,
             uow=self.uow,
             repo=UsersAlchemyRepo(session_manager=self.session_manager),
-            password_hasher_repo=Argon2PasswordHasherRepo(
+            digital_profile_repo=DigitalProfileRepo(
+                logger=self.logger,
+                is_digital_profile_mock_enabled=settings.users.is_digital_profile_mock_enabled,
+                digital_profile_mock_response=settings.users.digital_profile_mock_response,
+                base_site_url=settings.users.base_site_url,
+                digital_profile_session_timeout=settings.users.digital_profile_session_timeout,
+                digital_profile_client_id=settings.users.digital_profile_client_id,
+                digital_profile_secret=settings.users.digital_profile_secret,
+                digital_profile_result_url=settings.users.digital_profile_result_url,
+            ),
+            password_hasher_repo=PasswordHasherArgon2Repo(
                 password_hasher=PasswordHasher(
                     time_cost=settings.users.hasher_time_cost,
                     memory_cost=settings.users.hasher_memory_cost,

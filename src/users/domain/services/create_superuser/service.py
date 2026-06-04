@@ -8,12 +8,11 @@ from src.users.domain.services.create_superuser.result import CreateSuperuserDom
 class CreateSuperuserDomainService(AbstractDomainService[UsersAbstractRepo]):
     def __init__(
         self,
+        repo: UsersAbstractRepo,
         password_hasher_repo: PasswordHasherAbstractRepo,
-        *args,
-        **kwargs,
     ) -> None:
-        super().__init__(*args, **kwargs)
         self.password_hasher_repo = password_hasher_repo
+        super().__init__(repo=repo)
 
     async def execute(self, argument: CreateSuperuserArgument) -> CreateSuperuserDomainResult:
         password_hash = self.password_hasher_repo.hash(argument.password)
