@@ -37,7 +37,7 @@ class APISettings(BaseSettings):
     version: str = Field(default='v1', alias='API_VERSION')
     description: str = Field(default='REST API для работы с сервисом ТН Логистика', alias='API_DESCRIPTION')
     openapi_version: str = Field(default='3.1.0', alias='API_OPENAPI_VERSION')
-    root_path: str = Field(default='/api', alias='API_ROOT_PATH')
+    root_path: str = Field(default='/be/api', alias='API_ROOT_PATH')
     allow_origins: list[str] = Field(default=['*'], alias='API_ALLOW_ORIGINS')
     allow_methods: list[str] = Field(
         default=['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
@@ -153,7 +153,9 @@ class RabbitMQSettings(BaseSettings):
 class AdminSiteSettings(BaseSettings):
     """Параметры административной панели"""
 
-    admin_api_prefix: str = Field(default='/admin', alias='ADMIN_API_PREFIX')
+    admin_root_path: str = Field(default='/be/admin', alias='ADMIN_ROOT_PATH')
+    admin_api_prefix: str = Field(default='/', alias='ADMIN_API_PREFIX')
+    admin_trusted_hosts: list[str] = Field(default=['*'], alias='ADMIN_TRUSTED_HOSTS')
     admin_title: str = Field(default='ТН Логистика. Админ', alias='ADMIN_TITLE')
     admin_default_pass: str = Field(alias='ADMIN_DEFAULT_PASS')
     admin_default_email: str = Field(alias='ADMIN_DEFAULT_EMAIL')

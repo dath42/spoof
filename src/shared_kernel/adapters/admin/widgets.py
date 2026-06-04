@@ -27,8 +27,17 @@ class RawIDSelectWidget(widgets.NumberInput):
 
         lookup_btn = Markup()
         if field.remote_model:
-            base = settings.admin_site.admin_api_prefix.rstrip('/')
-            list_url = f'{base}/{field.remote_model.identity}/list'
+            parts = [
+                segment.strip('/')
+                for segment in [
+                    settings.admin_site.admin_root_path,
+                    settings.admin_site.admin_api_prefix,
+                    field.remote_model.identity,
+                    'list',
+                ]
+                if segment.strip('/')
+            ]
+            list_url = f'/{"/".join(parts)}'
             lookup_btn = Markup(
                 '<a class="btn btn-secondary ms-2" href="{url}" target="raw_id_list" '
                 'title="Открыть список">'
