@@ -1,0 +1,19 @@
+from __future__ import annotations
+
+from abc import abstractmethod
+from typing import TYPE_CHECKING
+
+from src.shared_kernel.domain.abstract_repo import AbstractRepo
+
+
+if TYPE_CHECKING:
+    from src.api.web.tariffication.application.repo_dto.product_groups import (
+        GetProductGroupRepoInput,
+        ProductGroupRepoOutput,
+    )
+
+
+class ProductGroupsForReadAbstractRepo(AbstractRepo):
+    @abstractmethod
+    async def get_product_group_by_id(self, dto: GetProductGroupRepoInput) -> ProductGroupRepoOutput:
+        """Получение детальной информации по группе товаров"""

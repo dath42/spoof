@@ -6,6 +6,10 @@ from src.api.web.tariffication.adapters.repositories.nomenclatures import (
     NomenclaturesForReadAlchemyRepo,
     NomenclaturesForReadInMemoryRepo,
 )
+from src.api.web.tariffication.adapters.repositories.product_groups import (
+    ProductGroupsForReadAlchemyRepo,
+    ProductGroupsForReadInMemoryRepo,
+)
 from src.api.web.tariffication.adapters.repositories.railway_stations import (
     RailwayStationsForReadAlchemyRepo,
     RailwayStationsForReadInMemoryRepo,
@@ -22,6 +26,7 @@ class TarifficationForReadAlchemyRepo(
     NomenclaturesForReadAlchemyRepo,
     GeographicRulesForReadAlchemyRepo,
     VehicleTypesForReadAlchemyRepo,
+    ProductGroupsForReadAlchemyRepo,
     AlchemyBaseRepo,
 ):
     """Композиция реализаций репозиториев конкретных модулей"""
@@ -32,6 +37,7 @@ class TarifficationForReadInMemoryRepo(
     NomenclaturesForReadInMemoryRepo,
     GeographicRulesForReadInMemoryRepo,
     VehicleTypesForReadInMemoryRepo,
+    ProductGroupsForReadInMemoryRepo,
 ):
     """Композиция реализаций in-memory репозиториев конкретных модулей для тестов"""
 
