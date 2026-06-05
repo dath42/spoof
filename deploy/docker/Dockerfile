@@ -16,4 +16,8 @@ RUN uv sync --frozen
 
 COPY src ./src
 
+RUN groupadd -r local_group && useradd -r -m -g local_group -u 11111 local_user
+RUN chown -R local_user:local_group .
+USER 11111
+
 EXPOSE 8000

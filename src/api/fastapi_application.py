@@ -26,6 +26,7 @@ from src.shared_kernel.adapters.fastapi.exceptions.handlers import (
     unknown_exception_handler,
 )
 from src.shared_kernel.adapters.fastapi.exceptions.handlers.base import internal_exception_handler
+from src.shared_kernel.adapters.fastapi.healthcheck import healthcheck
 from src.shared_kernel.adapters.fastapi.middlewares import CorrelationIDMiddleware, TraceIDMiddleware
 from src.shared_kernel.application.exceptions import (
     ApplicationException,
@@ -90,6 +91,13 @@ class FastAPIApplication:
 
     def _configure_routes(self):
         self.fastapi_app.include_router(web_router.web_router_v1, prefix='/web')
+        self.fastapi_app.add_route(
+            path='/healthcheck',
+            route=healthcheck,
+            methods=['GET'],
+            name='api-healthcheck',
+            include_in_schema=False,
+        )
 
     def _configure_middlewares(self):
         self.fastapi_app.add_middleware(
