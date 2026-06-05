@@ -8,10 +8,9 @@ from src.tariffication.domain.enums import BodyTypesEnum, VehicleTypesEnum
 
 
 class TestGetVehicleTypesEndpoint:
-    DEFAULT_PARAMS = {'page': 1, 'size': 100}
-
     @pytest.fixture(autouse=True)
     def setup(self, test_client: TestClient, tariffication_repo) -> None:
+        self.DEFAULT_PARAMS = {'page': 1, 'size': 100}
         self.test_client = test_client
         self.repo = tariffication_repo
         self.url = '/web/v1/tariffication/vehicle-types/'

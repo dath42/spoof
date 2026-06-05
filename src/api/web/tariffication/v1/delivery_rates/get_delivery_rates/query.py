@@ -2,7 +2,7 @@ import datetime as dt
 
 from pydantic import Field
 
-from src.api.web.tariffication.v1.delivery_rates.enums import DeliveryTypeEnum, RateStatusEnum
+from src.api.web.tariffication.v1.delivery_rates.enums import RateStatusEnum, TransportationTypesEnum
 from src.shared_kernel.adapters.schemas.base import InputQuery
 from src.shared_kernel.adapters.schemas.pagination import PaginationSchema
 
@@ -14,10 +14,10 @@ class GetDeliveryRatesWebInputQuery(PaginationSchema, InputQuery):
     date: dt.date | None = Field(
         default=None, description='Фильтр по дате', json_schema_extra={'example': dt.date.today().isoformat()}
     )
-    delivery_type: DeliveryTypeEnum | None = Field(
+    transportation_type: TransportationTypesEnum | None = Field(
         default=None,
-        description='Фильтр по виду перевозки',
-        json_schema_extra={'example': DeliveryTypeEnum.AUTO},
+        description='Фильтр по типу перевозки',
+        json_schema_extra={'example': TransportationTypesEnum.AUTO},
     )
     responsible_person_id: int | None = Field(
         default=None,

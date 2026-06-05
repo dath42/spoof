@@ -101,7 +101,7 @@ def nested_railway_stations_tree_seed(
 
 @pytest.fixture
 def railway_stations_repo_get_error() -> RuntimeError:
-    return RuntimeError('repo failure')
+    return RuntimeError('services failure')
 
 
 @pytest.fixture

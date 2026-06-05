@@ -55,11 +55,10 @@ class VehicleTypesForReadAlchemyRepo(VehicleTypesForReadAbstractRepo):
             total_count = await session.scalar(select(func.count()).select_from(base_stmt.subquery()))
 
             order_exprs = alchemy_sorter(repo_input.sort_fields, self._SORT_MAP)
-            ordered_stmt = (
-                base_stmt.order_by(*order_exprs) if order_exprs else base_stmt.order_by(VehicleType.id.asc())
-            )
+            ordered_stmt = base_stmt.order_by(*order_exprs) if order_exprs else base_stmt.order_by(VehicleType.id.asc())
             stmt = alchemy_paginator(
-                ordered_stmt, repo_input.pagination,
+                ordered_stmt,
+                repo_input.pagination,
             ).options(*self._get_vehicle_types_load_options())
 
             vehicle_types = [
@@ -141,9 +140,9 @@ class VehicleTypesForReadInMemoryRepo(VehicleTypesForReadAbstractRepo):
 
     @classmethod
     def _sort(
-            cls,
-            vehicle_types: list[VehicleTypeRepoOutputDTO],
-            sort_fields: list[VehicleTypeSortingEnum] | None,
+        cls,
+        vehicle_types: list[VehicleTypeRepoOutputDTO],
+        sort_fields: list[VehicleTypeSortingEnum] | None,
     ) -> list[VehicleTypeRepoOutputDTO]:
         if not sort_fields:
             return sorted(vehicle_types, key=lambda item: item.id)
@@ -158,8 +157,8 @@ class VehicleTypesForReadInMemoryRepo(VehicleTypesForReadAbstractRepo):
 
     @staticmethod
     def _paginate(
-            vehicle_types: list[VehicleTypeRepoOutputDTO],
-            pagination: PageSizePagination,
+        vehicle_types: list[VehicleTypeRepoOutputDTO],
+        pagination: PageSizePagination,
     ) -> list[VehicleTypeRepoOutputDTO]:
         start = pagination.size * (pagination.page - 1)
-        return vehicle_types[start: start + pagination.size]
+        return vehicle_types[start : start + pagination.size]

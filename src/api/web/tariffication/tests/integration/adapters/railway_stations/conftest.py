@@ -77,6 +77,7 @@ async def railway_station_test_region_id(
         latitude=RAILWAY_STATION_TEST_REGION_LATITUDE,
         longitude=RAILWAY_STATION_TEST_REGION_LONGITUDE,
         guid=uuid.uuid4(),
+        is_archived=False,
     )
     db_session_in_active_transaction.add(region)
     await db_session_in_active_transaction.flush()

@@ -35,6 +35,7 @@ def create_region(db_session_in_active_transaction: AsyncSession):
             type=type,
             latitude=latitude,
             longitude=longitude,
+            is_archived=False,
         )
         db_session_in_active_transaction.add(region)
         await db_session_in_active_transaction.flush()
@@ -80,7 +81,7 @@ def create_geographic_rule(
         ),
     ) -> GeographicRule:
         if region is None:
-            region = create_region()
+            region = await create_region()
 
         geographic_rule = GeographicRule(
             name=name,
