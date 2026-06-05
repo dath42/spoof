@@ -15,7 +15,7 @@ class ExtraServicesRateTypeSchema(IDSchema):
     name: str = Field(description='Название', json_schema_extra={'example': 'Груз'})
 
 
-class GeographicRuleRefSchema(IDSchema):
+class CartographicPolygonRefSchema(IDSchema):
     """Схема картографического полигона"""
 
     name: str = Field(description='Название', json_schema_extra={'example': 'МКАД'})
@@ -32,7 +32,10 @@ class DirectionConditionSchema(IDSchema):
     extra_services_rate_type: ExtraServicesRateTypeSchema = Field(description='Вид тарифа дополнительных услуг')
     sum: Decimal = Field(description='Сумма', json_schema_extra={'example': Decimal('322.52')})
     vat: VATEnum = Field(description='НДС', json_schema_extra={'example': VATEnum.VAT_22_PERCENT})
-    geographic_rule: GeographicRuleRefSchema | None = Field(description='Картографический полигон', default=None)
+    cartographic_polygon: CartographicPolygonRefSchema | None = Field(
+        description='Картографический полигон',
+        default=None,
+    )
     extra_services_use_condition: ExtraServicesUseConditionRefSchema = Field(
         description='Условие применения дополнительных услуг',
     )

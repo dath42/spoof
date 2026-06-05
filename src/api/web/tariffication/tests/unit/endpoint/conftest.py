@@ -19,6 +19,7 @@ def tariffication_repo():
     repo.nomenclature_parents.clear()
     repo.nomenclatures_by_parent.clear()
     repo.vehicle_types.clear()
+    repo.cartographic_polygon_dto_list.clear()
 
 
 @pytest.fixture

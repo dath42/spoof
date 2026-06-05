@@ -7,41 +7,41 @@ from src.shared_kernel.adapters.admin.base import MODEL_ATTR, AdminModelView
 from src.tariffication.adapters.db.models.extra_services_rates import (
     AdditionalTransportExpense,
     AdditionalTransportExpenseParent,
+    CartographicPolygon,
+    CartographicPolygonParent,
     DirectionCondition,
     ExtraServicesRate,
     ExtraServicesUseCondition,
     ExtraServicesUseConditionParent,
-    GeographicRule,
-    GeographicRuleParent,
     UseConditionFilter,
 )
 
 
-class GeographicRuleParentAdmin(AdminModelView, model=GeographicRuleParent):
+class CartographicPolygonParentAdmin(AdminModelView, model=CartographicPolygonParent):
     name = 'Папка Картографических полигонов'
     name_plural = 'Папки Картографических полигонов'
     column_searchable_list: ClassVar[Sequence[MODEL_ATTR]] = [
-        GeographicRuleParent.name,
+        CartographicPolygonParent.name,
     ]
     column_list: ClassVar[Sequence[MODEL_ATTR]] = [
-        GeographicRuleParent.id,
-        GeographicRuleParent.name,
-        GeographicRuleParent.parent,
-        GeographicRuleParent.nested_depth,
+        CartographicPolygonParent.id,
+        CartographicPolygonParent.name,
+        CartographicPolygonParent.parent,
+        CartographicPolygonParent.nested_depth,
     ]
 
 
-class GeographicRuleAdmin(AdminModelView, model=GeographicRule):
+class CartographicPolygonAdmin(AdminModelView, model=CartographicPolygon):
     name = 'Картографический полигон'
     name_plural = 'Картографические полигоны'
     column_searchable_list: ClassVar[Sequence[MODEL_ATTR]] = [
-        GeographicRule.name,
+        CartographicPolygon.name,
     ]
     column_list: ClassVar[Sequence[MODEL_ATTR]] = [
-        GeographicRule.id,
-        GeographicRule.name,
-        GeographicRule.vehicle_type,
-        GeographicRule.region,
+        CartographicPolygon.id,
+        CartographicPolygon.name,
+        CartographicPolygon.vehicle_type,
+        CartographicPolygon.region,
     ]
 
 

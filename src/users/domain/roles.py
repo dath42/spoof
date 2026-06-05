@@ -15,7 +15,7 @@ user_roles: dict[str, list[PermissionDomainEnum]] = {
     'logist_oks': [
         PermissionDomainEnum.tariffication.product_groups.rw,
         PermissionDomainEnum.tariffication.additional_transport_expense.rw,
-        PermissionDomainEnum.tariffication.geographics_rules.rw,
+        PermissionDomainEnum.tariffication.cartographic_polygons.rw,
         PermissionDomainEnum.tariffication.extra_services_use_conditions.rw,
         PermissionDomainEnum.tariffication.delivery_rates.rw,
         PermissionDomainEnum.tariffication.extra_services_rates.rw,
@@ -24,7 +24,7 @@ user_roles: dict[str, list[PermissionDomainEnum]] = {
     'logist_kc': [
         PermissionDomainEnum.tariffication.product_groups.rw,
         PermissionDomainEnum.tariffication.additional_transport_expense.rw,
-        PermissionDomainEnum.tariffication.geographics_rules.rw,
+        PermissionDomainEnum.tariffication.cartographic_polygons.rw,
         PermissionDomainEnum.tariffication.extra_services_use_conditions.rw,
         PermissionDomainEnum.tariffication.delivery_rates.rw,
         PermissionDomainEnum.tariffication.extra_services_rates.rw,
@@ -33,7 +33,7 @@ user_roles: dict[str, list[PermissionDomainEnum]] = {
     'manager_oks': [
         PermissionDomainEnum.tariffication.product_groups.ro,
         PermissionDomainEnum.tariffication.additional_transport_expense.ro,
-        PermissionDomainEnum.tariffication.geographics_rules.rw,
+        PermissionDomainEnum.tariffication.cartographic_polygons.rw,
         PermissionDomainEnum.tariffication.extra_services_use_conditions.rw,
         PermissionDomainEnum.tariffication.delivery_rates.ro,
         PermissionDomainEnum.tariffication.extra_services_rates.ro,
@@ -43,7 +43,7 @@ user_roles: dict[str, list[PermissionDomainEnum]] = {
         PermissionDomainEnum.admin.system_settings.rw,
         PermissionDomainEnum.tariffication.product_groups.rw,
         PermissionDomainEnum.tariffication.additional_transport_expense.rw,
-        PermissionDomainEnum.tariffication.geographics_rules.rw,
+        PermissionDomainEnum.tariffication.cartographic_polygons.rw,
         PermissionDomainEnum.tariffication.extra_services_use_conditions.rw,
         PermissionDomainEnum.tariffication.delivery_rates.rw,
         PermissionDomainEnum.tariffication.extra_services_rates.rw,

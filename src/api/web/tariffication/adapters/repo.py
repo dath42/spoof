@@ -1,6 +1,6 @@
-from src.api.web.tariffication.adapters.repositories.geographic_rules import (
-    GeographicRulesForReadAlchemyRepo,
-    GeographicRulesForReadInMemoryRepo,
+from src.api.web.tariffication.adapters.repositories.cartographic_polygons import (
+    CartographicPolygonsForReadAlchemyRepo,
+    CartographicPolygonsForReadInMemoryRepo,
 )
 from src.api.web.tariffication.adapters.repositories.nomenclatures import (
     NomenclaturesForReadAlchemyRepo,
@@ -28,7 +28,7 @@ from src.shared_kernel.adapters.repo import AlchemyBaseRepo
 class TarifficationForReadAlchemyRepo(
     RailwayStationsForReadAlchemyRepo,
     NomenclaturesForReadAlchemyRepo,
-    GeographicRulesForReadAlchemyRepo,
+    CartographicPolygonsForReadAlchemyRepo,
     VehicleTypesForReadAlchemyRepo,
     ProductGroupsForReadAlchemyRepo,
     RegionsForReadAlchemyRepo,
@@ -40,10 +40,10 @@ class TarifficationForReadAlchemyRepo(
 class TarifficationForReadInMemoryRepo(
     RailwayStationsForReadInMemoryRepo,
     NomenclaturesForReadInMemoryRepo,
-    GeographicRulesForReadInMemoryRepo,
+    CartographicPolygonsForReadInMemoryRepo,
     VehicleTypesForReadInMemoryRepo,
     ProductGroupsForReadInMemoryRepo,
-    RegionsForReadInMemoryRepo
+    RegionsForReadInMemoryRepo,
 ):
     """Композиция реализаций in-memory репозиториев конкретных модулей для тестов"""
 

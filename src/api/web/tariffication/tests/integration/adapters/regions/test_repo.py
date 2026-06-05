@@ -3,14 +3,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-import sqlalchemy as sa
 
 from src.api.web.tariffication.adapters.repo import TarifficationForReadAlchemyRepo
 from src.api.web.tariffication.adapters.repositories.regions import RegionsForReadAlchemyRepo
 from src.api.web.tariffication.application.repo_dto.regions import GetRegionParentsRepoInput
 from src.config import settings
 from src.shared_kernel.adapters.db.session_manager import AsyncAlchemySessionManager
-from src.tariffication.adapters.db.models.extra_services_rates import GeographicRule
 from src.tariffication.adapters.db.models.reference_books import Region
 from src.tariffication.domain.enums import RegionTypesEnum
 
@@ -34,9 +32,6 @@ class TestRegionsForReadAlchemyRepo:
         assert_num_queries,
     ):
         # arrange
-        await db_session_in_active_transaction.execute(sa.delete(GeographicRule))
-        await db_session_in_active_transaction.execute(sa.delete(Region))
-
         region_level_0_01: Region = await create_region(
             name='Регион_0_01',
             nested_depth=0,
