@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Query, status
 from fastapi.params import Depends
 
 from src.api.app import APIApplication
@@ -23,7 +23,7 @@ get_vehicle_types_router_v1 = APIRouter()
 )
 async def get_vehicle_types_endpoint(
     app_pool: Annotated[AppPool, Depends(get_app_pool)],
-    input_query: GetVehicleTypesInputQuery = Depends(),
+    input_query: Annotated[GetVehicleTypesInputQuery, Query()],
 ) -> GetVehicleTypesResponse:
     result = await app_pool[APIApplication].call_query_action(query=input_query.to_query())
     return GetVehicleTypesResponse.from_result(result)

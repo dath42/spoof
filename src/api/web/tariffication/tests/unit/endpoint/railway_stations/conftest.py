@@ -18,6 +18,17 @@ class NestedRailwayStationsTreeSeed:
     expected_parents: tuple[ExpectedRailwayStationParentTree, ...]
 
 
+@dataclass(frozen=True)
+class RailwayStationsFlatSeed:
+    parent_id: int
+    first_station_id: int
+    first_station_name: str
+    first_station_esr_code: str
+    second_station_id: int
+    second_station_name: str
+    second_station_esr_code: str
+
+
 @pytest.fixture
 def get_railway_station_parents_url() -> str:
     return '/web/v1/tariffication/railway-stations/parents'
@@ -55,6 +66,32 @@ def nested_railway_stations_tree_seed(
 
 
 @pytest.fixture
+def railway_stations_flat_seed(
+    tariffication_repo: TarifficationForReadInMemoryRepo,
+) -> RailwayStationsFlatSeed:
+    parent_id = tariffication_repo.add_station(name='stations-parent', esr_code='610001')
+    first_station_id = tariffication_repo.add_station(
+        name='station-first',
+        esr_code='610002',
+        railway_station_id=parent_id,
+    )
+    second_station_id = tariffication_repo.add_station(
+        name='station-second',
+        esr_code='610003',
+        railway_station_id=parent_id,
+    )
+    return RailwayStationsFlatSeed(
+        parent_id=parent_id,
+        first_station_id=first_station_id,
+        first_station_name='station-first',
+        first_station_esr_code='610002',
+        second_station_id=second_station_id,
+        second_station_name='station-second',
+        second_station_esr_code='610003',
+    )
+
+
+@pytest.fixture
 def railway_stations_repo_get_error() -> RuntimeError:
     return RuntimeError('services failure')
 
@@ -77,5 +114,16 @@ def assert_parents_json_tree_matches() -> Callable[[dict[str, Any], ExpectedRail
         assert len(node['children']) == len(expected_children)
         for child_node, child_expected in zip(node['children'], expected_children, strict=True):
             _assert(child_node, child_expected)
+
+    return _assert
+
+
+@pytest.fixture
+def assert_railway_station_json_matches() -> Callable[[dict[str, Any], tuple[int, str, str]], None]:
+    def _assert(station: dict[str, Any], expected: tuple[int, str, str]) -> None:
+        expected_id, expected_name, expected_esr_code = expected
+        assert station['ID'] == expected_id
+        assert station['name'] == expected_name
+        assert station['esrCode'] == expected_esr_code
 
     return _assert

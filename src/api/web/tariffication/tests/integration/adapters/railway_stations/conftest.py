@@ -9,8 +9,15 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.api.web.tariffication.adapters.repositories.railway_stations import RailwayStationsForReadAlchemyRepo
-from src.api.web.tariffication.application.repo_dto.railway_stations import RailwayStationParentRepoDTO
+from src.api.web.tariffication.application.actions.get_railway_stations.sorting_enum import (
+    GetRailwayStationsSortingEnum,
+)
+from src.api.web.tariffication.application.repo_dto.railway_stations import (
+    GetRailwayStationsRepoInput,
+    RailwayStationParentRepoDTO,
+)
 from src.shared_kernel.adapters.db.session_manager import AsyncAlchemySessionManager
+from src.shared_kernel.application.pagination import PageSizePagination
 from src.tariffication.adapters.db.models.reference_books import RailwayStation, Region
 
 
@@ -57,6 +64,37 @@ class RailwayStationsThreeTreesSeed:
 class RailwayStationSingleParentSeed:
     station_id: int
     name: str
+
+
+@dataclass(frozen=True)
+class RailwayStationsListSeed:
+    parent_id: int | None
+    first_station_id: int
+    first_station_name: str
+    first_station_esr_code: str
+    second_station_id: int
+    second_station_name: str
+    second_station_esr_code: str
+
+
+@pytest.fixture
+def get_railway_stations_repo_input() -> Callable[..., GetRailwayStationsRepoInput]:
+    def _factory(
+        *,
+        parent_id: int | None,
+        search_str: str | None = None,
+        page: int = 1,
+        size: int = 100,
+        sort_fields: list[GetRailwayStationsSortingEnum] | None = None,
+    ) -> GetRailwayStationsRepoInput:
+        return GetRailwayStationsRepoInput(
+            parent_id=parent_id,
+            search_str=search_str,
+            pagination=PageSizePagination(page=page, size=size),
+            sort_fields=sort_fields,
+        )
+
+    return _factory
 
 
 @pytest.fixture
@@ -206,3 +244,51 @@ def assert_railway_station_parent_tree_matches() -> Callable[
             _assert(child_node, child_expected)
 
     return _assert
+
+
+@pytest.fixture
+def collect_railway_station_ids() -> Callable[[list[RailwayStationParentRepoDTO]], set[int]]:
+    def _collect(parents: list[RailwayStationParentRepoDTO]) -> set[int]:
+        ids: set[int] = set()
+        for parent in parents:
+            ids.add(parent.id)
+            ids.update(_collect(parent.children))
+        return ids
+
+    return _collect
+
+
+@pytest.fixture
+async def railway_stations_list_seed(
+    railway_station_test_region_id: int,
+    railway_station_insert: Callable[..., Awaitable[int]],
+) -> RailwayStationsListSeed:
+    parent_id = await railway_station_insert(
+        name='stations-parent',
+        nested_depth=1,
+        region_id=railway_station_test_region_id,
+        esr_code='410001',
+    )
+    first_station_id = await railway_station_insert(
+        name='station-first',
+        nested_depth=2,
+        region_id=railway_station_test_region_id,
+        railway_station_id=parent_id,
+        esr_code='410002',
+    )
+    second_station_id = await railway_station_insert(
+        name='station-second',
+        nested_depth=2,
+        region_id=railway_station_test_region_id,
+        railway_station_id=parent_id,
+        esr_code='410003',
+    )
+    return RailwayStationsListSeed(
+        parent_id=parent_id,
+        first_station_id=first_station_id,
+        first_station_name='station-first',
+        first_station_esr_code='410002',
+        second_station_id=second_station_id,
+        second_station_name='station-second',
+        second_station_esr_code='410003',
+    )
