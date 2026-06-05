@@ -9,6 +9,7 @@ include:
     file: 'deploy.yaml'
 
 stages:
+  - test
   - build
   - release
   - deploy
@@ -17,6 +18,49 @@ cache:
   key: "${CI_COMMIT_REF_SLUG}"
   paths:
     - .cache/pip
+
+pytest:
+  image: registry.yandexcloud.net/cn1cnqp7dpqohs8q7l04/infra/python/python:3.13-slim-bookworm
+  stage: test
+  services:
+    - name: registry.yandexcloud.net/cn1cnqp7dpqohs8q7l04/infra/postgres:15-alpine
+      alias: postgres
+    - name: registry.yandexcloud.net/cn1cnqp7dpqohs8q7l04/infra/rabbitmq:4.3.0-management
+      alias: rabbitmq
+  variables:
+    PIP_CACHE_DIR: "${CI_PROJECT_DIR}/.cache/pip"
+    POSTGRES_HOST: postgres
+    POSTGRES_PORT: 5432
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: postgres
+    POSTGRES_DB: lgs
+    RABBITMQ_DEFAULT_USER: admin
+    RABBITMQ_DEFAULT_PASS: admin
+    RABBITMQ_LOGS: /var/log/rabbitmq/rabbit.log
+    RABBITMQ_HOST: rabbitmq
+    RABBITMQ_PORT: 5672
+    RABBITMQ_VHOST: /
+    RABBITMQ_SSL: "false"
+    RABBITMQ_HEARTBEAT: 60
+    RABBITMQ_EXCHANGE_NAME: logistics.outbox
+    RABBITMQ_EXCHANGE_TYPE: topic
+    RABBITMQ_EXCHANGE_DURABLE: "true"
+    ADMIN_DEFAULT_EMAIL: admin@admin.com
+    ADMIN_DEFAULT_PASS: pass
+  script:
+    - pip install -e .
+    - pip install pytest pytest-asyncio
+    - pytest ./src
+  cache:
+    key: "${CI_COMMIT_REF_SLUG}-test"
+    paths:
+      - .cache/pip
+      - .venv
+  rules:
+    - if: $CI_COMMIT_BRANCH
+      allow_failure: false
+  tags:
+    - lgs-noprod
 
 build_image_be:
   image: registry.yandexcloud.net/cn1cnqp7dpqohs8q7l04/infra/docker:1.23.0
