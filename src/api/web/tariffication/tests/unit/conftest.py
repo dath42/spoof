@@ -3,7 +3,7 @@ from uuid import uuid4
 
 import pytest
 
-from src.api.web.tariffication.application.repo_dto.nomenclatures import NomenclaturesParentRepoDTO
+from src.api.web.tariffication.application.repo_dto.nomenclatures import NomenclatureRepoDTO, NomenclaturesParentRepoDTO
 from src.api.web.tariffication.application.repo_dto.vehicle_types import VehicleTypeRepoOutputDTO
 from src.tariffication.domain.enums import BodyTypesEnum, LiftingCapacityTypesEnum, VehicleTypesEnum
 
@@ -18,6 +18,19 @@ def nomenclatures_parent_repo_dto_factory():
             id=uuid4().int,
             name=name,
             children=children or [],
+        )
+
+    return _factory
+
+
+@pytest.fixture
+def nomenclature_repo_dto_factory():
+    def _factory(name: str) -> NomenclatureRepoDTO:
+        gen_id = uuid4().int
+        return NomenclatureRepoDTO(
+            id=gen_id,
+            name=name,
+            code=str(gen_id),
         )
 
     return _factory

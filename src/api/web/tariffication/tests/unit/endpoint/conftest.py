@@ -17,6 +17,7 @@ def tariffication_repo():
     repo = TarifficationForReadInMemoryRepo()
     yield repo
     repo.nomenclature_parents.clear()
+    repo.nomenclatures_by_parent.clear()
     repo.vehicle_types.clear()
 
 

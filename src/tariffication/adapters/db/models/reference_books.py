@@ -233,16 +233,25 @@ class ProductGroup(IsExternal, IsArchived, GUID, Base):
 
 class Nomenclature(IsArchived, GUID, Base):
     __tablename__ = 'nomenclatures'
-    __table_args__ = ({'schema': 'tariffication'},)
+    __table_args__ = (
+        sa.Index(
+            'ix_tariffication_nomenclatures_name_gin',
+            sa.text('name'),
+            postgresql_using='gin',
+            postgresql_ops={'name': 'gin_trgm_ops'},
+        ),
+        {'schema': 'tariffication'},
+    )
 
     name: Mapped[str] = mapped_column(sa.String)
     ekn: Mapped[str] = mapped_column(sa.String)
-    parent_id: Mapped[int] = mapped_column(
+    parent_id: Mapped[int | None] = mapped_column(
         sa.BigInteger,
         sa.ForeignKey('tariffication.nomenclature_parents.id', ondelete='RESTRICT'),
+        nullable=True,
     )
 
-    parent: Mapped[NomenclatureParent] = relationship(back_populates='nomenclatures')
+    parent: Mapped[NomenclatureParent | None] = relationship(back_populates='nomenclatures')
     product_groups: Mapped[list[ProductGroup]] = relationship(
         secondary=m2m_product_group_nomenclature,
         back_populates='nomenclatures',
