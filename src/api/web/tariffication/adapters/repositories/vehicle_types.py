@@ -14,13 +14,14 @@ from src.api.web.tariffication.application.repositories.vehicle_types import (
     VehicleTypesForReadAbstractRepo,
 )
 from src.shared_kernel.adapters.paginator import alchemy_paginator
+from src.shared_kernel.adapters.repo import AlchemyBaseRepo
 from src.shared_kernel.adapters.sorter import alchemy_sorter
 from src.shared_kernel.application.pagination import PageSizePagination
 from src.tariffication.adapters.db.models.reference_books import UOMClassifier, VehicleType
 
 
-class VehicleTypesForReadAlchemyRepo(VehicleTypesForReadAbstractRepo):
-    _SORT_MAP: ClassVar[dict[VehicleTypeSortingEnum, InstrumentedAttribute]] = {
+class VehicleTypesForReadAlchemyRepo(VehicleTypesForReadAbstractRepo, AlchemyBaseRepo):
+    _VEHICLE_TYPES_SORT_MAP: ClassVar[dict[VehicleTypeSortingEnum, InstrumentedAttribute]] = {
         VehicleTypeSortingEnum.ID: VehicleType.id,
         VehicleTypeSortingEnum.NAME: VehicleType.name,
         VehicleTypeSortingEnum.BODY_TYPE: VehicleType.body_type,
@@ -54,7 +55,7 @@ class VehicleTypesForReadAlchemyRepo(VehicleTypesForReadAbstractRepo):
 
             total_count = await session.scalar(select(func.count()).select_from(base_stmt.subquery()))
 
-            order_exprs = alchemy_sorter(repo_input.sort_fields, self._SORT_MAP)
+            order_exprs = alchemy_sorter(repo_input.sort_fields, self._VEHICLE_TYPES_SORT_MAP)
             ordered_stmt = base_stmt.order_by(*order_exprs) if order_exprs else base_stmt.order_by(VehicleType.id.asc())
             stmt = alchemy_paginator(
                 ordered_stmt,
@@ -104,7 +105,7 @@ class VehicleTypesForReadAlchemyRepo(VehicleTypesForReadAbstractRepo):
 
 
 class VehicleTypesForReadInMemoryRepo(VehicleTypesForReadAbstractRepo):
-    _DTO_SORT_ATTR: ClassVar[dict[VehicleTypeSortingEnum, str]] = {
+    _VEHICLE_TYPES_DTO_SORT_ATTR: ClassVar[dict[VehicleTypeSortingEnum, str]] = {
         VehicleTypeSortingEnum.ID: 'id',
         VehicleTypeSortingEnum.NAME: 'name',
         VehicleTypeSortingEnum.BODY_TYPE: 'body_type',
@@ -150,7 +151,7 @@ class VehicleTypesForReadInMemoryRepo(VehicleTypesForReadAbstractRepo):
         sorted_types = list(vehicle_types)
         for sort_field in reversed(sort_fields):
             original = type(sort_field)(sort_field.original_value)
-            attr_name = cls._DTO_SORT_ATTR[original]
+            attr_name = cls._VEHICLE_TYPES_DTO_SORT_ATTR[original]
             reverse = sort_field.is_descending or False
             sorted_types.sort(key=lambda item, name=attr_name: getattr(item, name), reverse=reverse)
         return sorted_types

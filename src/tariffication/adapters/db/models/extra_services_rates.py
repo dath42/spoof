@@ -103,7 +103,7 @@ class AdditionalTransportExpense(IsExternal, IsArchived, GUID, Base):
 
     name: Mapped[str] = mapped_column(sa.String)
     vehicle_type: Mapped[VehicleTypesEnum] = mapped_column(EnumType(VehicleTypesEnum))
-    is_delivery_rate: Mapped[bool] = mapped_column(sa.Boolean)
+    is_delivery_rate: Mapped[bool | None] = mapped_column(sa.Boolean, nullable=None)
     nomenclature_id: Mapped[int | None] = mapped_column(
         sa.BigInteger,
         sa.ForeignKey('tariffication.nomenclatures.id', ondelete='RESTRICT'),
