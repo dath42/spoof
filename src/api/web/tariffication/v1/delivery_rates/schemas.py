@@ -6,7 +6,7 @@ from src.shared_kernel.adapters.schemas.base import BaseSchema
 from src.shared_kernel.domain.finance.vat import VATEnum
 
 
-class DirectionPriceSchema(BaseSchema):
+class DirectionCostSchema(BaseSchema):
     region_id: int | None = Field(
         description='Регион погрузки', json_schema_extra={'example': 123}, default=None, alias='regionID'
     )

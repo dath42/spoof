@@ -8,7 +8,7 @@ from src.api.web.tariffication.common_schemas import (
     PeriodSchema,
     ResponsiblePersonSchema,
 )
-from src.api.web.tariffication.v1.delivery_rates.enums import DeliveryTypeEnum, TimeControlTypesEnum
+from src.api.web.tariffication.v1.delivery_rates.enums import TimeControlTypesEnum, TransportationTypesEnum
 from src.api.web.tariffication.v1.delivery_rates.schemas import ProductGroupSchema
 from src.shared_kernel.adapters.schemas.base import BaseSchema, IDSchema, OutputSchema
 from src.shared_kernel.domain.finance.currency import CurrencyEnum
@@ -52,13 +52,13 @@ class GetDeliveryRateResponse(OutputSchema):
     period: PeriodSchema = Field(description='Период')
     time_control_type: TimeControlTypesEnum = Field(
         description='Реакция на нарушение лимитов времени поиска или доставки',
-        json_schema_extra={'example': TimeControlTypesEnum.VIOLATION_WARNING},
+        json_schema_extra={'example': TimeControlTypesEnum.VIOLATION_WARNINGS},
     )
     delivery_rule: DeliveryRulesEnum = Field(
         description='Вариант правил доставки', json_schema_extra={'example': DeliveryRulesEnum.DEFAULT}
     )
-    delivery_type: DeliveryTypeEnum = Field(
-        description='Вид перевозки', json_schema_extra={'example': DeliveryTypeEnum.AUTO}
+    transportation_type: TransportationTypesEnum = Field(
+        description='Тип перевозки', json_schema_extra={'example': TransportationTypesEnum.AUTO}
     )
     currency: CurrencyEnum = Field(description='Валюта', json_schema_extra={'example': CurrencyEnum.RUB})
     is_sum_with_vat: bool = Field(description='Сумма включает НДС')

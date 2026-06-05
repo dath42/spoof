@@ -252,7 +252,7 @@ class Nomenclature(IsArchived, GUID, Base):
         return f'{self.name} ({self.guid})'
 
 
-class Region(Parent, GUID, Base):
+class Region(Parent, GUID, IsArchived, Base):
     __tablename__ = 'regions'
     __table_args__ = ({'schema': 'tariffication'},)
 

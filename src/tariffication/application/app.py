@@ -2,7 +2,10 @@ from src.shared_kernel.application.abstract_logger import AbstractLogger
 from src.shared_kernel.application.abstract_unit_of_work import AbstractUnitOfWork
 from src.shared_kernel.application.app import AbstractApplication
 from src.shared_kernel.application.outbox.abstract_outbox import AbstractOutbox
-from src.tariffication.domain.repo import TarifficationAbstractRepo
+from src.tariffication.application.delivery_rate.actions.create_delivery_rate.action import CreateDeliveryRateAction
+from src.tariffication.application.delivery_rate.actions.create_delivery_rate.command import CreateDeliveryRateCommand
+from src.tariffication.domain.delivery_rate.repo import DeliveryRatesAbstractRepo
+from src.tariffication.domain.delivery_rate.services.create_delivery_rate.service import CreateDeliveryRateDomainService
 
 
 class TarifficationApplication(AbstractApplication):
@@ -11,14 +14,24 @@ class TarifficationApplication(AbstractApplication):
         logger: AbstractLogger,
         uow: AbstractUnitOfWork,
         outbox: AbstractOutbox,
-        repo: TarifficationAbstractRepo,
+        delivery_rates_repo: DeliveryRatesAbstractRepo,
     ):
         super().__init__(logger=logger)
         self.outbox = outbox
         self.uow = uow
-        self.repo = repo
+
+        self.delivery_rates_repo = delivery_rates_repo
         self.register_actions()
 
     def register_actions(self):
-        # todo: будет реализован когда начнется работа над доменом
-        pass
+        self.register_command_action(
+            cmd_type=CreateDeliveryRateCommand,
+            action=CreateDeliveryRateAction(
+                uow=self.uow,
+                outbox=self.outbox,
+                logger=self.logger,
+                domain_service=CreateDeliveryRateDomainService(
+                    repo=self.delivery_rates_repo,
+                ),
+            ),
+        )

@@ -1,7 +1,10 @@
 from src.shared_kernel.adapters.enums import LabeledStrEnum
+from src.shared_kernel.domain.enums import VATEnum as DomainVATEnum
+from src.shared_kernel.domain.finance.vat import VATEnum as ApiVATEnum
+from src.tariffication.domain.enums import TimeControlTypesEnum as DomainTimeControlTypesEnum
 
 
-class DeliveryTypeEnum(LabeledStrEnum):
+class TransportationTypesEnum(LabeledStrEnum):
     AUTO = 'AUTO', 'Авто'
     CONTAINER = 'CONTAINER', 'Контейнер'
     RAILWAY = 'RAILWAY', 'ЖД-транспорт'
@@ -16,5 +19,16 @@ class RateStatusEnum(LabeledStrEnum):
 
 
 class TimeControlTypesEnum(LabeledStrEnum):
-    VIOLATION_WARNING = 'VIOLATION_WARNING', 'Предупреждение о нарушении'
+    VIOLATION_WARNINGS = 'VIOLATION_WARNING', 'Предупреждение о нарушении'
     VIOLATION_PROHIBITION = 'VIOLATION_PROHIBITION', 'Запрет нарушения'
+
+
+API_TO_DOMAIN_TIME_CONTROL_TYPE = {
+    TimeControlTypesEnum.VIOLATION_WARNINGS: DomainTimeControlTypesEnum.VIOLATION_WARNINGS,
+    TimeControlTypesEnum.VIOLATION_PROHIBITION: DomainTimeControlTypesEnum.VIOLATION_PROHIBITION,
+}
+
+API_TO_DOMAIN_VAT = {
+    ApiVATEnum.WITHOUT_VAT: DomainVATEnum.WITHOUT_VAT,
+    ApiVATEnum.VAT_22_PERCENT: DomainVATEnum.VAT_TWENTY_TWO,
+}
