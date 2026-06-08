@@ -5,6 +5,9 @@ from uuid import uuid4
 
 import pytest
 
+from src.api.web.tariffication.application.actions.get_regions.sorting_enum import RegionsSortingEnum
+from src.api.web.tariffication.application.repo_dto.regions import GetRegionsRepoInput
+from src.shared_kernel.application.pagination import PageSizePagination
 from src.tariffication.adapters.db.models.reference_books import Region
 from src.tariffication.domain.enums import RegionTypesEnum
 
@@ -40,5 +43,24 @@ def create_region(db_session_in_active_transaction: AsyncSession):
         db_session_in_active_transaction.add(region)
         await db_session_in_active_transaction.flush()
         return region
+
+    return _factory
+
+
+@pytest.fixture
+def get_regions_repo_input():
+    def _factory(
+        parent_id: int | None = None,
+        search_str: str | None = None,
+        page: int = 1,
+        size: int = 100,
+        sort_fields: list[RegionsSortingEnum] | None = None,
+    ) -> GetRegionsRepoInput:
+        return GetRegionsRepoInput(
+            parent_id=parent_id,
+            search_str=search_str,
+            pagination=PageSizePagination(page=page, size=size),
+            sort_fields=sort_fields,
+        )
 
     return _factory

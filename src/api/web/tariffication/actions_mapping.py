@@ -22,6 +22,8 @@ from src.api.web.tariffication.application.actions.get_railway_stations.action i
 from src.api.web.tariffication.application.actions.get_railway_stations.query import GetRailwayStationsQuery
 from src.api.web.tariffication.application.actions.get_region_parents.action import GetRegionParentsAction
 from src.api.web.tariffication.application.actions.get_region_parents.query import GetRegionParentsQuery
+from src.api.web.tariffication.application.actions.get_regions.action import GetRegionsAction
+from src.api.web.tariffication.application.actions.get_regions.query import GetRegionsQuery
 from src.api.web.tariffication.application.actions.get_vehicle_types.action import GetVehicleTypesAction
 from src.api.web.tariffication.application.actions.get_vehicle_types.query import GetVehicleTypesQuery
 from src.shared_kernel.application.abstract_action import AbstractQueryAction
@@ -38,4 +40,5 @@ tariffication_actions_mapping: dict[type[Query], type[AbstractQueryAction]] = {
     GetProductGroupQuery: GetProductGroupAction,
     GetNomenclaturesQuery: GetNomenclaturesAction,
     GetRegionParentsQuery: GetRegionParentsAction,
+    GetRegionsQuery: GetRegionsAction,
 }

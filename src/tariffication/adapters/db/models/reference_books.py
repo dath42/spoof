@@ -263,7 +263,15 @@ class Nomenclature(IsArchived, GUID, Base):
 
 class Region(Parent, GUID, IsArchived, Base):
     __tablename__ = 'regions'
-    __table_args__ = ({'schema': 'tariffication'},)
+    __table_args__ = (
+        sa.Index(
+            'ix_tariffication_regions_name_trgm',
+            'name',
+            postgresql_using='gin',
+            postgresql_ops={'name': 'gin_trgm_ops'},
+        ),
+        {'schema': 'tariffication'},
+    )
 
     name: Mapped[str] = mapped_column(sa.String())
     region_id: Mapped[int | None] = mapped_column(
