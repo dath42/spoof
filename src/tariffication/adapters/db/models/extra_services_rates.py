@@ -23,30 +23,30 @@ from src.tariffication.domain.enums import (
 )
 
 
-class GeographicRuleParent(Parent, Base):
-    __tablename__ = 'geographics_rule_parents'
+class CartographicPolygonParent(Parent, Base):
+    __tablename__ = 'cartographic_polygon_parents'
     __table_args__ = ({'schema': 'tariffication'},)
 
     parent_id: Mapped[int | None] = mapped_column(
         sa.BigInteger,
-        sa.ForeignKey('tariffication.geographics_rule_parents.id', ondelete='RESTRICT'),
+        sa.ForeignKey('tariffication.cartographic_polygon_parents.id', ondelete='RESTRICT'),
         nullable=True,
     )
 
-    parent: Mapped[GeographicRuleParent | None] = relationship(
+    parent: Mapped[CartographicPolygonParent | None] = relationship(
         foreign_keys=[parent_id],
-        remote_side='GeographicRuleParent.id',
+        remote_side='CartographicPolygonParent.id',
         back_populates='children',
     )
-    children: Mapped[list[GeographicRuleParent]] = relationship(foreign_keys=[parent_id], back_populates='parent')
-    geographics_rules: Mapped[list[GeographicRule]] = relationship(back_populates='parent')
+    children: Mapped[list[CartographicPolygonParent]] = relationship(foreign_keys=[parent_id], back_populates='parent')
+    cartographic_polygons: Mapped[list[CartographicPolygon]] = relationship(back_populates='parent')
 
     def __str__(self):
         return f'Папка для картографического полигона id={self.id}, "{self.name}".'
 
 
-class GeographicRule(IsExternal, IsArchived, GUID, Base):
-    __tablename__ = 'geographics_rules'
+class CartographicPolygon(IsExternal, IsArchived, GUID, Base):
+    __tablename__ = 'cartographic_polygons'
     __table_args__ = ({'schema': 'tariffication'},)
 
     name: Mapped[str] = mapped_column(sa.String)
@@ -59,13 +59,13 @@ class GeographicRule(IsExternal, IsArchived, GUID, Base):
     )
     parent_id: Mapped[int | None] = mapped_column(
         sa.BigInteger,
-        sa.ForeignKey('tariffication.geographics_rule_parents.id', ondelete='RESTRICT'),
+        sa.ForeignKey('tariffication.cartographic_polygon_parents.id', ondelete='RESTRICT'),
         nullable=True,
     )
 
-    region: Mapped[Region] = relationship(backref='geographics_rules')
-    parent: Mapped[GeographicRuleParent | None] = relationship(back_populates='geographics_rules')
-    direction_conditions: Mapped[list[DirectionCondition]] = relationship(back_populates='geographics_rule')
+    region: Mapped[Region] = relationship(backref='cartographic_polygons')
+    parent: Mapped[CartographicPolygonParent | None] = relationship(back_populates='cartographic_polygons')
+    direction_conditions: Mapped[list[DirectionCondition]] = relationship(back_populates='cartographic_polygon')
 
     def __str__(self):
         return f'Картографический полигон id={self.id}, "{self.name}" (для {self.vehicle_type}).'
@@ -253,9 +253,9 @@ class DirectionCondition(Base):
         sa.ForeignKey('tariffication.additional_transport_expenses.id', ondelete='RESTRICT'),
         nullable=True,
     )
-    geographics_rule_id: Mapped[int | None] = mapped_column(
+    cartographic_polygon_id: Mapped[int | None] = mapped_column(
         sa.BigInteger,
-        sa.ForeignKey('tariffication.geographics_rules.id', ondelete='RESTRICT'),
+        sa.ForeignKey('tariffication.cartographic_polygons.id', ondelete='RESTRICT'),
         nullable=True,
     )
     extra_services_use_condition_id: Mapped[int | None] = mapped_column(
@@ -273,10 +273,7 @@ class DirectionCondition(Base):
         back_populates='direction_conditions',
         lazy='selectin',
     )
-    geographics_rule: Mapped[GeographicRule | None] = relationship(
-        back_populates='direction_conditions',
-        lazy='selectin',
-    )
+    cartographic_polygon: Mapped[CartographicPolygon | None] = relationship(back_populates='direction_conditions')
     extra_services_use_condition: Mapped[ExtraServicesUseCondition | None] = relationship(
         back_populates='direction_conditions',
         lazy='selectin',

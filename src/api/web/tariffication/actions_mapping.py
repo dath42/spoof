@@ -1,10 +1,10 @@
-from src.api.web.tariffication.application.actions.get_geographic_rule.action import GetGeographicRuleAction
-from src.api.web.tariffication.application.actions.get_geographic_rule.query import GetGeographicRuleQuery
-from src.api.web.tariffication.application.actions.get_geographic_rule_parents.action import (
-    GetGeographicRuleParentsAction,
+from src.api.web.tariffication.application.actions.get_cartographic_polygon.action import GetCartographicPolygonAction
+from src.api.web.tariffication.application.actions.get_cartographic_polygon.query import GetCartographicPolygonQuery
+from src.api.web.tariffication.application.actions.get_cartographic_polygon_parents.action import (
+    GetCartographicPolygonParentsAction,
 )
-from src.api.web.tariffication.application.actions.get_geographic_rule_parents.query import (
-    GetGeographicRuleParentsQuery,
+from src.api.web.tariffication.application.actions.get_cartographic_polygon_parents.query import (
+    GetCartographicPolygonParentsQuery,
 )
 from src.api.web.tariffication.application.actions.get_nomenclature_parents.action import GetNomenclatureParentsAction
 from src.api.web.tariffication.application.actions.get_nomenclature_parents.query import GetNomenclatureParentsQuery
@@ -32,9 +32,9 @@ tariffication_actions_mapping: dict[type[Query], type[AbstractQueryAction]] = {
     GetRailwayStationsQuery: GetRailwayStationsAction,
     GetRailwayStationParentsQuery: GetRailwayStationParentsAction,
     GetNomenclatureParentsQuery: GetNomenclatureParentsAction,
-    GetGeographicRuleQuery: GetGeographicRuleAction,
+    GetCartographicPolygonQuery: GetCartographicPolygonAction,
     GetVehicleTypesQuery: GetVehicleTypesAction,
-    GetGeographicRuleParentsQuery: GetGeographicRuleParentsAction,
+    GetCartographicPolygonParentsQuery: GetCartographicPolygonParentsAction,
     GetProductGroupQuery: GetProductGroupAction,
     GetNomenclaturesQuery: GetNomenclaturesAction,
     GetRegionParentsQuery: GetRegionParentsAction,

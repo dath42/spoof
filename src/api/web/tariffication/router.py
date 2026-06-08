@@ -1,10 +1,10 @@
 from fastapi import APIRouter
 
 from src.api.web.tariffication.v1.additional_transport_expenses.router import additional_transport_expenses_router_v1
+from src.api.web.tariffication.v1.cartographic_polygons.router import cartographic_polygons_router_v1
 from src.api.web.tariffication.v1.delivery_rates.router import delivery_rates_router_v1
 from src.api.web.tariffication.v1.extra_service_use_conditions.router import extra_service_use_conditions_router_v1
 from src.api.web.tariffication.v1.extra_services_rates.router import extra_services_rates_router_v1
-from src.api.web.tariffication.v1.geographic_rules.router import geographic_rules_router_v1
 from src.api.web.tariffication.v1.loading_places_filter.router import loading_places_filter_router_v1
 from src.api.web.tariffication.v1.nomenclatures.router import nomenclatures_router_v1
 from src.api.web.tariffication.v1.product_groups.router import product_groups_router_v1
@@ -21,7 +21,7 @@ tariffication_router_v1.include_router(additional_transport_expenses_router_v1)
 tariffication_router_v1.include_router(delivery_rates_router_v1)
 tariffication_router_v1.include_router(extra_service_use_conditions_router_v1)
 tariffication_router_v1.include_router(extra_services_rates_router_v1)
-tariffication_router_v1.include_router(geographic_rules_router_v1)
+tariffication_router_v1.include_router(cartographic_polygons_router_v1)
 tariffication_router_v1.include_router(loading_places_filter_router_v1)
 tariffication_router_v1.include_router(nomenclatures_router_v1)
 tariffication_router_v1.include_router(product_groups_router_v1)

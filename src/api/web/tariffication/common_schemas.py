@@ -10,8 +10,8 @@ from src.shared_kernel.adapters.schemas.base import BaseSchema, IDSchema
 
 
 if TYPE_CHECKING:
-    from src.api.web.tariffication.application.actions.get_geographic_rule_parents.result import (
-        GeographicRuleParentResultDTO,
+    from src.api.web.tariffication.application.actions.get_cartographic_polygon_parents.result import (
+        CartographicPolygonParentResultDTO,
     )
 
 
@@ -68,7 +68,7 @@ class ReadParentSchema(IDSchema, BaseSchema):
     )
 
     @classmethod
-    def from_result(cls: type[Self], dto: GeographicRuleParentResultDTO) -> Self:
+    def from_result(cls: type[Self], dto: CartographicPolygonParentResultDTO) -> Self:
         return cls(
             id=dto.id,
             name=dto.name,

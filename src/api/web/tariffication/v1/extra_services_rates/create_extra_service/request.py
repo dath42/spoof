@@ -17,7 +17,7 @@ class DirectionConditionSchema(BaseSchema):
     nomenclature_id: int = Field(description='Идентификатор номенклатуры', json_schema_extra={'example': 456}, gt=0)
     sum: Decimal = Field(description='Сумма', json_schema_extra={'example': Decimal('322.52')})
     vat: VATEnum = Field(description='НДС', json_schema_extra={'example': VATEnum.VAT_22_PERCENT})
-    geographic_rule_id: int | None = Field(
+    cartographic_polygon_id: int | None = Field(
         description='Картографический полигон', default=None, json_schema_extra={'example': 123}
     )
     extra_services_use_condition_id: int = Field(

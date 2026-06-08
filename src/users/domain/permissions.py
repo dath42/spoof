@@ -107,7 +107,7 @@ class ActionEnum(PermissionEnum):
 class TarifficationPermissions(PermissionEnum):
     product_groups: ActionEnum
     additional_transport_expense: ActionEnum
-    geographics_rules: ActionEnum
+    cartographic_polygons: ActionEnum
     extra_services_use_conditions: ActionEnum
     delivery_rates: ActionEnum
     extra_services_rates: ActionEnum
