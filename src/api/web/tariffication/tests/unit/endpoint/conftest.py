@@ -5,6 +5,7 @@ from src.api.app import APIApplication
 from src.api.app_pool import get_app_pool
 from src.api.web.tariffication.adapters.repo import TarifficationForReadInMemoryRepo
 from src.api.web.tariffication.application.config import TarifficationApiApplicationConfig
+from src.api.web.users.adapters.repo import UsersForReadInMemoryRepo
 from src.app_pool import AppPool
 from src.config import settings
 from src.main import fastapi_app
@@ -23,7 +24,14 @@ def tariffication_repo():
 
 
 @pytest.fixture
-def test_client(tariffication_repo) -> TestClient:
+def users_repo():
+    repo = UsersForReadInMemoryRepo()
+    yield repo
+    repo.objects.clear()
+
+
+@pytest.fixture
+def test_client(tariffication_repo, users_repo) -> TestClient:
     logger = get_json_logger()
     api_app = APIApplication(
         logger=logger,
@@ -32,6 +40,7 @@ def test_client(tariffication_repo) -> TestClient:
         tariffication_api_config=TarifficationApiApplicationConfig(
             max_nesting_depth=settings.tariffication_dictionaries.max_nesting_depth,
         ),
+        users_repo=users_repo,
     )
     test_app_pool = AppPool(logger=logger)
     test_app_pool.applications[APIApplication] = api_app

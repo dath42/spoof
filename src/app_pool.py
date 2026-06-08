@@ -5,6 +5,7 @@ from argon2 import PasswordHasher
 from src.api.app import APIApplication
 from src.api.web.tariffication.adapters.repo import TarifficationForReadAlchemyRepo
 from src.api.web.tariffication.application.config import TarifficationApiApplicationConfig
+from src.api.web.users.adapters.repo import UsersForReadAlchemyRepo
 from src.config import settings
 from src.shared_kernel.adapters.db.connection import AsyncAlchemyConnection
 from src.shared_kernel.adapters.db.session_manager import AsyncAlchemySessionManager
@@ -64,6 +65,7 @@ class AppPool:
             tariffication_api_config=TarifficationApiApplicationConfig(
                 max_nesting_depth=settings.tariffication_dictionaries.max_nesting_depth,
             ),
+            users_repo=UsersForReadAlchemyRepo(session_manager=self.session_manager),
         )
         self.applications[UsersApplication] = UsersApplication(
             config=UsersApplicationConfig(
