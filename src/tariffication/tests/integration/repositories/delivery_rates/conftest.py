@@ -7,10 +7,12 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 import pytest
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.shared_kernel.adapters.db.session_manager import AsyncAlchemySessionManager
 from src.shared_kernel.domain.enums import CurrencyEnum, VATEnum
+from src.tariffication.adapters.db.models.delivery_rates import DeliveryRate
 from src.tariffication.adapters.db.models.reference_books import (
     OKS,
     Division,
@@ -82,6 +84,8 @@ DELIVERY_RATES_TEST_UPDATE_PERIOD_END_AT = dt.datetime(
     59,
     tzinfo=dt.UTC,
 )
+DELIVERY_RATES_TEST_EXPIRE_PAST_PERIOD_END_AT = dt.datetime.now(tz=dt.UTC) - dt.timedelta(days=1)
+DELIVERY_RATES_TEST_EXPIRE_FUTURE_PERIOD_END_AT = dt.datetime.now(tz=dt.UTC) + dt.timedelta(days=1)
 
 
 @dataclass(frozen=True)
@@ -716,6 +720,65 @@ def delivery_rates_update_repo_input_factory(
         )
 
     return _factory
+
+
+@pytest.fixture
+async def delivery_rates_responsible_person_id(
+    delivery_rates_user_id: int,
+    db_session_in_active_transaction: AsyncSession,
+) -> int:
+    responsible_person_id = await db_session_in_active_transaction.scalar(
+        select(ResponsiblePerson.id).where(
+            ResponsiblePerson.user_id == delivery_rates_user_id,
+            ResponsiblePerson.is_archived.is_(False),
+        ),
+    )
+    assert responsible_person_id is not None
+    return responsible_person_id
+
+
+@pytest.fixture
+def delivery_rates_delivery_rate_insert(
+    db_session_in_active_transaction: AsyncSession,
+) -> Callable[..., Awaitable[int]]:
+    async def _insert(
+        *,
+        responsible_person_id: int,
+        status: StatusesEnum = StatusesEnum.DRAFT,
+        period_start_at: dt.datetime | None = None,
+        period_end_at: dt.datetime | None = DELIVERY_RATES_TEST_PERIOD_END_AT,
+    ) -> int:
+        row = DeliveryRate(
+            status=status,
+            period_start_at=period_start_at or DELIVERY_RATES_TEST_PERIOD_START_AT,
+            period_end_at=period_end_at,
+            transportation_type=TransportationTypesEnum.AUTO,
+            delivery_rule=DeliveryRulesEnum.DEFAULT,
+            time_control_type=TimeControlTypesEnum.VIOLATION_WARNINGS,
+            currency=CurrencyEnum.RUB,
+            responsible_person_id=responsible_person_id,
+            is_time_in_hours=True,
+            comment='pytest.delivery_rates.expire',
+            is_sum_include_vat=True,
+            is_external=False,
+            guid=uuid.uuid4(),
+            loading_places_view=None,
+        )
+        db_session_in_active_transaction.add(row)
+        await db_session_in_active_transaction.flush()
+        return row.id
+
+    return _insert
+
+
+@pytest.fixture
+def delivery_rates_expire_past_period_end_at() -> dt.datetime:
+    return DELIVERY_RATES_TEST_EXPIRE_PAST_PERIOD_END_AT
+
+
+@pytest.fixture
+def delivery_rates_expire_future_period_end_at() -> dt.datetime:
+    return DELIVERY_RATES_TEST_EXPIRE_FUTURE_PERIOD_END_AT
 
 
 @pytest.fixture

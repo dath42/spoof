@@ -15,6 +15,9 @@ from src.tariffication.domain.delivery_rate.services.change_status.domain_event 
 from src.tariffication.domain.delivery_rate.services.create_delivery_rate.domain_event import (
     DeliveryRateCreatedDomainEvent,
 )
+from src.tariffication.domain.delivery_rate.services.expire_delivery_rates.domain_event import (
+    DeliveryRateExpiredDomainEvent,
+)
 from src.tariffication.domain.delivery_rate.services.update_delivery_rate.domain_event import (
     DeliveryRateUpdatedDomainEvent,
 )
@@ -90,3 +93,19 @@ class DeliveryRateStatusChangedOutboxEventSchema(OutboxEventSchema):
         event: DeliveryRateStatusChangedDomainEvent,
     ) -> DeliveryRateStatusChangedOutboxEventSchema:
         return cls(data=DeliveryRateStatusChangedSchema(guid=event.guid, status=event.status))
+
+
+class DeliveryRateExpiredSchema(BaseSchema):
+    guid: UUID
+
+
+class DeliveryRateExpiredOutboxEventSchema(OutboxEventSchema):
+    data: DeliveryRateExpiredSchema
+    event_type: InboxOutboxEventTypesEnum = InboxOutboxEventTypesEnum.DOMAIN
+
+    @classmethod
+    def from_event(
+        cls,
+        event: DeliveryRateExpiredDomainEvent,
+    ) -> DeliveryRateExpiredOutboxEventSchema:
+        return cls(data=DeliveryRateExpiredSchema(guid=event.guid))

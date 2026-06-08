@@ -16,6 +16,10 @@ from src.tariffication.domain.delivery_rate.services.create_delivery_rate.argume
 from src.tariffication.domain.delivery_rate.services.create_delivery_rate.service import (
     CreateDeliveryRateDomainService,
 )
+from src.tariffication.domain.delivery_rate.services.expire_delivery_rates.argument import ExpireDeliveryRatesArgument
+from src.tariffication.domain.delivery_rate.services.expire_delivery_rates.service import (
+    ExpireDeliveryRatesDomainService,
+)
 from src.tariffication.domain.delivery_rate.services.update_delivery_rate.argument import UpdateDeliveryRateArgument
 from src.tariffication.domain.delivery_rate.services.update_delivery_rate.service import (
     UpdateDeliveryRateDomainService,
@@ -383,3 +387,26 @@ def change_delivery_rate_status_argument(
     change_delivery_rate_status_argument_factory: Callable[..., ChangeDeliveryRateStatusArgument],
 ) -> ChangeDeliveryRateStatusArgument:
     return change_delivery_rate_status_argument_factory()
+
+
+@pytest.fixture
+def expire_delivery_rates_domain_service_factory() -> Callable[..., ExpireDeliveryRatesDomainService]:
+    def _factory(*, expired_ids: list[int] | None = None) -> ExpireDeliveryRatesDomainService:
+        repo = DeliveryRatesInMemoryRepo()
+        if expired_ids is not None:
+            repo.expired_ids = expired_ids
+        return ExpireDeliveryRatesDomainService(repo=repo)
+
+    return _factory
+
+
+@pytest.fixture
+def expire_delivery_rates_domain_service(
+    delivery_rates_in_memory_repo: DeliveryRatesInMemoryRepo,
+) -> ExpireDeliveryRatesDomainService:
+    return ExpireDeliveryRatesDomainService(repo=delivery_rates_in_memory_repo)
+
+
+@pytest.fixture
+def expire_delivery_rates_argument() -> ExpireDeliveryRatesArgument:
+    return ExpireDeliveryRatesArgument()

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import datetime as dt
 from dataclasses import replace
 from uuid import NAMESPACE_OID, UUID, uuid4, uuid5
 
@@ -29,6 +30,7 @@ from src.tariffication.domain.delivery_rate.repo_dto import (
     DeliveryRateRepoOutput,
     DirectionCostRepoDTO,
     DirectionCostRepoOutputDTO,
+    ExpireDeliveryRateRepoOutput,
     UpdateDeliveryRateRepoInput,
 )
 from src.tariffication.domain.enums import (
@@ -405,6 +407,33 @@ class DeliveryRatesAlchemyRepo(DeliveryRatesAbstractRepo, AlchemyBaseRepo):
             ids=ids,
         )
 
+    async def expire_delivery_rates(self) -> list[ExpireDeliveryRateRepoOutput]:
+        stmt = (
+            select(DeliveryRate)
+            .where(
+                DeliveryRate.status == StatusesEnum.ACTIVE,
+                DeliveryRate.period_end_at.isnot(None),
+                DeliveryRate.period_end_at < dt.datetime.now(tz=dt.UTC),
+            )
+            .options(
+                load_only(DeliveryRate.guid, DeliveryRate.id),
+            )
+        )
+        async with self.session_manager.use_transaction() as session:
+            delivery_rates = (await session.execute(stmt)).scalars().all()
+            if delivery_rates:
+                await session.execute(
+                    update(DeliveryRate),
+                    [{'id': delivery_rate.id, 'status': StatusesEnum.EXPIRED} for delivery_rate in delivery_rates],
+                )
+        return [
+            ExpireDeliveryRateRepoOutput(
+                id=delivery_rate.id,
+                guid=delivery_rate.guid,
+            )
+            for delivery_rate in delivery_rates
+        ]
+
 
 class DeliveryRatesInMemoryRepo(DeliveryRatesAbstractRepo):
     def __init__(self):
@@ -412,6 +441,8 @@ class DeliveryRatesInMemoryRepo(DeliveryRatesAbstractRepo):
         self.created_objects: list[dict[int, CreateDeliveryRateRepoInput]] = []
         self.updated_objects: list[dict[int, UpdateDeliveryRateRepoInput]] = []
         self.changed_status_objects: list[dict[int, ChangeDeliveryRateStatusRepoInput]] = []
+        self.expired_ids: list[int] = []
+        self.expire_calls = 0
         self.write_output: DeliveryRateRepoOutput | None = None
         self.last_output: DeliveryRateRepoOutput | None = None
         self._stored_outputs: dict[int, DeliveryRateRepoOutput] = {}
@@ -575,3 +606,13 @@ class DeliveryRatesInMemoryRepo(DeliveryRatesAbstractRepo):
             status=dto.status,
             guid=guid,
         )
+
+    async def expire_delivery_rates(self) -> list[ExpireDeliveryRateRepoOutput]:
+        self.expire_calls += 1
+        return [
+            ExpireDeliveryRateRepoOutput(
+                id=delivery_rate_id,
+                guid=self._entity_guid('delivery_rate', delivery_rate_id),
+            )
+            for delivery_rate_id in self.expired_ids
+        ]

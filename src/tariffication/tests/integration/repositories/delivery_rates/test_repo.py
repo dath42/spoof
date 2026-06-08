@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from collections.abc import Callable
+import datetime as dt
+from collections.abc import Awaitable, Callable
 
 import pytest
 from sqlalchemy import select
@@ -18,6 +19,7 @@ from src.tariffication.domain.delivery_rate.repo_dto import (
     ChangeDeliveryRateStatusRepoOutput,
     CreateDeliveryRateRepoInput,
     DirectionCostRepoDTO,
+    ExpireDeliveryRateRepoOutput,
     UpdateDeliveryRateRepoInput,
 )
 from src.tariffication.domain.enums import StatusesEnum
@@ -940,3 +942,179 @@ class TestDeliveryRatesAlchemyRepo:
         row = await self.fetch_delivery_rate(db_session_in_active_transaction, create_result.id)
         assert row is not None
         assert row.status == status
+
+    @pytest.mark.asyncio
+    async def test_expire_delivery_rates__active_with_past_period_end__returns_ids_and_updates_status_to_expired(
+        self,
+        delivery_rates_responsible_person_id: int,
+        delivery_rates_delivery_rate_insert: Callable[..., Awaitable[int]],
+        delivery_rates_expire_past_period_end_at: dt.datetime,
+        db_session_in_active_transaction: AsyncSession,
+    ) -> None:
+        # arrange
+        delivery_rate_id = await delivery_rates_delivery_rate_insert(
+            responsible_person_id=delivery_rates_responsible_person_id,
+            status=StatusesEnum.ACTIVE,
+            period_end_at=delivery_rates_expire_past_period_end_at,
+        )
+
+        # act
+        result = await self.repo.expire_delivery_rates()
+
+        # assert
+        row = await self.fetch_delivery_rate(db_session_in_active_transaction, delivery_rate_id)
+        assert row is not None
+        assert result == [ExpireDeliveryRateRepoOutput(id=delivery_rate_id, guid=row.guid)]
+        assert row.status == StatusesEnum.EXPIRED
+
+    @pytest.mark.asyncio
+    async def test_expire_delivery_rates__active_with_future_period_end__returns_empty_list_and_keeps_active(
+        self,
+        delivery_rates_responsible_person_id: int,
+        delivery_rates_delivery_rate_insert: Callable[..., Awaitable[int]],
+        delivery_rates_expire_future_period_end_at: dt.datetime,
+        db_session_in_active_transaction: AsyncSession,
+    ) -> None:
+        # arrange
+        delivery_rate_id = await delivery_rates_delivery_rate_insert(
+            responsible_person_id=delivery_rates_responsible_person_id,
+            status=StatusesEnum.ACTIVE,
+            period_end_at=delivery_rates_expire_future_period_end_at,
+        )
+
+        # act
+        result = await self.repo.expire_delivery_rates()
+
+        # assert
+        assert result == []
+        row = await self.fetch_delivery_rate(db_session_in_active_transaction, delivery_rate_id)
+        assert row is not None
+        assert row.status == StatusesEnum.ACTIVE
+
+    @pytest.mark.asyncio
+    async def test_expire_delivery_rates__active_with_null_period_end__returns_empty_list_and_keeps_active(
+        self,
+        delivery_rates_responsible_person_id: int,
+        delivery_rates_delivery_rate_insert: Callable[..., Awaitable[int]],
+        db_session_in_active_transaction: AsyncSession,
+    ) -> None:
+        # arrange
+        delivery_rate_id = await delivery_rates_delivery_rate_insert(
+            responsible_person_id=delivery_rates_responsible_person_id,
+            status=StatusesEnum.ACTIVE,
+            period_end_at=None,
+        )
+
+        # act
+        result = await self.repo.expire_delivery_rates()
+
+        # assert
+        assert result == []
+        row = await self.fetch_delivery_rate(db_session_in_active_transaction, delivery_rate_id)
+        assert row is not None
+        assert row.status == StatusesEnum.ACTIVE
+
+    @pytest.mark.asyncio
+    async def test_expire_delivery_rates__draft_with_past_period_end__returns_empty_list_and_keeps_draft(
+        self,
+        delivery_rates_responsible_person_id: int,
+        delivery_rates_delivery_rate_insert: Callable[..., Awaitable[int]],
+        delivery_rates_expire_past_period_end_at: dt.datetime,
+        db_session_in_active_transaction: AsyncSession,
+    ) -> None:
+        # arrange
+        delivery_rate_id = await delivery_rates_delivery_rate_insert(
+            responsible_person_id=delivery_rates_responsible_person_id,
+            status=StatusesEnum.DRAFT,
+            period_end_at=delivery_rates_expire_past_period_end_at,
+        )
+
+        # act
+        result = await self.repo.expire_delivery_rates()
+
+        # assert
+        assert result == []
+        row = await self.fetch_delivery_rate(db_session_in_active_transaction, delivery_rate_id)
+        assert row is not None
+        assert row.status == StatusesEnum.DRAFT
+
+    @pytest.mark.asyncio
+    async def test_expire_delivery_rates__draft_with_null_period_end__returns_empty_list_and_keeps_draft(
+        self,
+        delivery_rates_responsible_person_id: int,
+        delivery_rates_delivery_rate_insert: Callable[..., Awaitable[int]],
+        db_session_in_active_transaction: AsyncSession,
+    ) -> None:
+        # arrange
+        delivery_rate_id = await delivery_rates_delivery_rate_insert(
+            responsible_person_id=delivery_rates_responsible_person_id,
+            status=StatusesEnum.DRAFT,
+            period_end_at=None,
+        )
+
+        # act
+        result = await self.repo.expire_delivery_rates()
+
+        # assert
+        assert result == []
+        row = await self.fetch_delivery_rate(db_session_in_active_transaction, delivery_rate_id)
+        assert row is not None
+        assert row.status == StatusesEnum.DRAFT
+
+    @pytest.mark.asyncio
+    async def test_expire_delivery_rates__mixed_delivery_rates__expires_only_eligible_active_with_past_period_end(
+        self,
+        delivery_rates_responsible_person_id: int,
+        delivery_rates_delivery_rate_insert: Callable[..., Awaitable[int]],
+        delivery_rates_expire_past_period_end_at: dt.datetime,
+        delivery_rates_expire_future_period_end_at: dt.datetime,
+        db_session_in_active_transaction: AsyncSession,
+    ) -> None:
+        # arrange
+        eligible_delivery_rate_id = await delivery_rates_delivery_rate_insert(
+            responsible_person_id=delivery_rates_responsible_person_id,
+            status=StatusesEnum.ACTIVE,
+            period_end_at=delivery_rates_expire_past_period_end_at,
+        )
+        await delivery_rates_delivery_rate_insert(
+            responsible_person_id=delivery_rates_responsible_person_id,
+            status=StatusesEnum.ACTIVE,
+            period_end_at=delivery_rates_expire_future_period_end_at,
+        )
+        await delivery_rates_delivery_rate_insert(
+            responsible_person_id=delivery_rates_responsible_person_id,
+            status=StatusesEnum.ACTIVE,
+            period_end_at=None,
+        )
+        draft_with_past_period_end_id = await delivery_rates_delivery_rate_insert(
+            responsible_person_id=delivery_rates_responsible_person_id,
+            status=StatusesEnum.DRAFT,
+            period_end_at=delivery_rates_expire_past_period_end_at,
+        )
+        draft_with_null_period_end_id = await delivery_rates_delivery_rate_insert(
+            responsible_person_id=delivery_rates_responsible_person_id,
+            status=StatusesEnum.DRAFT,
+            period_end_at=None,
+        )
+
+        # act
+        result = await self.repo.expire_delivery_rates()
+
+        # assert
+        eligible_row = await self.fetch_delivery_rate(db_session_in_active_transaction, eligible_delivery_rate_id)
+        assert eligible_row is not None
+        assert result == [ExpireDeliveryRateRepoOutput(id=eligible_delivery_rate_id, guid=eligible_row.guid)]
+        draft_with_past_period_end_row = await self.fetch_delivery_rate(
+            db_session_in_active_transaction,
+            draft_with_past_period_end_id,
+        )
+        draft_with_null_period_end_row = await self.fetch_delivery_rate(
+            db_session_in_active_transaction,
+            draft_with_null_period_end_id,
+        )
+        assert eligible_row is not None
+        assert eligible_row.status == StatusesEnum.EXPIRED
+        assert draft_with_past_period_end_row is not None
+        assert draft_with_past_period_end_row.status == StatusesEnum.DRAFT
+        assert draft_with_null_period_end_row is not None
+        assert draft_with_null_period_end_row.status == StatusesEnum.DRAFT

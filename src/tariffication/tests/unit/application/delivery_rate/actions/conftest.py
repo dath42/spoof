@@ -22,6 +22,8 @@ from src.tariffication.application.delivery_rate.actions.change_delivery_rate_st
 )
 from src.tariffication.application.delivery_rate.actions.create_delivery_rate.action import CreateDeliveryRateAction
 from src.tariffication.application.delivery_rate.actions.create_delivery_rate.command import CreateDeliveryRateCommand
+from src.tariffication.application.delivery_rate.actions.expire_delivery_rates.action import ExpireDeliveryRatesAction
+from src.tariffication.application.delivery_rate.actions.expire_delivery_rates.command import ExpireDeliveryRatesCommand
 from src.tariffication.application.delivery_rate.actions.update_delivery_rate.action import UpdateDeliveryRateAction
 from src.tariffication.application.delivery_rate.actions.update_delivery_rate.command import UpdateDeliveryRateCommand
 from src.tariffication.application.delivery_rate.common_dto import DirectionCostDTO
@@ -29,6 +31,9 @@ from src.tariffication.domain.delivery_rate.repo_dto import CreateDeliveryRateRe
 from src.tariffication.domain.delivery_rate.services.change_status.service import ChangeDeliveryRateStatusDomainService
 from src.tariffication.domain.delivery_rate.services.create_delivery_rate.service import (
     CreateDeliveryRateDomainService,
+)
+from src.tariffication.domain.delivery_rate.services.expire_delivery_rates.service import (
+    ExpireDeliveryRatesDomainService,
 )
 from src.tariffication.domain.delivery_rate.services.update_delivery_rate.service import (
     UpdateDeliveryRateDomainService,
@@ -474,3 +479,59 @@ def change_delivery_rate_status_command(
     change_delivery_rate_status_command_factory: Callable[..., ChangeDeliveryRateStatusCommand],
 ) -> ChangeDeliveryRateStatusCommand:
     return change_delivery_rate_status_command_factory()
+
+
+@pytest.fixture
+def expire_delivery_rates_domain_service_factory() -> Callable[..., ExpireDeliveryRatesDomainService]:
+    def _factory(*, expired_ids: list[int] | None = None) -> ExpireDeliveryRatesDomainService:
+        repo = DeliveryRatesInMemoryRepo()
+        if expired_ids is not None:
+            repo.expired_ids = expired_ids
+        return ExpireDeliveryRatesDomainService(repo=repo)
+
+    return _factory
+
+
+@pytest.fixture
+def expire_delivery_rates_domain_service(
+    delivery_rates_in_memory_repo: DeliveryRatesInMemoryRepo,
+) -> ExpireDeliveryRatesDomainService:
+    return ExpireDeliveryRatesDomainService(repo=delivery_rates_in_memory_repo)
+
+
+@pytest.fixture
+def expire_delivery_rates_action(
+    in_memory_uow: AsyncInMemoryUnitOfWork,
+    stub_logger: StubLogger,
+    in_memory_outbox: InMemoryOutbox,
+    expire_delivery_rates_domain_service: ExpireDeliveryRatesDomainService,
+) -> ExpireDeliveryRatesAction:
+    return ExpireDeliveryRatesAction(
+        uow=in_memory_uow,
+        logger=stub_logger,
+        outbox=in_memory_outbox,
+        domain_service=expire_delivery_rates_domain_service,
+    )
+
+
+@pytest.fixture
+def expire_delivery_rates_action_factory(
+    in_memory_uow: AsyncInMemoryUnitOfWork,
+    stub_logger: StubLogger,
+    in_memory_outbox: InMemoryOutbox,
+    expire_delivery_rates_domain_service_factory: Callable[..., ExpireDeliveryRatesDomainService],
+) -> Callable[..., ExpireDeliveryRatesAction]:
+    def _factory(**kwargs: object) -> ExpireDeliveryRatesAction:
+        return ExpireDeliveryRatesAction(
+            uow=in_memory_uow,
+            logger=stub_logger,
+            outbox=in_memory_outbox,
+            domain_service=expire_delivery_rates_domain_service_factory(**kwargs),
+        )
+
+    return _factory
+
+
+@pytest.fixture
+def expire_delivery_rates_command() -> ExpireDeliveryRatesCommand:
+    return ExpireDeliveryRatesCommand()
