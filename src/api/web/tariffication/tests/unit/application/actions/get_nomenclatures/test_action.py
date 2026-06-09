@@ -5,7 +5,7 @@ from src.api.web.tariffication.application.actions.get_nomenclatures.action impo
 from src.api.web.tariffication.application.actions.get_nomenclatures.query import GetNomenclaturesQuery
 from src.api.web.tariffication.application.actions.get_nomenclatures.result import GetNomenclaturesResult
 from src.shared_kernel.adapters.db.unit_of_work import AsyncInMemoryUnitOfWork
-from src.shared_kernel.adapters.logger import get_json_logger
+from src.shared_kernel.application.abstract_logger import StubLogger
 from src.shared_kernel.application.pagination import PageSizePagination
 
 
@@ -16,7 +16,7 @@ class TestGetNomenclaturesAction:
         self.action = GetNomenclaturesAction(
             repo=self.repo,
             uow=AsyncInMemoryUnitOfWork(),
-            logger=get_json_logger(),
+            logger=StubLogger(),
         )
 
     @pytest.mark.asyncio

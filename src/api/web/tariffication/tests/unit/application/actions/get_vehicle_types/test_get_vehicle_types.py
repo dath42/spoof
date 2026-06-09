@@ -6,7 +6,7 @@ from src.api.web.tariffication.application.actions.get_vehicle_types.query impor
 from src.api.web.tariffication.application.actions.get_vehicle_types.sorting_enum import VehicleTypeSortingEnum
 from src.api.web.tariffication.common_enums import VehicleTypeEnum
 from src.shared_kernel.adapters.db.unit_of_work import AsyncInMemoryUnitOfWork
-from src.shared_kernel.adapters.logger import get_json_logger
+from src.shared_kernel.application.abstract_logger import StubLogger
 from src.shared_kernel.application.pagination import PageSizePagination
 from src.tariffication.domain.enums import BodyTypesEnum, VehicleTypesEnum
 
@@ -21,7 +21,7 @@ class TestGetVehicleTypesAction:
         self.action = GetVehicleTypesAction(
             repo=self.repo,
             uow=AsyncInMemoryUnitOfWork(),
-            logger=get_json_logger(),
+            logger=StubLogger(),
         )
 
     @pytest.mark.asyncio

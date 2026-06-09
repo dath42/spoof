@@ -96,6 +96,9 @@ class AdditionalTransportExpenseParent(Parent, Base):
         lazy='selectin',
     )
 
+    def __str__(self):
+        return f'{self.name} ({self.id})'
+
 
 class AdditionalTransportExpense(IsExternal, IsArchived, GUID, Base):
     __tablename__ = 'additional_transport_expenses'

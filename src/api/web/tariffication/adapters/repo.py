@@ -1,3 +1,7 @@
+from src.api.web.tariffication.adapters.repositories.additional_transport_expenses import (
+    AdditionalTransportExpensesForReadAlchemyRepo,
+    AdditionalTransportExpensesForReadInMemoryRepo,
+)
 from src.api.web.tariffication.adapters.repositories.cartographic_polygons import (
     CartographicPolygonsForReadAlchemyRepo,
     CartographicPolygonsForReadInMemoryRepo,
@@ -32,6 +36,7 @@ class TarifficationForReadAlchemyRepo(
     VehicleTypesForReadAlchemyRepo,
     ProductGroupsForReadAlchemyRepo,
     RegionsForReadAlchemyRepo,
+    AdditionalTransportExpensesForReadAlchemyRepo,
     AlchemyBaseRepo,
 ):
     """Композиция реализаций репозиториев конкретных модулей"""
@@ -44,6 +49,7 @@ class TarifficationForReadInMemoryRepo(
     VehicleTypesForReadInMemoryRepo,
     ProductGroupsForReadInMemoryRepo,
     RegionsForReadInMemoryRepo,
+    AdditionalTransportExpensesForReadInMemoryRepo,
 ):
     """Композиция реализаций in-memory репозиториев конкретных модулей для тестов"""
 
