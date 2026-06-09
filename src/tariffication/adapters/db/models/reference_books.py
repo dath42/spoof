@@ -214,7 +214,15 @@ m2m_product_group_nomenclature = sa.Table(
 
 class ProductGroup(IsExternal, IsArchived, GUID, Base):
     __tablename__ = 'product_groups'
-    __table_args__ = ({'schema': 'tariffication'},)
+    __table_args__ = (
+        sa.Index(
+            'ix_tariffication_product_groups_name_trgm',
+            'name',
+            postgresql_using='gin',
+            postgresql_ops={'name': 'gin_trgm_ops'},
+        ),
+        {'schema': 'tariffication'},
+    )
 
     name: Mapped[str] = mapped_column(sa.String)
     is_all_products_required: Mapped[bool] = mapped_column(sa.Boolean)

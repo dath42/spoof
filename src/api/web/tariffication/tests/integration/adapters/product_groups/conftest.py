@@ -5,6 +5,9 @@ from uuid import uuid4
 
 import pytest
 
+from src.api.web.tariffication.application.actions.get_product_groups.sorting_enum import ProductGroupsSortingEnum
+from src.api.web.tariffication.application.repo_dto.product_groups import GetProductGroupsRepoInput
+from src.shared_kernel.application.pagination import PageSizePagination
 from src.tariffication.adapters.db.models.reference_books import (
     Nomenclature,
     NomenclatureParent,
@@ -108,5 +111,26 @@ def create_product_group(db_session_in_active_transaction: AsyncSession):
         db_session_in_active_transaction.add(product_group)
         await db_session_in_active_transaction.flush()
         return product_group
+
+    return _factory
+
+
+@pytest.fixture
+def get_product_groups_repo_input():
+    def _factory(
+        parent_id: int | None = None,
+        search_str: str | None = None,
+        is_archived: bool | None = None,
+        page: int = 1,
+        size: int = 100,
+        sort_fields: tuple[ProductGroupsSortingEnum] | None = None,
+    ) -> GetProductGroupsRepoInput:
+        return GetProductGroupsRepoInput(
+            parent_id=parent_id,
+            search_str=search_str,
+            is_archived=is_archived,
+            pagination=PageSizePagination(page=page, size=size),
+            sort_fields=sort_fields,
+        )
 
     return _factory
