@@ -7,16 +7,22 @@ import sqlalchemy as sa
 
 from src.api.web.tariffication.adapters.repositories.product_groups import ProductGroupsForReadAlchemyRepo
 from src.api.web.tariffication.application.actions.get_product_groups.sorting_enum import ProductGroupsSortingEnum
-from src.api.web.tariffication.application.repo_dto.product_groups import GetProductGroupRepoInput
+from src.api.web.tariffication.application.repo_dto.product_groups import (
+    GetProductGroupParentsRepoInput,
+    GetProductGroupRepoInput,
+)
+from src.config import settings
 from src.shared_kernel.adapters.db.session_manager import AsyncAlchemySessionManager
+from src.shared_kernel.application.exceptions import NestingDepthError
 from src.shared_kernel.domain.exceptions import NotFoundException
-from src.tariffication.adapters.db.models.reference_books import ProductGroup
+from src.tariffication.adapters.db.models.reference_books import ProductGroup, ProductGroupParent
 
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from src.api.web.tariffication.application.repo_dto.product_groups import (
+        ProductGroupParentsRepoOutput,
         ProductGroupRepoOutput,
         ProductGroupsRepoOutput,
     )
@@ -355,3 +361,158 @@ class TestProductGroupsForReadAlchemyRepo:
         assert result_dto.total_count == 3
         assert len(result_dto.product_groups) == 1
         assert result_dto.product_groups[0].name == 'Группа В'
+
+    @pytest.mark.asyncio
+    async def test_get_product_group_parents__proper_call__proper_nested_structure_returned(
+        self,
+        create_product_group_parent,
+        assert_num_queries,
+    ):
+        # arrange
+        parent_0_01: ProductGroupParent = await create_product_group_parent(
+            name='Папка_0_01',
+            nested_depth=0,
+            parent=None,
+        )
+        parent_0_02: ProductGroupParent = await create_product_group_parent(
+            name='Папка_0_02',
+            nested_depth=0,
+            parent=None,
+        )
+        parent_1_01: ProductGroupParent = await create_product_group_parent(
+            name='Папка_1_01',
+            nested_depth=1,
+            parent=parent_0_01,
+        )
+        parent_1_02: ProductGroupParent = await create_product_group_parent(
+            name='Папка_1_02',
+            nested_depth=1,
+            parent=parent_0_01,
+        )
+        parent_2_01: ProductGroupParent = await create_product_group_parent(
+            name='Папка_2_01',
+            nested_depth=2,
+            parent=parent_1_01,
+        )
+        parent_2_02: ProductGroupParent = await create_product_group_parent(
+            name='Папка_2_02',
+            nested_depth=2,
+            parent=parent_1_02,
+        )
+        parent_3_01: ProductGroupParent = await create_product_group_parent(
+            name='Папка_3_01',
+            nested_depth=3,
+            parent=parent_2_02,
+        )
+        parent_3_02: ProductGroupParent = await create_product_group_parent(
+            name='Папка_3_02',
+            nested_depth=3,
+            parent=parent_2_02,
+        )
+        parent_3_03: ProductGroupParent = await create_product_group_parent(
+            name='Папка_3_03',
+            nested_depth=3,
+            parent=parent_2_02,
+        )
+
+        # act
+        async with assert_num_queries(1):
+            result_dto: ProductGroupParentsRepoOutput = await self.repo.get_product_group_parents(
+                dto=GetProductGroupParentsRepoInput(
+                    max_nesting_depth=settings.tariffication_dictionaries.max_nesting_depth,
+                ),
+            )
+
+        # assert
+        assert len(result_dto.parents) == 2
+
+        assert result_dto.parents[0].id == parent_0_01.id
+        assert result_dto.parents[0].name == parent_0_01.name
+        assert len(result_dto.parents[0].children) == 2
+
+        assert result_dto.parents[1].id == parent_0_02.id
+        assert result_dto.parents[1].name == parent_0_02.name
+        assert not result_dto.parents[1].children
+
+        product_group_child_level_1_01_dto = result_dto.parents[0].children[0]
+        assert product_group_child_level_1_01_dto.id == parent_1_01.id
+        assert product_group_child_level_1_01_dto.name == parent_1_01.name
+        assert len(product_group_child_level_1_01_dto.children) == 1
+
+        product_group_child_level_1_02_dto = result_dto.parents[0].children[1]
+        assert product_group_child_level_1_02_dto.id == parent_1_02.id
+        assert product_group_child_level_1_02_dto.name == parent_1_02.name
+        assert len(product_group_child_level_1_02_dto.children) == 1
+
+        product_group_child_level_2_01_dto = product_group_child_level_1_01_dto.children[0]
+        assert product_group_child_level_2_01_dto.id == parent_2_01.id
+        assert product_group_child_level_2_01_dto.name == parent_2_01.name
+        assert not product_group_child_level_2_01_dto.children
+
+        product_group_child_level_2_02_dto = product_group_child_level_1_02_dto.children[0]
+        assert product_group_child_level_2_02_dto.id == parent_2_02.id
+        assert product_group_child_level_2_02_dto.name == parent_2_02.name
+        assert len(product_group_child_level_2_02_dto.children) == 3
+
+        product_group_child_level_3_01_dto = product_group_child_level_2_02_dto.children[0]
+        assert product_group_child_level_3_01_dto.id == parent_3_01.id
+        assert product_group_child_level_3_01_dto.name == parent_3_01.name
+        assert not product_group_child_level_3_01_dto.children
+
+        product_group_child_level_3_02_dto = product_group_child_level_2_02_dto.children[1]
+        assert product_group_child_level_3_02_dto.id == parent_3_02.id
+        assert product_group_child_level_3_02_dto.name == parent_3_02.name
+        assert not product_group_child_level_3_02_dto.children
+
+        product_group_child_level_3_03_dto = product_group_child_level_2_02_dto.children[2]
+        assert product_group_child_level_3_03_dto.id == parent_3_03.id
+        assert product_group_child_level_3_03_dto.name == parent_3_03.name
+        assert not product_group_child_level_3_03_dto.children
+
+    @pytest.mark.asyncio
+    async def test_get_product_group_parents__too_deep_nesting__exception_raised(
+        self,
+        create_product_group_parent,
+        assert_num_queries,
+    ):
+        # arrange
+        parent_0_01: ProductGroupParent = await create_product_group_parent(
+            name='Папка_0_01',
+            nested_depth=0,
+            parent=None,
+        )
+        parent_1_01: ProductGroupParent = await create_product_group_parent(
+            name='Папка_1_01',
+            nested_depth=1,
+            parent=parent_0_01,
+        )
+        parent_2_01: ProductGroupParent = await create_product_group_parent(
+            name='Папка_2_01',
+            nested_depth=2,
+            parent=parent_1_01,
+        )
+        parent_3_01: ProductGroupParent = await create_product_group_parent(
+            name='Папка_3_01',
+            nested_depth=3,
+            parent=parent_2_01,
+        )
+        parent_4_01: ProductGroupParent = await create_product_group_parent(
+            name='Папка_4_01',
+            nested_depth=4,
+            parent=parent_3_01,
+        )
+
+        # act
+        async with assert_num_queries(1):
+            with pytest.raises(NestingDepthError) as exc:
+                await self.repo.get_product_group_parents(
+                    dto=GetProductGroupParentsRepoInput(
+                        max_nesting_depth=settings.tariffication_dictionaries.max_nesting_depth,
+                    ),
+                )
+
+        # assert
+        assert exc.value.code is None
+        assert str(exc.value) == (
+            f'Превышена максимальная глубина вложенности папок групп товаров: parent_id={parent_4_01.id}'
+        )

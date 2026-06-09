@@ -25,13 +25,13 @@ def create_product_group_parent(db_session_in_active_transaction: AsyncSession):
     async def _factory(
         name: str = 'Папка группы продуктов',
         nested_depth: int = 1,
-        parent_id: int | None = None,
+        parent: ProductGroupParent | None = None,
         is_archived: bool = False,
     ) -> ProductGroupParent:
         product_group_parent = ProductGroupParent(
             name=name,
             nested_depth=nested_depth,
-            parent_id=parent_id,
+            parent=parent,
             guid=uuid4(),
             is_archived=is_archived,
         )

@@ -10,6 +10,7 @@ from src.shared_kernel.adapters.schemas.base import OutputSchema
 
 if TYPE_CHECKING:
     from src.api.web.tariffication.application.actions.get_cartographic_polygon_parents.result import (
+        CartographicPolygonParentResultDTO,
         GetCartographicPolygonParentsResult,
     )
 
@@ -19,4 +20,12 @@ class GetCartographicPolygonParentsResponse(OutputSchema):
 
     @classmethod
     def from_result(cls: type[Self], dto: GetCartographicPolygonParentsResult) -> Self:
-        return cls(parents=[ReadParentSchema.from_result(parent) for parent in dto.parents])
+        return cls(parents=[cls._build_children_structure(parent) for parent in dto.parents])
+
+    @classmethod
+    def _build_children_structure(cls: type[Self], dto: CartographicPolygonParentResultDTO) -> ReadParentSchema:
+        return ReadParentSchema(
+            id=dto.id,
+            name=dto.name,
+            children=[cls._build_children_structure(dto) for dto in dto.children],
+        )

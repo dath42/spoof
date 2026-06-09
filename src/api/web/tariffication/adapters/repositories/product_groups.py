@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from collections import defaultdict
 from typing import TYPE_CHECKING, ClassVar
 
-from sqlalchemy import and_, func, select
+from sqlalchemy import Row, and_, func, select
 from sqlalchemy.exc import NoResultFound
 from sqlalchemy.orm import InstrumentedAttribute, joinedload, load_only, selectinload
 
@@ -10,7 +11,9 @@ from src.api.web.tariffication.application.actions.get_product_groups.sorting_en
 from src.api.web.tariffication.application.repo_dto.product_groups import (
     ProductGroupForListRepoDTO,
     ProductGroupNomenclatureRepoDTO,
+    ProductGroupParentDTO,
     ProductGroupParentRepoDTO,
+    ProductGroupParentsRepoOutput,
     ProductGroupRepoOutput,
     ProductGroupsRepoOutput,
 )
@@ -18,6 +21,7 @@ from src.api.web.tariffication.application.repositories.product_groups import Pr
 from src.shared_kernel.adapters.paginator import alchemy_paginator
 from src.shared_kernel.adapters.repo import AlchemyBaseRepo
 from src.shared_kernel.adapters.sorter import alchemy_sorter
+from src.shared_kernel.application.exceptions import NestingDepthError
 from src.shared_kernel.application.pagination import PageSizePagination
 from src.shared_kernel.domain.exceptions import NotFoundException
 from src.tariffication.adapters.db.models.reference_books import Nomenclature, ProductGroup, ProductGroupParent
@@ -25,6 +29,7 @@ from src.tariffication.adapters.db.models.reference_books import Nomenclature, P
 
 if TYPE_CHECKING:
     from src.api.web.tariffication.application.repo_dto.product_groups import (
+        GetProductGroupParentsRepoInput,
         GetProductGroupRepoInput,
         GetProductGroupsRepoInput,
     )
@@ -101,6 +106,62 @@ class ProductGroupsForReadAlchemyRepo(ProductGroupsForReadAbstractRepo, AlchemyB
             total_count=total_count,
         )
 
+    async def get_product_group_parents(self, dto: GetProductGroupParentsRepoInput) -> ProductGroupParentsRepoOutput:
+        stmt = select(
+            ProductGroupParent.id,
+            ProductGroupParent.name,
+            ProductGroupParent.parent_id,
+        ).order_by(ProductGroupParent.id)
+
+        async with self.session_manager.use_session() as session:
+            result_rows = (await session.execute(stmt)).all()
+
+        children_ids_by_parent: dict[int | None, list[int]] = defaultdict(list)
+        row_by_id: dict[int, Row] = {}
+        for row in result_rows:
+            row_by_id[row.id] = row
+            children_ids_by_parent[row.parent_id].append(row.id)
+
+        return ProductGroupParentsRepoOutput(
+            parents=tuple(
+                self._fill_product_group_parents_nested_structure(
+                    parent_id=root_parent_id,
+                    row_by_id=row_by_id,
+                    children_ids_by_parent=children_ids_by_parent,
+                    max_nesting_depth=dto.max_nesting_depth,
+                )
+                for root_parent_id in children_ids_by_parent[None]
+            ),
+        )
+
+    def _fill_product_group_parents_nested_structure(
+        self,
+        parent_id: int,
+        row_by_id: dict[int, Row],
+        children_ids_by_parent: dict[int | None, list[int]],
+        max_nesting_depth: int,
+        depth: int = 0,
+    ) -> ProductGroupParentDTO:
+        """Рекурсивно заполняет структуру вложенных папок групп товаров."""
+        if depth > max_nesting_depth:
+            raise NestingDepthError(f'Превышена максимальная глубина вложенности папок групп товаров: {parent_id=}')
+
+        row = row_by_id[parent_id]
+        return ProductGroupParentDTO(
+            id=row.id,
+            name=row.name,
+            children=tuple(
+                self._fill_product_group_parents_nested_structure(
+                    parent_id=child_id,
+                    row_by_id=row_by_id,
+                    children_ids_by_parent=children_ids_by_parent,
+                    max_nesting_depth=max_nesting_depth,
+                    depth=depth + 1,
+                )
+                for child_id in children_ids_by_parent[parent_id]
+            ),
+        )
+
 
 class ProductGroupsForReadInMemoryRepo(ProductGroupsForReadAbstractRepo):
     """In-memory реализация ProductGroupsForReadAbstractRepo для unit-тестов."""
@@ -114,6 +175,7 @@ class ProductGroupsForReadInMemoryRepo(ProductGroupsForReadAbstractRepo):
         super().__init__()
         self.product_group_repo_output_dto: ProductGroupRepoOutput | None = None
         self.product_groups: dict[int, dict] = {}
+        self.product_group_parents_dto: ProductGroupParentsRepoOutput = ProductGroupParentsRepoOutput(parents=tuple())
 
     async def get_product_group_by_id(self, dto: GetProductGroupRepoInput) -> ProductGroupRepoOutput:
         if not self.product_group_repo_output_dto or self.product_group_repo_output_dto.id != dto.id:
@@ -144,6 +206,9 @@ class ProductGroupsForReadInMemoryRepo(ProductGroupsForReadAbstractRepo):
             ),
             total_count=total_count,
         )
+
+    async def get_product_group_parents(self, dto: GetProductGroupParentsRepoInput) -> ProductGroupParentsRepoOutput:
+        return self.product_group_parents_dto
 
     @classmethod
     def _sort_product_groups(
