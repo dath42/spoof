@@ -3,9 +3,27 @@ from uuid import uuid4
 
 import pytest
 
+from src.api.web.tariffication.application.repo_dto.additional_transport_expenses import (
+    AdditionalTransportExpensesParentRepoDTO,
+)
 from src.api.web.tariffication.application.repo_dto.nomenclatures import NomenclatureRepoDTO, NomenclaturesParentRepoDTO
 from src.api.web.tariffication.application.repo_dto.vehicle_types import VehicleTypeRepoOutputDTO
 from src.tariffication.domain.enums import BodyTypesEnum, LiftingCapacityTypesEnum, VehicleTypesEnum
+
+
+@pytest.fixture
+def additional_transport_expenses_parent_repo_dto_factory():
+    def _factory(
+        name: str,
+        children: list[AdditionalTransportExpensesParentRepoDTO] | None = None,
+    ) -> AdditionalTransportExpensesParentRepoDTO:
+        return AdditionalTransportExpensesParentRepoDTO(
+            id=uuid4().int,
+            name=name,
+            children=children or [],
+        )
+
+    return _factory
 
 
 @pytest.fixture

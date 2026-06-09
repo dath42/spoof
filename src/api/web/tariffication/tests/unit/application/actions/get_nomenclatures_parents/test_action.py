@@ -4,7 +4,7 @@ from src.api.web.tariffication.adapters.repo import TarifficationForReadInMemory
 from src.api.web.tariffication.application.actions.get_nomenclature_parents.action import GetNomenclatureParentsAction
 from src.api.web.tariffication.application.actions.get_nomenclature_parents.query import GetNomenclatureParentsQuery
 from src.shared_kernel.adapters.db.unit_of_work import AsyncInMemoryUnitOfWork
-from src.shared_kernel.adapters.logger import get_json_logger
+from src.shared_kernel.application.abstract_logger import StubLogger
 
 
 class TestGetNomenclatureParentsAction:
@@ -14,7 +14,7 @@ class TestGetNomenclatureParentsAction:
         self.action = GetNomenclatureParentsAction(
             repo=self.repo,
             uow=AsyncInMemoryUnitOfWork(),
-            logger=get_json_logger(),
+            logger=StubLogger(),
         )
 
     @pytest.mark.asyncio

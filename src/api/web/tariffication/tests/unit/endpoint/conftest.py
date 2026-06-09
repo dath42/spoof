@@ -1,4 +1,7 @@
+from uuid import UUID, uuid4
+
 import pytest
+from argon2 import PasswordHasher
 from fastapi.testclient import TestClient
 
 from src.api.app import APIApplication
@@ -10,7 +13,16 @@ from src.app_pool import AppPool
 from src.config import settings
 from src.main import fastapi_app
 from src.shared_kernel.adapters.db.unit_of_work import AsyncInMemoryUnitOfWork
-from src.shared_kernel.adapters.logger import get_json_logger
+from src.shared_kernel.adapters.outbox.outbox import InMemoryOutbox
+from src.shared_kernel.application.abstract_logger import StubLogger
+from src.shared_kernel.application.enums import OutboxEventStatusesEnum
+from src.users.adapters.outbox.event_mapper import event_mapper
+from src.users.adapters.repositories.digital_profile_repo import DigitalProfileInMemoryRepo
+from src.users.adapters.repositories.users_alchemy_repo import PasswordHasherArgon2Repo, UsersInMemoryRepo
+from src.users.application.app import UsersApplication
+from src.users.application.config import UsersApplicationConfig
+from src.users.application.repo.dto import GetSessionRepoOutput
+from src.users.domain.roles import RoleEnum, user_roles
 
 
 @pytest.fixture
@@ -19,20 +31,64 @@ def tariffication_repo():
     yield repo
     repo.nomenclature_parents.clear()
     repo.nomenclatures_by_parent.clear()
+    repo.additional_transport_expenses_parents.clear()
     repo.vehicle_types.clear()
     repo.cartographic_polygon_dto_list.clear()
 
 
 @pytest.fixture
-def users_repo():
+def users_for_read_repo():
     repo = UsersForReadInMemoryRepo()
     yield repo
     repo.objects.clear()
 
 
 @pytest.fixture
-def test_client(tariffication_repo, users_repo) -> TestClient:
-    logger = get_json_logger()
+def users_repo():
+    repo = UsersInMemoryRepo()
+    yield repo
+    repo.users.clear()
+    repo.sessions.clear()
+
+
+@pytest.fixture
+def digital_profile_repo():
+    repo = DigitalProfileInMemoryRepo()
+    yield repo
+    repo.objects.clear()
+
+
+@pytest.fixture
+def in_memory_session_token_key_factory(users_repo):
+    def _factory(
+        user_id: int = 1,
+        session_id: int = 1,
+        user_email: str = 'test_user@logistics.ru',
+        user_role: RoleEnum = RoleEnum.admin,
+    ) -> UUID:
+        session_token = uuid4()
+        users_repo.sessions[session_token] = GetSessionRepoOutput(
+            session_id=session_id,
+            user_id=user_id,
+            user_role=user_role,
+            email=user_email,
+            permissions=user_roles.get(user_role.value.lower()),
+            full_name='Иванов Иван Иванович',
+            tn_id=uuid4(),
+        )
+        return session_token
+
+    return _factory
+
+
+@pytest.fixture
+def test_client(
+    tariffication_repo,
+    digital_profile_repo,
+    users_for_read_repo,
+    users_repo,
+) -> TestClient:
+    logger = StubLogger()
     api_app = APIApplication(
         logger=logger,
         uow=AsyncInMemoryUnitOfWork(),
@@ -40,10 +96,35 @@ def test_client(tariffication_repo, users_repo) -> TestClient:
         tariffication_api_config=TarifficationApiApplicationConfig(
             max_nesting_depth=settings.tariffication_dictionaries.max_nesting_depth,
         ),
-        users_repo=users_repo,
+        users_repo=users_for_read_repo,
+    )
+    users_app = UsersApplication(
+        config=UsersApplicationConfig(
+            admin_default_email=settings.admin_site.admin_default_email,
+            admin_default_pass=settings.admin_site.admin_default_pass,
+        ),
+        logger=logger,
+        uow=AsyncInMemoryUnitOfWork(),
+        repo=users_repo,
+        digital_profile_repo=digital_profile_repo,
+        password_hasher_repo=PasswordHasherArgon2Repo(
+            password_hasher=PasswordHasher(
+                time_cost=settings.users.hasher_time_cost,
+                memory_cost=settings.users.hasher_memory_cost,
+                parallelism=settings.users.hasher_parallelism,
+                hash_len=settings.users.hasher_hash_len,
+                salt_len=settings.users.hasher_salt_len,
+            ),
+        ),
+        outbox=InMemoryOutbox(
+            event_mapper=event_mapper,
+            logger=StubLogger(),
+            status_for_retrieval=OutboxEventStatusesEnum.NEW,
+        ),
     )
     test_app_pool = AppPool(logger=logger)
     test_app_pool.applications[APIApplication] = api_app
+    test_app_pool.applications[UsersApplication] = users_app
     fastapi_app.dependency_overrides[get_app_pool] = lambda: test_app_pool
 
     return TestClient(fastapi_app, raise_server_exceptions=False)
