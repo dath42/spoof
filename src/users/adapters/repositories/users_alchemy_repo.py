@@ -98,6 +98,7 @@ class UsersAlchemyRepo(UsersAbstractRepo, AlchemyBaseRepo):
                 user = repo_session.user
                 permission_codes = {permission.code for permission in user.permissions}
                 output_dto = GetSessionRepoOutput(
+                    session_id=repo_session.id,
                     user_id=user.id,
                     user_role=RoleEnum(user.role.name),
                     email=user.email,
@@ -106,6 +107,16 @@ class UsersAlchemyRepo(UsersAbstractRepo, AlchemyBaseRepo):
                     tn_id=user.tn_id,
                 )
         return output_dto
+
+    async def revoke_session(self, session_id: int) -> None:
+        async with self.session_manager.use_transaction() as session:
+            await session.execute(
+                update(Session)
+                .where(Session.id == session_id)
+                .values(
+                    status=SessionStatusEnum.REVOKED,
+                ),
+            )
 
     async def login(self, user_data: LoginRepoInput) -> LoginRepoOutput:
         async with self.session_manager.use_transaction() as session:
@@ -163,6 +174,7 @@ class UsersInMemoryRepo(UsersAbstractRepo):
             raise UserNotFoundException(message=f'Пользователь с email={user_data.email} не найден в системе')
         session_token = uuid4()
         self.sessions[session_token] = GetSessionRepoOutput(
+            session_id=len(self.sessions) + 1,
             user_id=repo_user_id,
             email=user_data.email,
             user_role=RoleEnum.admin,
@@ -179,3 +191,6 @@ class UsersInMemoryRepo(UsersAbstractRepo):
 
     async def get_session(self, session_token: UUID) -> GetSessionRepoOutput | None:
         return self.sessions.get(session_token)
+
+    async def revoke_session(self, session_id: int) -> None:
+        pass

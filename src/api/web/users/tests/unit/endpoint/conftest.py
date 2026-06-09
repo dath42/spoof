@@ -59,11 +59,13 @@ def digital_profile_repo():
 def in_memory_session_token_key_factory(users_repo):
     def _factory(
         user_id: int = 1,
+        session_id: int = 1,
         user_email: str = 'test_user@logistics.ru',
         user_role: RoleEnum = RoleEnum.logist_kc,
     ) -> UUID:
-        session_id = uuid4()
-        users_repo.sessions[session_id] = GetSessionRepoOutput(
+        session_token = uuid4()
+        users_repo.sessions[session_token] = GetSessionRepoOutput(
+            session_id=session_id,
             user_id=user_id,
             user_role=user_role,
             email=user_email,
@@ -71,7 +73,7 @@ def in_memory_session_token_key_factory(users_repo):
             full_name='Иванов Иван Иванович',
             tn_id=uuid4(),
         )
-        return session_id
+        return session_token
 
     return _factory
 
