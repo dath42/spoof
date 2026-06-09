@@ -6,9 +6,11 @@ from fastapi.params import Depends
 from src.api.app import APIApplication
 from src.api.app_pool import AppPool, get_app_pool
 from src.api.responses import BASE_EXCEPTIONS_RESPONSES
+from src.api.session import get_user_session
 from src.api.web.tariffication.application.actions.get_product_group.result import GetProductGroupResult
 from src.api.web.tariffication.v1.product_groups.get_product_group.query import GetProductGroupInputQuery
 from src.api.web.tariffication.v1.product_groups.get_product_group.response import GetProductGroupResponse
+from src.users.application.repo.dto import GetSessionRepoOutput
 
 
 if TYPE_CHECKING:
@@ -29,6 +31,7 @@ get_product_group_router_v1 = APIRouter()
 async def get_product_group_endpoint(
     input_query: Annotated[GetProductGroupInputQuery, Depends()],
     app_pool: Annotated[AppPool, Depends(get_app_pool)],
+    session: Annotated[GetSessionRepoOutput, Depends(get_user_session)],
 ):
     query: GetProductGroupQuery = input_query.to_query()
     result = await app_pool[APIApplication].call_query_action(query=query)

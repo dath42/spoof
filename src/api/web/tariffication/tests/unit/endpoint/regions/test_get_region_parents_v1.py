@@ -16,10 +16,17 @@ if TYPE_CHECKING:
 
 class TestGetRegionParentsEndpoint:
     @pytest.fixture(autouse=True)
-    def setup(self, test_client: TestClient, tariffication_repo: TarifficationForReadInMemoryRepo):
+    def setup(
+        self,
+        test_client: TestClient,
+        tariffication_repo: TarifficationForReadInMemoryRepo,
+        in_memory_session_token_key_factory,
+    ):
         self.test_client = test_client
         self.repo = tariffication_repo
         self.url = 'web/v1/tariffication/regions/parents/'
+        in_memory_session_token_key = in_memory_session_token_key_factory()
+        self.headers = {'Authorization': f'Token {in_memory_session_token_key}'}
 
     def test_get_region_parents_endpoint__proper_call__ok(self):
         # arrange
@@ -57,7 +64,7 @@ class TestGetRegionParentsEndpoint:
         self.repo.region_parents_dto = RegionParentsRepoOutput(regions=(region_repo_dto_04, region_repo_dto_05))
 
         # act
-        response = self.test_client.get(self.url)
+        response = self.test_client.get(self.url, headers=self.headers)
         response_json = response.json()
 
         # assert

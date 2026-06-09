@@ -24,10 +24,13 @@ class TestGetProductGroupEndpoint:
         self,
         test_client: TestClient,
         tariffication_repo: TarifficationForReadInMemoryRepo,
+        in_memory_session_token_key_factory,
     ):
         self.test_client = test_client
         self.repo = tariffication_repo
         self.url = '/web/v1/tariffication/product-groups/'
+        in_memory_session_token_key = in_memory_session_token_key_factory()
+        self.headers = {'Authorization': f'Token {in_memory_session_token_key}'}
 
     def test_get_product_group_endpoint__proper_call__ok(self):
         # arrange
@@ -47,7 +50,7 @@ class TestGetProductGroupEndpoint:
         self.repo.product_group_repo_output_dto = existing_record
 
         # act
-        response = self.test_client.get(f'{self.url}{product_group_id}')
+        response = self.test_client.get(f'{self.url}{product_group_id}', headers=self.headers)
         response_json = response.json()
 
         # assert
@@ -74,7 +77,7 @@ class TestGetProductGroupEndpoint:
         self.repo.product_group_repo_output_dto = None
 
         # act
-        response = self.test_client.get(f'{self.url}{product_group_id}')
+        response = self.test_client.get(f'{self.url}{product_group_id}', headers=self.headers)
 
         # assert
         assert response.status_code == status.HTTP_404_NOT_FOUND

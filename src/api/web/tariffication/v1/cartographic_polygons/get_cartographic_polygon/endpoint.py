@@ -8,6 +8,7 @@ from fastapi.params import Depends
 from src.api.app import APIApplication
 from src.api.app_pool import AppPool, get_app_pool
 from src.api.responses import BASE_EXCEPTIONS_RESPONSES, HTTP_404_NOT_FOUND
+from src.api.session import get_user_session
 from src.api.web.tariffication.application.actions.get_cartographic_polygon.result import GetCartographicPolygonResult
 from src.api.web.tariffication.v1.cartographic_polygons.get_cartographic_polygon.query import (
     GetCartographicPolygonInputQuery,
@@ -15,6 +16,7 @@ from src.api.web.tariffication.v1.cartographic_polygons.get_cartographic_polygon
 from src.api.web.tariffication.v1.cartographic_polygons.get_cartographic_polygon.response import (
     GetCartographicPolygonResponse,
 )
+from src.users.application.repo.dto import GetSessionRepoOutput
 
 
 if TYPE_CHECKING:
@@ -38,6 +40,7 @@ get_cartographic_polygon_router_v1 = APIRouter()
 async def get_cartographic_polygon_endpoint(
     input_query: Annotated[GetCartographicPolygonInputQuery, Depends()],
     app_pool: Annotated[AppPool, Depends(get_app_pool)],
+    session: Annotated[GetSessionRepoOutput, Depends(get_user_session)],
 ):
     query: GetCartographicPolygonQuery = input_query.to_query()
     result: GetCartographicPolygonResult = await app_pool[APIApplication].call_query_action(query=query)

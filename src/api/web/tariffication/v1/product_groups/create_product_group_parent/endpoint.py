@@ -1,15 +1,21 @@
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Depends, status
 
 from src.api.responses import BASE_EXCEPTIONS_RESPONSES
+from src.api.session import required_permissions
 from src.api.web.tariffication.v1.product_groups.create_product_group_parent.request import (
     CreateProductGroupParentSchema,
 )
 from src.api.web.tariffication.v1.product_groups.create_product_group_parent.response import (
     CreateProductGroupParentResponse,
 )
+from src.users.domain.permissions import PermissionDomainEnum
 
 
-create_product_group_parents_router_v1 = APIRouter()
+create_product_group_parents_router_v1 = APIRouter(
+    dependencies=[
+        Depends(required_permissions({PermissionDomainEnum.tariffication.product_groups.rw})),
+    ],
+)
 
 
 @create_product_group_parents_router_v1.post(

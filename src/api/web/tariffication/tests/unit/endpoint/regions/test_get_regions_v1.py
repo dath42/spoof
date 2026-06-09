@@ -14,10 +14,17 @@ if TYPE_CHECKING:
 
 class TestGetRegionsEndpoint:
     @pytest.fixture(autouse=True)
-    def setup(self, test_client: TestClient, tariffication_repo: TarifficationForReadInMemoryRepo):
+    def setup(
+        self,
+        test_client: TestClient,
+        tariffication_repo: TarifficationForReadInMemoryRepo,
+        in_memory_session_token_key_factory,
+    ):
         self.test_client = test_client
         self.repo = tariffication_repo
         self.url = 'web/v1/tariffication/regions/'
+        in_memory_session_token_key = in_memory_session_token_key_factory()
+        self.headers = {'Authorization': f'Token {in_memory_session_token_key}'}
 
     def test_get_regions_endpoint__proper_call__ok(self, create_region_in_memory_row):
         # arrange
@@ -27,7 +34,7 @@ class TestGetRegionsEndpoint:
         self.repo.regions.extend([region_01, region_02, region_03])
 
         # act
-        response = self.test_client.get(self.url, params={'page': 1, 'size': 100})
+        response = self.test_client.get(self.url, params={'page': 1, 'size': 100}, headers=self.headers)
         response_json = response.json()
 
         # assert
@@ -43,7 +50,7 @@ class TestGetRegionsEndpoint:
 
     def test_get_regions_endpoint__nothing_found__returned_empty(self):
         # act
-        response = self.test_client.get(self.url, params={'page': 1, 'size': 100})
+        response = self.test_client.get(self.url, params={'page': 1, 'size': 100}, headers=self.headers)
         response_json = response.json()
 
         # assert

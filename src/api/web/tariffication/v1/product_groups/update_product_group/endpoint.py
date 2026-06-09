@@ -1,10 +1,16 @@
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Depends, status
 
 from src.api.responses import BASE_EXCEPTIONS_RESPONSES
+from src.api.session import required_permissions
 from src.api.web.tariffication.v1.product_groups.update_product_group.request import UpdateProductGroupRequest
+from src.users.domain.permissions import PermissionDomainEnum
 
 
-update_product_group_router_v1 = APIRouter()
+update_product_group_router_v1 = APIRouter(
+    dependencies=[
+        Depends(required_permissions({PermissionDomainEnum.tariffication.product_groups.rw})),
+    ],
+)
 
 
 @update_product_group_router_v1.put(

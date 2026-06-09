@@ -4,10 +4,12 @@ from starlette.testclient import TestClient
 
 class TestGetNomenclatureParentsEndpoint:
     @pytest.fixture(autouse=True)
-    def setup(self, test_client: TestClient, tariffication_repo) -> None:
+    def setup(self, test_client: TestClient, tariffication_repo, in_memory_session_token_key_factory) -> None:
         self.test_client = test_client
         self.repo = tariffication_repo
         self.url = '/web/v1/tariffication/nomenclatures/parents'
+        in_memory_session_token_key = in_memory_session_token_key_factory()
+        self.headers = {'Authorization': f'Token {in_memory_session_token_key}'}
 
     def test_get__proper_call__return_expected(self, nomenclatures_parent_repo_dto_factory):
         # arrange
@@ -18,7 +20,7 @@ class TestGetNomenclatureParentsEndpoint:
         self.repo.nomenclature_parents.extend([parent_1])
 
         # act
-        response = self.test_client.get(self.url)
+        response = self.test_client.get(self.url, headers=self.headers)
         response_json = response.json()
 
         # assert

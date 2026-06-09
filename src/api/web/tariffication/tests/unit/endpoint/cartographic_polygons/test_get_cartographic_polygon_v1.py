@@ -23,10 +23,13 @@ class TestGetCartographicPolygonEndpoint:
         self,
         test_client: TestClient,
         tariffication_repo: TarifficationForReadInMemoryRepo,
+        in_memory_session_token_key_factory,
     ):
         self.test_client = test_client
         self.repo = tariffication_repo
         self.url = 'web/v1/tariffication/cartographic-polygons/'
+        in_memory_session_token_key = in_memory_session_token_key_factory()
+        self.headers = {'Authorization': f'Token {in_memory_session_token_key}'}
 
     def test_get_cartographic_polygon_endpoint__proper_call__ok(self):
         # arrange
@@ -44,7 +47,7 @@ class TestGetCartographicPolygonEndpoint:
         expected_polygon_output = [[coordinate[0], coordinate[1]] for coordinate in existing_record.polygon]
 
         # act
-        response = self.test_client.get(f'{self.url}{cartographic_polygon_id}')
+        response = self.test_client.get(f'{self.url}{cartographic_polygon_id}', headers=self.headers)
         response_json = response.json()
 
         # assert
@@ -66,7 +69,7 @@ class TestGetCartographicPolygonEndpoint:
         self.repo.cartographic_polygon_dto_list.clear()
 
         # act
-        response = self.test_client.get(f'{self.url}{cartographic_polygon_id}')
+        response = self.test_client.get(f'{self.url}{cartographic_polygon_id}', headers=self.headers)
 
         # assert
         assert response.status_code == status.HTTP_404_NOT_FOUND

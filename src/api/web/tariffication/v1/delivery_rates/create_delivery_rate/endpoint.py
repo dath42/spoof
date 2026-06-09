@@ -4,12 +4,18 @@ from fastapi import APIRouter, Depends, status
 
 from src.api.app_pool import AppPool, get_app_pool
 from src.api.responses import BASE_EXCEPTIONS_RESPONSES
+from src.api.session import required_permissions
 from src.api.web.tariffication.v1.delivery_rates.create_delivery_rate.request import CreateDeliveryRateRequest
 from src.api.web.tariffication.v1.delivery_rates.create_delivery_rate.response import CreateDeliveryRateResponse
 from src.tariffication.application.app import TarifficationApplication
+from src.users.domain.permissions import PermissionDomainEnum
 
 
-create_delivery_rate_router_v1 = APIRouter()
+create_delivery_rate_router_v1 = APIRouter(
+    dependencies=[
+        Depends(required_permissions({PermissionDomainEnum.tariffication.delivery_rates.rw})),
+    ],
+)
 
 
 @create_delivery_rate_router_v1.post(

@@ -9,11 +9,13 @@ from src.tariffication.domain.enums import BodyTypesEnum, VehicleTypesEnum
 
 class TestGetVehicleTypesEndpoint:
     @pytest.fixture(autouse=True)
-    def setup(self, test_client: TestClient, tariffication_repo) -> None:
+    def setup(self, test_client: TestClient, tariffication_repo, in_memory_session_token_key_factory) -> None:
         self.DEFAULT_PARAMS = {'page': 1, 'size': 100}
         self.test_client = test_client
         self.repo = tariffication_repo
         self.url = '/web/v1/tariffication/vehicle-types/'
+        in_memory_session_token_key = in_memory_session_token_key_factory()
+        self.headers = {'Authorization': f'Token {in_memory_session_token_key}'}
 
     def test_get__proper_call__return_expected(self, create_vehicle_type_repo_output_dto):
         # arrange
@@ -24,6 +26,7 @@ class TestGetVehicleTypesEndpoint:
         response = self.test_client.get(
             self.url,
             params=self._request_params(vehicleType=VehicleTypeEnum.AUTO),
+            headers=self.headers,
         )
         response_json = response.json()
 
@@ -47,6 +50,7 @@ class TestGetVehicleTypesEndpoint:
         response = self.test_client.get(
             self.url,
             params=self._request_params(vehicleType=VehicleTypeEnum.CONTAINER),
+            headers=self.headers,
         )
 
         # assert
@@ -69,6 +73,7 @@ class TestGetVehicleTypesEndpoint:
         response = self.test_client.get(
             self.url,
             params=self._request_params(vehicleType=VehicleTypeEnum.AUTO, searchStr='90м3'),
+            headers=self.headers,
         )
 
         # assert
@@ -94,6 +99,7 @@ class TestGetVehicleTypesEndpoint:
         response = self.test_client.get(
             self.url,
             params=self._request_params(vehicleType=VehicleTypeEnum.AUTO, searchStr='тент'),
+            headers=self.headers,
         )
 
         # assert

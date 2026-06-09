@@ -1,10 +1,16 @@
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Depends, status
 
 from src.api.responses import BASE_EXCEPTIONS_RESPONSES
+from src.api.session import required_permissions
 from src.api.web.tariffication.v1.delivery_rates.update_delivery_rate.request import UpdateDeliveryRateRequest
+from src.users.domain.permissions import PermissionDomainEnum
 
 
-update_delivery_rate_router_v1 = APIRouter()
+update_delivery_rate_router_v1 = APIRouter(
+    dependencies=[
+        Depends(required_permissions({PermissionDomainEnum.tariffication.delivery_rates.rw})),
+    ],
+)
 
 
 @update_delivery_rate_router_v1.put(
