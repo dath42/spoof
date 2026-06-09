@@ -6,6 +6,7 @@ import pytest
 import sqlalchemy as sa
 
 from src.api.web.tariffication.adapters.repositories.product_groups import ProductGroupsForReadAlchemyRepo
+from src.api.web.tariffication.application.actions.get_product_groups.sorting_enum import ProductGroupsSortingEnum
 from src.api.web.tariffication.application.repo_dto.product_groups import GetProductGroupRepoInput
 from src.shared_kernel.adapters.db.session_manager import AsyncAlchemySessionManager
 from src.shared_kernel.domain.exceptions import NotFoundException
@@ -15,7 +16,10 @@ from src.tariffication.adapters.db.models.reference_books import ProductGroup
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
-    from src.api.web.tariffication.application.repo_dto.product_groups import ProductGroupRepoOutput
+    from src.api.web.tariffication.application.repo_dto.product_groups import (
+        ProductGroupRepoOutput,
+        ProductGroupsRepoOutput,
+    )
     from src.tariffication.adapters.db.models.reference_books import Nomenclature, ProductGroupParent
 
 
@@ -81,3 +85,273 @@ class TestProductGroupsForReadAlchemyRepo:
         # assert
         assert exc.value.code is None
         assert str(exc.value) == f'Группа товаров id: {wrong_id} не найдена.'
+
+    @pytest.mark.asyncio
+    async def test_get_product_groups__proper_call__returned_expected(
+        self,
+        create_product_group_parent,
+        create_product_group,
+        get_product_groups_repo_input,
+        assert_num_queries,
+    ):
+        # arrange
+        parent: ProductGroupParent = await create_product_group_parent()
+        product_group_01: ProductGroup = await create_product_group(name='Группа 1', parent=parent, is_archived=True)
+        product_group_02: ProductGroup = await create_product_group(name='Группа 2', parent=parent, is_archived=False)
+        product_group_03: ProductGroup = await create_product_group(name='Группа 3', parent=parent, is_archived=False)
+
+        # act
+        async with assert_num_queries(2):
+            result_dto: ProductGroupsRepoOutput = await self.repo.get_product_groups(
+                get_product_groups_repo_input(parent_id=parent.id, sort_fields=(ProductGroupsSortingEnum.CODE,)),
+            )
+
+        # assert
+        assert result_dto.total_count == 3
+        assert len(result_dto.product_groups) == 3
+        assert result_dto.product_groups[0].id == product_group_01.id
+        assert result_dto.product_groups[0].name == product_group_01.name
+        assert result_dto.product_groups[0].is_archived == product_group_01.is_archived
+        assert result_dto.product_groups[1].id == product_group_02.id
+        assert result_dto.product_groups[1].name == product_group_02.name
+        assert result_dto.product_groups[1].is_archived == product_group_02.is_archived
+        assert result_dto.product_groups[2].id == product_group_03.id
+        assert result_dto.product_groups[2].name == product_group_03.name
+        assert result_dto.product_groups[2].is_archived == product_group_03.is_archived
+
+    @pytest.mark.asyncio
+    async def test_get_product_groups__group_without_parent__returned_expected(
+        self,
+        create_product_group_parent,
+        create_product_group,
+        get_product_groups_repo_input,
+        assert_num_queries,
+    ):
+        # arrange
+        parent: ProductGroupParent = await create_product_group_parent()
+        product_group_without_parent: ProductGroup = await create_product_group(name='Группа без родителя', parent=None)
+        await create_product_group(name='Группа с родителем', parent=parent)
+
+        # act
+        async with assert_num_queries(2):
+            result_dto: ProductGroupsRepoOutput = await self.repo.get_product_groups(
+                get_product_groups_repo_input(parent_id=None, sort_fields=(ProductGroupsSortingEnum.CODE,)),
+            )
+
+        # assert
+        assert result_dto.total_count == 1
+        assert len(result_dto.product_groups) == 1
+        assert result_dto.product_groups[0].id == product_group_without_parent.id
+        assert result_dto.product_groups[0].name == product_group_without_parent.name
+
+    @pytest.mark.asyncio
+    async def test_get_product_groups__nothing_found__returned_empty(
+        self,
+        get_product_groups_repo_input,
+        assert_num_queries,
+    ):
+        # arrange
+
+        # act
+        async with assert_num_queries(2):
+            result_dto: ProductGroupsRepoOutput = await self.repo.get_product_groups(get_product_groups_repo_input())
+
+        # assert
+        assert result_dto.total_count == 0
+        assert not result_dto.product_groups
+
+    @pytest.mark.asyncio
+    async def test_get_product_groups__filter_by_name__returned_expected(
+        self,
+        create_product_group_parent,
+        create_product_group,
+        get_product_groups_repo_input,
+        assert_num_queries,
+    ):
+        # arrange
+        parent: ProductGroupParent = await create_product_group_parent()
+        matched_product_group: ProductGroup = await create_product_group(name='Московская группа', parent=parent)
+        await create_product_group(name='Ленинградская группа', parent=parent)
+
+        # act
+        async with assert_num_queries(2):
+            result_dto: ProductGroupsRepoOutput = await self.repo.get_product_groups(
+                get_product_groups_repo_input(parent_id=parent.id, search_str='осКоВ'),
+            )
+
+        # assert
+        assert result_dto.total_count == 1
+        assert len(result_dto.product_groups) == 1
+        assert result_dto.product_groups[0].id == matched_product_group.id
+
+    @pytest.mark.asyncio
+    async def test_get_product_groups__filter_by_parent_id__returned_expected(
+        self,
+        create_product_group_parent,
+        create_product_group,
+        get_product_groups_repo_input,
+        assert_num_queries,
+    ):
+        # arrange
+        parent: ProductGroupParent = await create_product_group_parent(name='Родитель')
+        other_parent: ProductGroupParent = await create_product_group_parent(name='Другой родитель')
+        product_group_01: ProductGroup = await create_product_group(name='Дочерняя_01', parent=parent)
+        product_group_02: ProductGroup = await create_product_group(name='Дочерняя_02', parent=parent)
+        await create_product_group(name='Чужая группа', parent=other_parent)
+
+        # act
+        async with assert_num_queries(2):
+            result_dto: ProductGroupsRepoOutput = await self.repo.get_product_groups(
+                get_product_groups_repo_input(
+                    parent_id=parent.id,
+                    sort_fields=(ProductGroupsSortingEnum.NAME,),
+                ),
+            )
+
+        # assert
+        assert result_dto.total_count == 2
+        assert len(result_dto.product_groups) == 2
+        assert result_dto.product_groups[0].id == product_group_01.id
+        assert result_dto.product_groups[1].id == product_group_02.id
+
+    @pytest.mark.asyncio
+    async def test_get_product_groups__filter_both_by_name_and_parent_id__returned_expected(
+        self,
+        create_product_group_parent,
+        create_product_group,
+        get_product_groups_repo_input,
+        assert_num_queries,
+    ):
+        # arrange
+        parent: ProductGroupParent = await create_product_group_parent(name='Родитель')
+        matched_product_group: ProductGroup = await create_product_group(
+            name='Дочерняя Москва',
+            parent=parent,
+        )
+        await create_product_group(
+            name='Дочерняя Петербург',
+            parent=parent,
+        )
+
+        # act
+        async with assert_num_queries(2):
+            result_dto: ProductGroupsRepoOutput = await self.repo.get_product_groups(
+                get_product_groups_repo_input(
+                    parent_id=parent.id,
+                    search_str='моск',
+                ),
+            )
+
+        # assert
+        assert result_dto.total_count == 1
+        assert len(result_dto.product_groups) == 1
+        assert result_dto.product_groups[0].id == matched_product_group.id
+
+    @pytest.mark.asyncio
+    async def test_get_product_groups__filter_by_is_archived__returned_expected(
+        self,
+        create_product_group_parent,
+        create_product_group,
+        get_product_groups_repo_input,
+        assert_num_queries,
+    ):
+        # arrange
+        parent: ProductGroupParent = await create_product_group_parent()
+        archived_product_group: ProductGroup = await create_product_group(
+            name='Архивная группа',
+            parent=parent,
+            is_archived=True,
+        )
+        await create_product_group(name='Активная группа', parent=parent, is_archived=False)
+
+        # act
+        async with assert_num_queries(2):
+            result_dto: ProductGroupsRepoOutput = await self.repo.get_product_groups(
+                get_product_groups_repo_input(parent_id=parent.id, is_archived=True),
+            )
+
+        # assert
+        assert result_dto.total_count == 1
+        assert len(result_dto.product_groups) == 1
+        assert result_dto.product_groups[0].id == archived_product_group.id
+        assert result_dto.product_groups[0].is_archived is True
+
+    @pytest.mark.asyncio
+    async def test_get_product_groups__sort_by_name_desc__returned_expected(
+        self,
+        create_product_group_parent,
+        create_product_group,
+        get_product_groups_repo_input,
+        assert_num_queries,
+    ):
+        # arrange
+        parent: ProductGroupParent = await create_product_group_parent()
+        await create_product_group(name='Группа А', parent=parent)
+        await create_product_group(name='Группа Я', parent=parent)
+
+        # act
+        async with assert_num_queries(2):
+            result_dto: ProductGroupsRepoOutput = await self.repo.get_product_groups(
+                get_product_groups_repo_input(parent_id=parent.id, sort_fields=(ProductGroupsSortingEnum.NAME_DESC,)),
+            )
+
+        # assert
+        assert result_dto.total_count == 2
+        assert len(result_dto.product_groups) == 2
+        assert result_dto.product_groups[0].name == 'Группа Я'
+        assert result_dto.product_groups[1].name == 'Группа А'
+
+    @pytest.mark.asyncio
+    async def test_get_product_groups__sort_by_code_desc__returned_expected(
+        self,
+        create_product_group_parent,
+        create_product_group,
+        get_product_groups_repo_input,
+        assert_num_queries,
+    ):
+        # arrange
+        parent: ProductGroupParent = await create_product_group_parent()
+        first_product_group = await create_product_group(name='Первая', parent=parent)
+        second_product_group = await create_product_group(name='Вторая', parent=parent)
+
+        # act
+        async with assert_num_queries(2):
+            result_dto: ProductGroupsRepoOutput = await self.repo.get_product_groups(
+                get_product_groups_repo_input(parent_id=parent.id, sort_fields=(ProductGroupsSortingEnum.CODE_DESC,)),
+            )
+
+        # assert
+        assert result_dto.total_count == 2
+        assert len(result_dto.product_groups) == 2
+        assert result_dto.product_groups[0].id == second_product_group.id
+        assert result_dto.product_groups[1].id == first_product_group.id
+
+    @pytest.mark.asyncio
+    async def test_get_product_groups__pagination__returned_expected(
+        self,
+        create_product_group_parent,
+        create_product_group,
+        get_product_groups_repo_input,
+        assert_num_queries,
+    ):
+        # arrange
+        parent: ProductGroupParent = await create_product_group_parent()
+        await create_product_group(name='Группа А', parent=parent)
+        await create_product_group(name='Группа Б', parent=parent)
+        await create_product_group(name='Группа В', parent=parent)
+
+        # act
+        async with assert_num_queries(2):
+            result_dto: ProductGroupsRepoOutput = await self.repo.get_product_groups(
+                get_product_groups_repo_input(
+                    parent_id=parent.id,
+                    page=2,
+                    size=2,
+                    sort_fields=(ProductGroupsSortingEnum.NAME,),
+                ),
+            )
+
+        # assert
+        assert result_dto.total_count == 3
+        assert len(result_dto.product_groups) == 1
+        assert result_dto.product_groups[0].name == 'Группа В'

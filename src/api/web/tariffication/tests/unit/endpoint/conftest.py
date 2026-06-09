@@ -34,6 +34,7 @@ def tariffication_repo():
     repo.additional_transport_expenses_parents.clear()
     repo.vehicle_types.clear()
     repo.cartographic_polygon_dto_list.clear()
+    repo.product_groups.clear()
 
 
 @pytest.fixture
