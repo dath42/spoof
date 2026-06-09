@@ -57,3 +57,9 @@ class GetSessionRepoOutput(RepoOutput):
     permissions: set[str]
     full_name: str | None
     tn_id: UUID | None
+
+
+@dataclass(frozen=True)
+class GetRefreshTokenRepoOutput(RepoOutput):
+    session_id: int
+    refresh_token: str

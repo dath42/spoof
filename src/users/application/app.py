@@ -13,6 +13,8 @@ from src.users.application.actions.login.action import LoginAction
 from src.users.application.actions.login.command import LoginCommand
 from src.users.application.actions.logout.action import LogoutAction
 from src.users.application.actions.logout.command import LogoutCommand
+from src.users.application.actions.refresh_token.action import RefreshTokenAction
+from src.users.application.actions.refresh_token.command import RefreshTokenCommand
 from src.users.application.config import UsersApplicationConfig
 from src.users.domain.repo import DigitalProfileAbstractRepo, PasswordHasherAbstractRepo, UsersAbstractRepo
 from src.users.domain.services.actualize_permissions.service import ActualizePermissionsDomainService
@@ -20,6 +22,7 @@ from src.users.domain.services.cleanup_sessions.service import CleanupSessionsDo
 from src.users.domain.services.create_superuser.service import CreateSuperuserDomainService
 from src.users.domain.services.login.service import LoginDomainService
 from src.users.domain.services.logout.service import LogoutDomainService
+from src.users.domain.services.refresh_token.service import RefreshTokenDomainService
 
 
 class UsersApplication(AbstractApplication):
@@ -93,5 +96,17 @@ class UsersApplication(AbstractApplication):
                 logger=self.logger,
                 outbox=self.outbox,
                 domain_service=CleanupSessionsDomainService(repo=self.repo),
+            ),
+        )
+        self.register_command_action(
+            cmd_type=RefreshTokenCommand,
+            action=RefreshTokenAction(
+                uow=self.uow,
+                logger=self.logger,
+                outbox=self.outbox,
+                domain_service=RefreshTokenDomainService(
+                    repo=self.repo,
+                    digital_profile_repo=self.digital_profile_repo,
+                ),
             ),
         )
