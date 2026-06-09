@@ -8,7 +8,12 @@ from sqlalchemy.orm import joinedload, load_only, selectinload
 
 from src.shared_kernel.adapters.repo import AlchemyBaseRepo
 from src.users.adapters.db.models.users import Permission, Role, Session, User
-from src.users.application.repo.dto import GetSessionRepoOutput, LoginRepoInput, LoginRepoOutput
+from src.users.application.repo.dto import (
+    GetRefreshTokenRepoOutput,
+    GetSessionRepoOutput,
+    LoginRepoInput,
+    LoginRepoOutput,
+)
 from src.users.domain.enums import SessionStatusEnum
 from src.users.domain.exceptions import UserNotFoundException
 from src.users.domain.permissions import PermissionDomainEnum
@@ -212,6 +217,34 @@ class UsersAlchemyRepo(UsersAbstractRepo, AlchemyBaseRepo):
                 await session.execute(stmt)
         return cleaned_sessions
 
+    async def get_refresh_token(self, user_id: int) -> GetRefreshTokenRepoOutput:
+        async with self.session_manager.use_transaction() as session:
+            repo_session = await session.scalar(
+                select(Session)
+                .options(
+                    load_only(Session.id, Session.refresh_token),
+                )
+                .where(
+                    Session.user_id == user_id,
+                    Session.status == SessionStatusEnum.ACTIVE,
+                    Session.expires_at > datetime.now(UTC),
+                ),
+            )
+        return GetRefreshTokenRepoOutput(
+            session_id=repo_session.id,
+            refresh_token=repo_session.refresh_token,
+        )
+
+    async def update_session_status_refreshed(self, session_id: int) -> None:
+        async with self.session_manager.use_transaction() as session:
+            await session.execute(
+                update(Session)
+                .where(Session.id == session_id)
+                .values(
+                    status=SessionStatusEnum.REPLACED,
+                ),
+            )
+
     async def login(self, user_data: LoginRepoInput) -> LoginRepoOutput:
         async with self.session_manager.use_transaction() as session:
             repo_user_id = await session.scalar(
@@ -252,6 +285,7 @@ class UsersInMemoryRepo(UsersAbstractRepo):
         super().__init__()
         self.users: dict[int, str] = {}
         self.sessions: dict[UUID, GetSessionRepoOutput] = {}
+        self.refresh_tokens: dict[int, GetRefreshTokenRepoOutput] = {}
 
     async def update_permissions(self):
         pass
@@ -287,6 +321,12 @@ class UsersInMemoryRepo(UsersAbstractRepo):
         return self.sessions.get(session_token)
 
     async def revoke_session(self, session_id: int) -> None:
+        pass
+
+    async def get_refresh_token(self, user_id: int) -> GetRefreshTokenRepoOutput:
+        return self.refresh_tokens[user_id]
+
+    async def update_session_status_refreshed(self, session_id: int) -> None:
         pass
 
     async def cleanup_sessions(self) -> list[GetSessionRepoOutput]:

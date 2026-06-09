@@ -4,6 +4,7 @@ from uuid import UUID
 from src.shared_kernel.domain.abstract_repo import AbstractRepo
 from src.users.application.repo.dto import (
     DigitalProfileRepoOutput,
+    GetRefreshTokenRepoOutput,
     GetSessionRepoOutput,
     LoginRepoInput,
     LoginRepoOutput,
@@ -48,6 +49,14 @@ class UsersAbstractRepo(AbstractRepo):
     @abstractmethod
     async def expire_sessions(self) -> list[GetSessionRepoOutput]:
         """Обновление статуса для сессий с истёкшим сроком жизни"""
+
+    @abstractmethod
+    async def get_refresh_token(self, user_id: int) -> GetRefreshTokenRepoOutput:
+        """Получение refresh токена"""
+
+    @abstractmethod
+    async def update_session_status_refreshed(self, session_id: int) -> None:
+        """Обновление статуса сессии на REPLACED"""
 
 
 class PasswordHasherAbstractRepo(AbstractRepo):

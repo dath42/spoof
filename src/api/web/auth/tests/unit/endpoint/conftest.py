@@ -46,6 +46,7 @@ def users_repo():
     yield repo
     repo.users.clear()
     repo.sessions.clear()
+    repo.refresh_tokens.clear()
 
 
 @pytest.fixture
