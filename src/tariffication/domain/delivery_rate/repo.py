@@ -1,28 +1,41 @@
 from abc import abstractmethod
 
 from src.shared_kernel.domain.abstract_repo import AbstractRepo
-from src.tariffication.domain.delivery_rate.repo_dto import CreateDeliveryRateRepoInput, CreateDeliveryRateRepoOutput
+from src.shared_kernel.domain.dto.repo_dto import ObjectsExistRepoOutput
+from src.tariffication.domain.delivery_rate.repo_dto import (
+    CreateDeliveryRateRepoInput,
+    DeliveryRateRepoOutput,
+    UpdateDeliveryRateRepoInput,
+)
 
 
 class DeliveryRatesAbstractRepo(AbstractRepo):
     """Абстрактный репозиторий тарифа доставки"""
 
     @abstractmethod
-    async def create(self, dto: CreateDeliveryRateRepoInput) -> CreateDeliveryRateRepoOutput:
+    async def create(self, dto: CreateDeliveryRateRepoInput) -> DeliveryRateRepoOutput:
         """Создание тарифа доставки"""
 
     @abstractmethod
-    async def railway_stations_exist(self, ids: list[int]) -> bool:
+    async def update(self, dto: UpdateDeliveryRateRepoInput) -> DeliveryRateRepoOutput:
+        """Обновление тарифа доставки"""
+
+    @abstractmethod
+    async def exists(self, id_: int) -> bool:
+        """Проверка наличия тарифа доставки"""
+
+    @abstractmethod
+    async def railway_stations_exist(self, ids: list[int]) -> ObjectsExistRepoOutput:
         """Проверка наличия списка ЖД станций"""
 
     @abstractmethod
-    async def regions_exist(self, ids: list[int]) -> bool:
+    async def regions_exist(self, ids: list[int]) -> ObjectsExistRepoOutput:
         """Проверка наличия списка регионов"""
 
     @abstractmethod
-    async def vehicle_types_exist(self, ids: list[int]) -> bool:
+    async def vehicle_types_exist(self, ids: list[int]) -> ObjectsExistRepoOutput:
         """Проверка наличия списка видов ТС"""
 
     @abstractmethod
-    async def product_groups_exist(self, ids: list[int]) -> bool:
+    async def product_groups_exist(self, ids: list[int]) -> ObjectsExistRepoOutput:
         """Проверка наличия списка групп товаров"""

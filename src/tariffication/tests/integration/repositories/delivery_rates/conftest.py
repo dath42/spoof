@@ -26,6 +26,7 @@ from src.tariffication.adapters.repositories.delivery_rates_repo import Delivery
 from src.tariffication.domain.delivery_rate.repo_dto import (
     CreateDeliveryRateRepoInput,
     DirectionCostRepoDTO,
+    UpdateDeliveryRateRepoInput,
 )
 from src.tariffication.domain.enums import (
     BodyTypesEnum,
@@ -60,6 +61,25 @@ DELIVERY_RATES_TEST_PERIOD_END_AT = dt.datetime(
     tzinfo=dt.UTC,
 )
 DELIVERY_RATES_TEST_COMMENT = 'pytest.delivery_rates.create'
+DELIVERY_RATES_TEST_UPDATE_COMMENT = 'pytest.delivery_rates.update'
+DELIVERY_RATES_TEST_UPDATE_PERIOD_START_AT = dt.datetime(
+    2027,
+    1,
+    1,
+    0,
+    0,
+    0,
+    tzinfo=dt.UTC,
+)
+DELIVERY_RATES_TEST_UPDATE_PERIOD_END_AT = dt.datetime(
+    2027,
+    6,
+    30,
+    23,
+    59,
+    59,
+    tzinfo=dt.UTC,
+)
 
 
 @dataclass(frozen=True)
@@ -526,6 +546,17 @@ async def delivery_rates_user_id_without_responsible_person(
 
 
 @pytest.fixture
+async def delivery_rates_existing_delivery_rate_id(
+    delivery_rates_repo: DeliveryRatesAlchemyRepo,
+    delivery_rates_create_seed: DeliveryRatesCreateSeed,
+    delivery_rates_create_repo_input_factory: Callable[..., CreateDeliveryRateRepoInput],
+) -> int:
+    create_dto = delivery_rates_create_repo_input_factory(delivery_rates_create_seed)
+    create_result = await delivery_rates_repo.create(dto=create_dto)
+    return create_result.id
+
+
+@pytest.fixture
 async def delivery_rates_create_seed(
     delivery_rates_user_id: int,
     delivery_rates_two_region_ids: list[int],
@@ -611,5 +642,58 @@ def delivery_rates_create_repo_input_factory(
             base['railway_station_ids'] = railway_station_ids
         base.update(kwargs)
         return CreateDeliveryRateRepoInput(**base)
+
+    return _factory
+
+
+@pytest.fixture
+def delivery_rates_update_repo_input_factory(
+    delivery_rates_direction_cost_repo_dto_factory: Callable[..., DirectionCostRepoDTO],
+) -> Callable[..., UpdateDeliveryRateRepoInput]:
+    def _factory(
+        seed: DeliveryRatesCreateSeed,
+        delivery_rate_id: int,
+        *,
+        region_ids: list[int] | None = None,
+        railway_station_ids: list[int] | None = None,
+        direction_costs: list[DirectionCostRepoDTO] | None = None,
+        **kwargs: object,
+    ) -> UpdateDeliveryRateRepoInput:
+        if direction_costs is None:
+            direction_costs = [
+                delivery_rates_direction_cost_repo_dto_factory(
+                    region_id=seed.region_ids[0],
+                    railway_station_id=None,
+                    vehicle_type_id=seed.vehicle_type_ids[0],
+                    product_group_ids=[seed.product_group_ids[0]],
+                ),
+                delivery_rates_direction_cost_repo_dto_factory(
+                    region_id=None,
+                    railway_station_id=seed.railway_station_ids[1],
+                    vehicle_type_id=seed.vehicle_type_ids[1],
+                    product_group_ids=[seed.product_group_ids[1]],
+                ),
+            ]
+        base: dict[str, object] = {
+            'id': delivery_rate_id,
+            'railway_station_ids': seed.railway_station_ids,
+            'region_ids': seed.region_ids,
+            'period_start_at': DELIVERY_RATES_TEST_UPDATE_PERIOD_START_AT,
+            'period_end_at': DELIVERY_RATES_TEST_UPDATE_PERIOD_END_AT,
+            'time_control_type': TimeControlTypesEnum.VIOLATION_WARNINGS,
+            'delivery_rule': DeliveryRulesEnum.DEFAULT,
+            'transportation_type': TransportationTypesEnum.AUTO,
+            'currency': CurrencyEnum.RUB,
+            'is_sum_with_vat': False,
+            'is_time_in_hours': False,
+            'direction_costs': direction_costs,
+            'comment': DELIVERY_RATES_TEST_UPDATE_COMMENT,
+        }
+        if region_ids is not None:
+            base['region_ids'] = region_ids
+        if railway_station_ids is not None:
+            base['railway_station_ids'] = railway_station_ids
+        base.update(kwargs)
+        return UpdateDeliveryRateRepoInput(**base)
 
     return _factory
