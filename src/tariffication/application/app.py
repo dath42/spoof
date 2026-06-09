@@ -4,8 +4,11 @@ from src.shared_kernel.application.app import AbstractApplication
 from src.shared_kernel.application.outbox.abstract_outbox import AbstractOutbox
 from src.tariffication.application.delivery_rate.actions.create_delivery_rate.action import CreateDeliveryRateAction
 from src.tariffication.application.delivery_rate.actions.create_delivery_rate.command import CreateDeliveryRateCommand
+from src.tariffication.application.delivery_rate.actions.update_delivery_rate.action import UpdateDeliveryRateAction
+from src.tariffication.application.delivery_rate.actions.update_delivery_rate.command import UpdateDeliveryRateCommand
 from src.tariffication.domain.delivery_rate.repo import DeliveryRatesAbstractRepo
 from src.tariffication.domain.delivery_rate.services.create_delivery_rate.service import CreateDeliveryRateDomainService
+from src.tariffication.domain.delivery_rate.services.update_delivery_rate.service import UpdateDeliveryRateDomainService
 
 
 class TarifficationApplication(AbstractApplication):
@@ -31,6 +34,17 @@ class TarifficationApplication(AbstractApplication):
                 outbox=self.outbox,
                 logger=self.logger,
                 domain_service=CreateDeliveryRateDomainService(
+                    repo=self.delivery_rates_repo,
+                ),
+            ),
+        )
+        self.register_command_action(
+            cmd_type=UpdateDeliveryRateCommand,
+            action=UpdateDeliveryRateAction(
+                uow=self.uow,
+                outbox=self.outbox,
+                logger=self.logger,
+                domain_service=UpdateDeliveryRateDomainService(
                     repo=self.delivery_rates_repo,
                 ),
             ),

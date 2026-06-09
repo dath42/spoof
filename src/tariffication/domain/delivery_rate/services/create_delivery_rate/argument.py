@@ -1,24 +1,10 @@
 import datetime as dt
 from dataclasses import dataclass
-from decimal import Decimal
 
 from src.shared_kernel.domain.argument import Argument
-from src.shared_kernel.domain.enums import CurrencyEnum, VATEnum
+from src.shared_kernel.domain.enums import CurrencyEnum
+from src.tariffication.domain.delivery_rate.common_dto import DirectionCostArgumentDTO
 from src.tariffication.domain.enums import DeliveryRulesEnum, TimeControlTypesEnum, TransportationTypesEnum
-
-
-@dataclass(frozen=True)
-class DirectionCostArgumentDTO:
-    region_id: int | None
-    railway_station_id: int | None
-    vehicle_type_id: int
-    product_group_ids: tuple[int, ...]
-    customer_delivery_cost: Decimal
-    expeditor_delivery_cost: Decimal
-    vat: VATEnum
-    gross_weight: int
-    search_time: Decimal
-    delivery_time: Decimal
 
 
 @dataclass(frozen=True)

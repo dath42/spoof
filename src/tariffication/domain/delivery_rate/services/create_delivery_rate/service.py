@@ -1,6 +1,11 @@
 from src.shared_kernel.domain.services import AbstractDomainService
+from src.tariffication.domain.delivery_rate.common_events import DirectionCostDomainEventDTO
 from src.tariffication.domain.delivery_rate.repo import DeliveryRatesAbstractRepo
-from src.tariffication.domain.delivery_rate.repo_dto import CreateDeliveryRateRepoInput, DirectionCostRepoDTO
+from src.tariffication.domain.delivery_rate.repo_dto import (
+    CreateDeliveryRateRepoInput,
+    DeliveryRateRepoOutput,
+    DirectionCostRepoDTO,
+)
 from src.tariffication.domain.delivery_rate.services.create_delivery_rate.argument import CreateDeliveryRateArgument
 from src.tariffication.domain.delivery_rate.services.create_delivery_rate.domain_event import (
     DeliveryRateCreatedDomainEvent,
@@ -25,8 +30,42 @@ class CreateDeliveryRateDomainService(AbstractDomainService[DeliveryRatesAbstrac
         result = await self.repo.create(dto=self._build_repo_input(argument))
         return CreateDeliveryRateDomainResult(
             data=DeliveryRateDomainResultDTO(id=result.id),
-            events=[DeliveryRateCreatedDomainEvent(id=result.id)],
+            events=[self._build_domain_event_from_repo_dto(repo_dto=result)],
             message=f'Создан тариф доставки id={result.id}',
+        )
+
+    @staticmethod
+    def _build_domain_event_from_repo_dto(repo_dto: DeliveryRateRepoOutput) -> DeliveryRateCreatedDomainEvent:
+        return DeliveryRateCreatedDomainEvent(
+            guid=repo_dto.guid,
+            status=repo_dto.status,
+            transportation_type=repo_dto.transportation_type,
+            period_start_at=repo_dto.period_start_at,
+            period_end_at=repo_dto.period_end_at,
+            delivery_rule=repo_dto.delivery_rule,
+            time_control_type=repo_dto.time_control_type,
+            currency=repo_dto.currency,
+            is_sum_with_vat=repo_dto.is_sum_with_vat,
+            is_time_in_hours=repo_dto.is_time_in_hours,
+            comment=repo_dto.comment,
+            responsible_person_guid=repo_dto.responsible_person_guid,
+            region_guids=repo_dto.region_guids,
+            railway_station_guids=repo_dto.railway_station_guids,
+            direction_costs=tuple(
+                DirectionCostDomainEventDTO(
+                    region_guid=direction_cost.region_guid,
+                    railway_station_guid=direction_cost.railway_station_guid,
+                    vehicle_type_guid=direction_cost.vehicle_type_guid,
+                    product_group_guids=direction_cost.product_group_guids,
+                    customer_delivery_cost=direction_cost.customer_delivery_cost,
+                    expeditor_delivery_cost=direction_cost.expeditor_delivery_cost,
+                    vat=direction_cost.vat,
+                    gross_weight=direction_cost.gross_weight,
+                    search_time=direction_cost.search_time,
+                    delivery_time=direction_cost.delivery_time,
+                )
+                for direction_cost in repo_dto.direction_costs
+            ),
         )
 
     @staticmethod

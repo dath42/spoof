@@ -11,22 +11,42 @@ class RegionsExist(AbstractDomainServiceRule):
     def __init__(self, ids: list[int], repo: DeliveryRatesAbstractRepo):
         self.ids = ids
         self.repo = repo
+        self._details: dict[str, list[int]] = {}
+
+    @property
+    def details(self) -> dict[str, list[int]]:
+        return self._details
 
     async def is_broken(self) -> bool:
-        return not await self.repo.regions_exist(self.ids)
+        result = await self.repo.regions_exist(self.ids)
+        if result.is_exist:
+            return False
+        if result.missing_ids:
+            self._details['ids'] = list(result.missing_ids)
+        return True
 
 
 class RailwayStationsExist(AbstractDomainServiceRule):
     exception_class = NotFoundException
     exception_code = 'RAILWAY_STATIONS_EXIST'
-    message = 'Одина или несколько ЖД станций не найдены.'
+    message = 'Одна или несколько ЖД станций не найдены.'
 
     def __init__(self, ids: list[int], repo: DeliveryRatesAbstractRepo):
         self.ids = ids
         self.repo = repo
+        self._details: dict[str, list[int]] = {}
+
+    @property
+    def details(self) -> dict[str, list[int]]:
+        return self._details
 
     async def is_broken(self) -> bool:
-        return not await self.repo.railway_stations_exist(self.ids)
+        result = await self.repo.railway_stations_exist(self.ids)
+        if result.is_exist:
+            return False
+        if result.missing_ids:
+            self._details['ids'] = list(result.missing_ids)
+        return True
 
 
 class VehicleTypesExist(AbstractDomainServiceRule):
@@ -37,9 +57,19 @@ class VehicleTypesExist(AbstractDomainServiceRule):
     def __init__(self, ids: list[int], repo: DeliveryRatesAbstractRepo):
         self.ids = ids
         self.repo = repo
+        self._details: dict[str, list[int]] = {}
+
+    @property
+    def details(self) -> dict[str, list[int]]:
+        return self._details
 
     async def is_broken(self) -> bool:
-        return not await self.repo.vehicle_types_exist(self.ids)
+        result = await self.repo.vehicle_types_exist(self.ids)
+        if result.is_exist:
+            return False
+        if result.missing_ids:
+            self._details['ids'] = list(result.missing_ids)
+        return True
 
 
 class ProductGroupsExist(AbstractDomainServiceRule):
@@ -50,6 +80,29 @@ class ProductGroupsExist(AbstractDomainServiceRule):
     def __init__(self, ids: list[int], repo: DeliveryRatesAbstractRepo):
         self.ids = ids
         self.repo = repo
+        self._details: dict[str, list[int]] = {}
+
+    @property
+    def details(self) -> dict[str, list[int]]:
+        return self._details
 
     async def is_broken(self) -> bool:
-        return not await self.repo.product_groups_exist(self.ids)
+        result = await self.repo.product_groups_exist(self.ids)
+        if result.is_exist:
+            return False
+        if result.missing_ids:
+            self._details['ids'] = list(result.missing_ids)
+        return True
+
+
+class DeliveryRateExists(AbstractDomainServiceRule):
+    exception_class = NotFoundException
+    exception_code = 'DELIVERY_RATE_EXISTS'
+    message = 'Тариф доставки не найден.'
+
+    def __init__(self, id_: int, repo: DeliveryRatesAbstractRepo):
+        self.id_ = id_
+        self.repo = repo
+
+    async def is_broken(self) -> bool:
+        return not await self.repo.exists(self.id_)
