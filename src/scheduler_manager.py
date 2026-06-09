@@ -65,16 +65,6 @@ class SchedulerManager:
 
         register()
 
-    def register_users_scheduler(self):
-        self._schedulers.append(
-            UsersScheduler(
-                logger=self._logger,
-                application=self._app_pool.applications[UsersApplication],
-                jobs=USERS_JOBS,
-                db=self._sync_db_engine,
-            ),
-        )
-
     def register_all_schedulers(self):
         for domain in self.ALL_DOMAINS:
             self.register_scheduler(domain)
@@ -85,6 +75,16 @@ class SchedulerManager:
             asyncio.run(self._start())
         finally:
             self._logger.info('Завершен SchedulerManager.')
+
+    def _register_users_scheduler(self):
+        self._schedulers.append(
+            UsersScheduler(
+                logger=self._logger,
+                application=self._app_pool.applications[UsersApplication],
+                jobs=USERS_JOBS,
+                db=self._sync_db_engine,
+            ),
+        )
 
     async def _start(self) -> None:
         await self._app_pool.startup()
