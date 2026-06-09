@@ -52,12 +52,12 @@ class TestGetSessionAlchemyRepo:
             ],
         )
         session_token = uuid4()
-        session = await users_insert_session(
+        repo_session = await users_insert_session(
             user_id=user.id,
             token=session_token,
             refresh_token='stored-refresh-token',
         )
-        session_id = session.id
+        session_id = repo_session.id
         db_session_in_active_transaction.expire_all()
 
         # act

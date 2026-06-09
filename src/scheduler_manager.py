@@ -10,6 +10,9 @@ from src.app_pool import AppPool
 from src.config import settings as app_settings
 from src.shared_kernel.adapters.logger import get_logger
 from src.shared_kernel.application.scheduler.abstract_scheduler import AbstractScheduler
+from src.users.adapters.scheduler.jobs import JOBS as USERS_JOBS
+from src.users.adapters.scheduler.scheduler import UsersScheduler
+from src.users.application.app import UsersApplication
 
 
 class SchedulerManager:
@@ -41,7 +44,7 @@ class SchedulerManager:
     ``_register_tariffication_scheduler`` → ``TarifficationApplication`` из ``AppPool``.
     """
 
-    ALL_DOMAINS: ClassVar[set[str]] = {}
+    ALL_DOMAINS: ClassVar[set[str]] = {'users'}
 
     def __init__(self) -> None:
         self._logger = get_logger()
@@ -61,6 +64,16 @@ class SchedulerManager:
             )
 
         register()
+
+    def register_users_scheduler(self):
+        self._schedulers.append(
+            UsersScheduler(
+                logger=self._logger,
+                application=self._app_pool.applications[UsersApplication],
+                jobs=USERS_JOBS,
+                db=self._sync_db_engine,
+            ),
+        )
 
     def register_all_schedulers(self):
         for domain in self.ALL_DOMAINS:

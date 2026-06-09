@@ -1,9 +1,9 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import joinedload, load_only, selectinload
 
 from src.shared_kernel.adapters.repo import AlchemyBaseRepo
@@ -118,6 +118,100 @@ class UsersAlchemyRepo(UsersAbstractRepo, AlchemyBaseRepo):
                 ),
             )
 
+    async def expire_sessions(self) -> list[GetSessionRepoOutput]:
+        expired_sessions = []
+        async with self.session_manager.use_transaction() as session:
+            stmt = (
+                select(Session)
+                .options(
+                    load_only(Session.id, Session.user_id),
+                    joinedload(Session.user).options(
+                        load_only(
+                            User.id,
+                            User.email,
+                            User.full_name,
+                            User.tn_id,
+                            User.role_id,
+                        ),
+                        joinedload(User.role).load_only(Role.id, Role.name),
+                    ),
+                )
+                .where(
+                    Session.status == SessionStatusEnum.ACTIVE,
+                    Session.expires_at <= datetime.now(UTC),
+                )
+            )
+            repo_sessions = await session.scalars(stmt)
+            for repo_session in repo_sessions:
+                user = repo_session.user
+                expired_sessions.append(
+                    GetSessionRepoOutput(
+                        session_id=repo_session.id,
+                        user_id=user.id,
+                        user_role=RoleEnum(user.role.name),
+                        email=user.email,
+                        permissions=set(),
+                        full_name=user.full_name,
+                        tn_id=user.tn_id,
+                    ),
+                )
+            if expired_sessions:
+                stmt = (
+                    update(Session)
+                    .where(Session.id.in_([session.session_id for session in expired_sessions]))
+                    .values(status=SessionStatusEnum.EXPIRED)
+                )
+                await session.execute(stmt)
+        return expired_sessions
+
+    async def cleanup_sessions(self) -> list[GetSessionRepoOutput]:
+        cleaned_sessions = []
+        async with self.session_manager.use_transaction() as session:
+            stmt = (
+                select(Session)
+                .options(
+                    load_only(Session.id, Session.user_id),
+                    joinedload(Session.user).options(
+                        load_only(
+                            User.id,
+                            User.email,
+                            User.full_name,
+                            User.tn_id,
+                            User.role_id,
+                        ),
+                        joinedload(User.role).load_only(Role.id, Role.name),
+                    ),
+                )
+                .where(
+                    Session.status.in_(
+                        [
+                            SessionStatusEnum.REVOKED,
+                            SessionStatusEnum.EXPIRED,
+                            SessionStatusEnum.REPLACED,
+                        ]
+                    ),
+                    Session.expires_at <= datetime.now(UTC) - timedelta(days=31),
+                )
+            )
+            repo_sessions = await session.scalars(stmt)
+            for repo_session in repo_sessions:
+                user = repo_session.user
+                cleaned_sessions.append(
+                    GetSessionRepoOutput(
+                        session_id=repo_session.id,
+                        user_id=user.id,
+                        user_role=RoleEnum(user.role.name),
+                        email=user.email,
+                        permissions=set(),
+                        full_name=user.full_name,
+                        tn_id=user.tn_id,
+                    ),
+                )
+            if cleaned_sessions:
+                stmt = delete(Session).where(Session.id.in_([session.session_id for session in cleaned_sessions]))
+                await session.execute(stmt)
+        return cleaned_sessions
+
     async def login(self, user_data: LoginRepoInput) -> LoginRepoOutput:
         async with self.session_manager.use_transaction() as session:
             repo_user_id = await session.scalar(
@@ -194,3 +288,9 @@ class UsersInMemoryRepo(UsersAbstractRepo):
 
     async def revoke_session(self, session_id: int) -> None:
         pass
+
+    async def cleanup_sessions(self) -> list[GetSessionRepoOutput]:
+        return list(self.sessions.values())
+
+    async def expire_sessions(self) -> list[GetSessionRepoOutput]:
+        return list(self.sessions.values())

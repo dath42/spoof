@@ -71,6 +71,10 @@ services:
     <<: *app-common
     command: uv run scheduler tariffication
 
+  users-scheduler:
+    <<: *app-common
+    command: uv run scheduler users
+
   users-publisher:
     <<: *app-common
     command: uv run publisher users

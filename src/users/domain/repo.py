@@ -41,6 +41,14 @@ class UsersAbstractRepo(AbstractRepo):
     async def revoke_session(self, session_id: int) -> None:
         """Перевод сессии в статус REVOKED"""
 
+    @abstractmethod
+    async def cleanup_sessions(self) -> list[GetSessionRepoOutput]:
+        """Удаление устеревших сессий"""
+
+    @abstractmethod
+    async def expire_sessions(self) -> list[GetSessionRepoOutput]:
+        """Обновление статуса для сессий с истёкшим сроком жизни"""
+
 
 class PasswordHasherAbstractRepo(AbstractRepo):
     @abstractmethod

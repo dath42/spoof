@@ -4,6 +4,8 @@ from src.shared_kernel.application.app import AbstractApplication
 from src.shared_kernel.application.outbox.abstract_outbox import AbstractOutbox
 from src.users.application.actions.actualize_permissions.action import ActualizePermissionsAction
 from src.users.application.actions.actualize_permissions.command import ActualizePermissionsCommand
+from src.users.application.actions.cleanup_sessions.action import CleanupSessionsAction
+from src.users.application.actions.cleanup_sessions.command import CleanupSessionsCommand
 from src.users.application.actions.create_superuser.action import CreateSuperuserAction
 from src.users.application.actions.create_superuser.command import CreateSuperuserCommand
 from src.users.application.actions.create_superuser.config import CreateSuperuserConfig
@@ -14,6 +16,7 @@ from src.users.application.actions.logout.command import LogoutCommand
 from src.users.application.config import UsersApplicationConfig
 from src.users.domain.repo import DigitalProfileAbstractRepo, PasswordHasherAbstractRepo, UsersAbstractRepo
 from src.users.domain.services.actualize_permissions.service import ActualizePermissionsDomainService
+from src.users.domain.services.cleanup_sessions.service import CleanupSessionsDomainService
 from src.users.domain.services.create_superuser.service import CreateSuperuserDomainService
 from src.users.domain.services.login.service import LoginDomainService
 from src.users.domain.services.logout.service import LogoutDomainService
@@ -81,5 +84,14 @@ class UsersApplication(AbstractApplication):
                 logger=self.logger,
                 outbox=self.outbox,
                 domain_service=LogoutDomainService(repo=self.repo),
+            ),
+        )
+        self.register_command_action(
+            cmd_type=CleanupSessionsCommand,
+            action=CleanupSessionsAction(
+                uow=self.uow,
+                logger=self.logger,
+                outbox=self.outbox,
+                domain_service=CleanupSessionsDomainService(repo=self.repo),
             ),
         )
