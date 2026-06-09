@@ -93,10 +93,10 @@ def test_client(
         logger=logger,
         uow=AsyncInMemoryUnitOfWork(),
         tariffication_repo=tariffication_repo,
+        users_repo=users_for_read_repo,
         tariffication_api_config=TarifficationApiApplicationConfig(
             max_nesting_depth=settings.tariffication_dictionaries.max_nesting_depth,
         ),
-        users_repo=users_for_read_repo,
     )
     users_app = UsersApplication(
         config=UsersApplicationConfig(

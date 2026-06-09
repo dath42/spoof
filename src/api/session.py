@@ -57,7 +57,7 @@ def has_all_permissions(granted: set[PermissionEnum | str], required: set[Permis
     return all(any(permission_covers(g, r) for g in granted) for r in required)
 
 
-def required_permissions(permissions: set[PermissionEnum]):
+def required_permissions(permissions: set[PermissionEnum | str]):
     """Для доступа к ресурсу пользователь должен принадлежать к одному из указанных типов"""
 
     async def wrapper(session: Annotated[GetSessionRepoOutput, Depends(get_user_session)]):

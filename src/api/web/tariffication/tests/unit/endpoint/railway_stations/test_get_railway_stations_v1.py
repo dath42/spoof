@@ -14,8 +14,12 @@ class TestGetRailwayStationsV1Endpoint:
     DEFAULT_PARAMS: ClassVar[dict[str, int]] = {'page': 1, 'size': 100}
 
     @pytest.fixture(autouse=True)
-    def setup(self):
+    def setup(self, test_client, tariffication_repo, in_memory_session_token_key_factory):
+        self.test_client = test_client
+        self.repo = tariffication_repo
         self.url = '/web/v1/tariffication/railway-stations/'
+        in_memory_session_token_key = in_memory_session_token_key_factory()
+        self.headers = {'Authorization': f'Token {in_memory_session_token_key}'}
 
     @staticmethod
     def _request_params(**kwargs: int | str) -> dict[str, int | str]:
@@ -23,7 +27,6 @@ class TestGetRailwayStationsV1Endpoint:
 
     def test_get__stations_exist_for_parent__returns_200_with_correct_station_mapping(
         self,
-        test_client: TestClient,
         railway_stations_flat_seed,
         assert_railway_station_json_matches: Callable[[dict[str, Any], tuple[int, str, str]], None],
     ) -> None:
@@ -31,9 +34,10 @@ class TestGetRailwayStationsV1Endpoint:
         seed = railway_stations_flat_seed
 
         # act
-        response = test_client.get(
+        response = self.test_client.get(
             self.url,
             params=self._request_params(parentID=seed.parent_id),
+            headers=self.headers,
         )
 
         # assert
@@ -51,35 +55,35 @@ class TestGetRailwayStationsV1Endpoint:
 
     def test_get__search_str_matches_name_or_esr_code__returns_200_with_filtered_stations(
         self,
-        test_client: TestClient,
-        tariffication_repo: TarifficationForReadInMemoryRepo,
     ) -> None:
         # arrange
-        parent_id = tariffication_repo.add_station(name='search-parent', esr_code='620001')
-        station_by_name_id = tariffication_repo.add_station(
+        parent_id = self.repo.add_station(name='search-parent', esr_code='620001')
+        station_by_name_id = self.repo.add_station(
             name='north terminal',
             esr_code='620002',
             railway_station_id=parent_id,
         )
-        station_by_esr_id = tariffication_repo.add_station(
+        station_by_esr_id = self.repo.add_station(
             name='south terminal',
             esr_code='777123',
             railway_station_id=parent_id,
         )
-        tariffication_repo.add_station(
+        self.repo.add_station(
             name='west station',
             esr_code='620004',
             railway_station_id=parent_id,
         )
 
         # act
-        response_by_name = test_client.get(
+        response_by_name = self.test_client.get(
             self.url,
             params=self._request_params(parentID=parent_id, searchStr='north'),
+            headers=self.headers,
         )
-        response_by_esr = test_client.get(
+        response_by_esr = self.test_client.get(
             self.url,
             params=self._request_params(parentID=parent_id, searchStr='123'),
+            headers=self.headers,
         )
 
         # assert
@@ -111,6 +115,7 @@ class TestGetRailwayStationsV1Endpoint:
         response = test_client.get(
             self.url,
             params=self._request_params(parentID=parent_id),
+            headers=self.headers,
         )
 
         # assert
@@ -128,7 +133,7 @@ class TestGetRailwayStationsV1Endpoint:
         expected_error = configure_tariffication_repo_get_error
 
         # act
-        response = test_client.get(self.url, params=self.DEFAULT_PARAMS)
+        response = test_client.get(self.url, params=self.DEFAULT_PARAMS, headers=self.headers)
 
         # assert
         assert response.status_code == status.HTTP_500_INTERNAL_SERVER_ERROR

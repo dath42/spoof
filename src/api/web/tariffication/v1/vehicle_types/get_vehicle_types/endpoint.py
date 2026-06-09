@@ -6,8 +6,10 @@ from fastapi.params import Depends
 from src.api.app import APIApplication
 from src.api.app_pool import AppPool, get_app_pool
 from src.api.responses import BASE_EXCEPTIONS_RESPONSES
+from src.api.session import get_user_session
 from src.api.web.tariffication.v1.vehicle_types.get_vehicle_types.query import GetVehicleTypesInputQuery
 from src.api.web.tariffication.v1.vehicle_types.get_vehicle_types.response import GetVehicleTypesResponse
+from src.users.application.repo.dto import GetSessionRepoOutput
 
 
 get_vehicle_types_router_v1 = APIRouter()
@@ -24,6 +26,7 @@ get_vehicle_types_router_v1 = APIRouter()
 async def get_vehicle_types_endpoint(
     app_pool: Annotated[AppPool, Depends(get_app_pool)],
     input_query: Annotated[GetVehicleTypesInputQuery, Query()],
+    session: Annotated[GetSessionRepoOutput, Depends(get_user_session)],
 ) -> GetVehicleTypesResponse:
     result = await app_pool[APIApplication].call_query_action(query=input_query.to_query())
-    return GetVehicleTypesResponse.from_result(result)
+    return GetVehicleTypesResponse.from_result(dto=result)

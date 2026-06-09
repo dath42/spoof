@@ -4,10 +4,12 @@ from starlette.testclient import TestClient
 
 class TestGetNomenclaturesEndpoint:
     @pytest.fixture(autouse=True)
-    def setup(self, test_client: TestClient, tariffication_repo) -> None:
+    def setup(self, test_client: TestClient, tariffication_repo, in_memory_session_token_key_factory) -> None:
         self.test_client = test_client
         self.repo = tariffication_repo
         self.url = '/web/v1/tariffication/nomenclatures'
+        in_memory_session_token_key = in_memory_session_token_key_factory()
+        self.headers = {'Authorization': f'Token {in_memory_session_token_key}'}
 
     def test_get__proper_call__return_expected(
         self,
@@ -28,7 +30,7 @@ class TestGetNomenclaturesEndpoint:
         input_query = get_nomenclatures_input_query_factory(parent_id=1, page_size=10, page_number=1)
 
         # act
-        response = self.test_client.get(self.url, params=input_query)
+        response = self.test_client.get(self.url, params=input_query, headers=self.headers)
         response_json = response.json()
         response_json['nomenclatures'].sort(key=lambda n: n['ID'])
 
@@ -66,7 +68,7 @@ class TestGetNomenclaturesEndpoint:
         input_query = get_nomenclatures_input_query_factory(parent_id=None, page_size=10, page_number=1)
 
         # act
-        response = self.test_client.get(self.url, params=input_query)
+        response = self.test_client.get(self.url, params=input_query, headers=self.headers)
         response_json = response.json()
         response_json['nomenclatures'].sort(key=lambda n: n['ID'])
 
