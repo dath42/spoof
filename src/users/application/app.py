@@ -9,11 +9,14 @@ from src.users.application.actions.create_superuser.command import CreateSuperus
 from src.users.application.actions.create_superuser.config import CreateSuperuserConfig
 from src.users.application.actions.login.action import LoginAction
 from src.users.application.actions.login.command import LoginCommand
+from src.users.application.actions.logout.action import LogoutAction
+from src.users.application.actions.logout.command import LogoutCommand
 from src.users.application.config import UsersApplicationConfig
 from src.users.domain.repo import DigitalProfileAbstractRepo, PasswordHasherAbstractRepo, UsersAbstractRepo
 from src.users.domain.services.actualize_permissions.service import ActualizePermissionsDomainService
 from src.users.domain.services.create_superuser.service import CreateSuperuserDomainService
 from src.users.domain.services.login.service import LoginDomainService
+from src.users.domain.services.logout.service import LogoutDomainService
 
 
 class UsersApplication(AbstractApplication):
@@ -69,5 +72,14 @@ class UsersApplication(AbstractApplication):
                 logger=self.logger,
                 outbox=self.outbox,
                 domain_service=LoginDomainService(repo=self.repo, digital_profile_repo=self.digital_profile_repo),
+            ),
+        )
+        self.register_command_action(
+            cmd_type=LogoutCommand,
+            action=LogoutAction(
+                uow=self.uow,
+                logger=self.logger,
+                outbox=self.outbox,
+                domain_service=LogoutDomainService(repo=self.repo),
             ),
         )

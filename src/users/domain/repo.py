@@ -37,6 +37,10 @@ class UsersAbstractRepo(AbstractRepo):
     async def get_session(self, session_token: UUID) -> GetSessionRepoOutput | None:
         """Получение данных сессии по токену сессии"""
 
+    @abstractmethod
+    async def revoke_session(self, session_id: int) -> None:
+        """Перевод сессии в статус REVOKED"""
+
 
 class PasswordHasherAbstractRepo(AbstractRepo):
     @abstractmethod

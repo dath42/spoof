@@ -50,6 +50,7 @@ class DigitalProfileRepoOutput(RepoOutput):
 
 @dataclass(frozen=True)
 class GetSessionRepoOutput(RepoOutput):
+    session_id: int
     user_id: int
     user_role: RoleEnum
     email: str

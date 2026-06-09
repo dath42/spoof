@@ -193,6 +193,19 @@ def users_insert_session(
 
 
 @pytest.fixture
+def users_fetch_session(
+    db_session_in_active_transaction: AsyncSession,
+) -> Callable[[], Awaitable[int]]:
+    async def _fetch(session_id: int) -> Session:
+        repo_session = await db_session_in_active_transaction.scalar(
+            select(Session).where(Session.id == session_id),
+        )
+        return repo_session
+
+    return _fetch
+
+
+@pytest.fixture
 def users_assign_user_permissions(
     db_session_in_active_transaction: AsyncSession,
 ) -> Callable[[int, list[str]], Awaitable[None]]:
