@@ -32,6 +32,7 @@ def tariffication_repo():
     repo.nomenclature_parents.clear()
     repo.nomenclatures_by_parent.clear()
     repo.additional_transport_expenses_parents.clear()
+    repo.additional_transport_expenses_by_parent.clear()
     repo.vehicle_types.clear()
     repo.cartographic_polygon_dto_list.clear()
     repo.product_groups.clear()

@@ -5,6 +5,7 @@ from uuid import uuid4
 import pytest
 
 from src.api.web.tariffication.application.repo_dto.additional_transport_expenses import (
+    AdditionalTransportExpenseRepoDTO,
     AdditionalTransportExpensesParentRepoDTO,
 )
 from src.api.web.tariffication.application.repo_dto.delivery_rates import (
@@ -33,6 +34,23 @@ def additional_transport_expenses_parent_repo_dto_factory():
             id=uuid4().int,
             name=name,
             children=children or [],
+        )
+
+    return _factory
+
+
+@pytest.fixture
+def additional_transport_expense_repo_dto_factory():
+    def _factory(
+        name: str,
+        is_delivery_rate: bool | None = True,
+    ) -> AdditionalTransportExpenseRepoDTO:
+        id_ = uuid4().int
+        return AdditionalTransportExpenseRepoDTO(
+            id=id_,
+            name=name,
+            code=str(id_),
+            is_delivery_rate=is_delivery_rate,
         )
 
     return _factory
