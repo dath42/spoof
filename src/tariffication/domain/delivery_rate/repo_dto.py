@@ -107,3 +107,9 @@ class ChangeDeliveryRateStatusRepoOutput(RepoOutput):
     id: int
     guid: UUID
     status: StatusesEnum
+
+
+@dataclass(frozen=True)
+class ExpireDeliveryRateRepoOutput(RepoOutput):
+    id: int
+    guid: UUID

@@ -7,6 +7,7 @@ from src.tariffication.domain.delivery_rate.repo_dto import (
     ChangeDeliveryRateStatusRepoOutput,
     CreateDeliveryRateRepoInput,
     DeliveryRateRepoOutput,
+    ExpireDeliveryRateRepoOutput,
     UpdateDeliveryRateRepoInput,
 )
 
@@ -45,3 +46,7 @@ class DeliveryRatesAbstractRepo(AbstractRepo):
     @abstractmethod
     async def product_groups_exist(self, ids: list[int]) -> ObjectsExistRepoOutput:
         """Проверка наличия списка групп товаров"""
+
+    @abstractmethod
+    async def expire_delivery_rates(self) -> list[ExpireDeliveryRateRepoOutput]:
+        """Устанавливает статус EXPIRED для тарифов с истекшим сроком действия"""
