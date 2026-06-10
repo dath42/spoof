@@ -599,7 +599,15 @@ class Checkpoint(IsArchived, GUID, Base):
 
 class Division(IsArchived, GUID, Base):
     __tablename__ = 'divisions'
-    __table_args__ = ({'schema': 'tariffication'},)
+    __table_args__ = (
+        sa.Index(
+            'ix_tariffication_divisions_name_trgm',
+            'name',
+            postgresql_using='gin',
+            postgresql_ops={'name': 'gin_trgm_ops'},
+        ),
+        {'schema': 'tariffication'},
+    )
 
     name: Mapped[str] = mapped_column(sa.String)
     production_division_id: Mapped[int | None] = mapped_column(

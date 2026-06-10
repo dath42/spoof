@@ -36,7 +36,7 @@ class GetVehicleTypesRepoInput(RepoInput):
     pagination: PageSizePagination
     search_str: str | None = None
     body_types: tuple[BodyTypesEnum, ...] = ()
-    sort_fields: list[VehicleTypeSortingEnum] | None = None
+    sort_fields: tuple[VehicleTypeSortingEnum, ...] | None = None
 
 
 @dataclass(frozen=True)

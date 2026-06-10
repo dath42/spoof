@@ -1,3 +1,4 @@
+import datetime as dt
 from decimal import Decimal
 from uuid import uuid4
 
@@ -6,9 +7,20 @@ import pytest
 from src.api.web.tariffication.application.repo_dto.additional_transport_expenses import (
     AdditionalTransportExpensesParentRepoDTO,
 )
+from src.api.web.tariffication.application.repo_dto.delivery_rates import (
+    DeliveryRateRepoOutputDTO,
+    ResponsiblePersonRepoOutputDTO,
+)
 from src.api.web.tariffication.application.repo_dto.nomenclatures import NomenclatureRepoDTO, NomenclaturesParentRepoDTO
 from src.api.web.tariffication.application.repo_dto.vehicle_types import VehicleTypeRepoOutputDTO
-from src.tariffication.domain.enums import BodyTypesEnum, LiftingCapacityTypesEnum, VehicleTypesEnum
+from src.shared_kernel.domain.finance.currency import CurrencyEnum
+from src.tariffication.domain.enums import (
+    BodyTypesEnum,
+    LiftingCapacityTypesEnum,
+    StatusesEnum,
+    TransportationTypesEnum,
+    VehicleTypesEnum,
+)
 
 
 @pytest.fixture
@@ -80,6 +92,49 @@ def create_vehicle_type_repo_output_dto():
             load_capacity_type=LiftingCapacityTypesEnum.TO_5_TONS,
             vehicle_type=vehicle_type,
             is_archived=is_archived,
+        )
+
+    return _factory
+
+
+@pytest.fixture
+def create_delivery_rate_repo_output_dto():
+    def _factory(
+        *,
+        id: int | None = None,
+        status: StatusesEnum = StatusesEnum.ACTIVE,
+        created_at: dt.datetime | None = None,
+        transportation_type: TransportationTypesEnum = TransportationTypesEnum.AUTO,
+        loading_places: str = 'Москва, СПб',
+        period_start_at: dt.datetime | None = None,
+        period_end_at: dt.datetime | None = None,
+        currency: CurrencyEnum = CurrencyEnum.RUB,
+        comment: str | None = 'Тестовый комментарий',
+        responsible_person_id: int | None = None,
+        responsible_person_full_name: str = 'Иванов Иван',
+        responsible_person_division: str | None = 'Склад Техно',
+        loading_region_ids: tuple[int, ...] = (),
+        loading_railway_station_ids: tuple[int, ...] = (),
+    ) -> DeliveryRateRepoOutputDTO:
+        person_id = responsible_person_id if responsible_person_id is not None else uuid4().int
+        now = dt.datetime.now(tz=dt.UTC)
+        return DeliveryRateRepoOutputDTO(
+            id=id if id is not None else uuid4().int,
+            status=status,
+            created_at=created_at or now,
+            transportation_type=transportation_type,
+            loading_places=loading_places,
+            period_start_at=period_start_at or now,
+            period_end_at=period_end_at,
+            currency=currency,
+            comment=comment,
+            responsible_person=ResponsiblePersonRepoOutputDTO(
+                id=person_id,
+                full_name=responsible_person_full_name,
+                division=responsible_person_division,
+            ),
+            loading_region_ids=loading_region_ids,
+            loading_railway_station_ids=loading_railway_station_ids,
         )
 
     return _factory

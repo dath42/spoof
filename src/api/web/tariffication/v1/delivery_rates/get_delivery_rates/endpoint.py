@@ -1,9 +1,15 @@
-from fastapi import APIRouter, status
+from typing import Annotated
+
+from fastapi import APIRouter, Query, status
 from fastapi.params import Depends
 
+from src.api.app import APIApplication
+from src.api.app_pool import AppPool, get_app_pool
 from src.api.responses import BASE_EXCEPTIONS_RESPONSES
+from src.api.session import get_user_session
 from src.api.web.tariffication.v1.delivery_rates.get_delivery_rates.query import GetDeliveryRatesWebInputQuery
 from src.api.web.tariffication.v1.delivery_rates.get_delivery_rates.response import GetDeliveryRatesWebResponse
+from src.users.application.repo.dto import GetSessionRepoOutput
 
 
 get_delivery_rates_router_v1 = APIRouter()
@@ -18,6 +24,9 @@ get_delivery_rates_router_v1 = APIRouter()
     response_model=GetDeliveryRatesWebResponse,
 )
 async def get_rates_endpoint(
-    input_query: GetDeliveryRatesWebInputQuery = Depends(),
-):
-    pass
+    app_pool: Annotated[AppPool, Depends(get_app_pool)],
+    input_query: Annotated[GetDeliveryRatesWebInputQuery, Query()],
+    session: Annotated[GetSessionRepoOutput, Depends(get_user_session)],
+) -> GetDeliveryRatesWebResponse:
+    result = await app_pool[APIApplication].call_query_action(query=input_query.to_query())
+    return GetDeliveryRatesWebResponse.from_result(result)

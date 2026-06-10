@@ -35,6 +35,7 @@ def tariffication_repo():
     repo.vehicle_types.clear()
     repo.cartographic_polygon_dto_list.clear()
     repo.product_groups.clear()
+    repo.delivery_rates.clear()
 
 
 @pytest.fixture

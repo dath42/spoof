@@ -30,7 +30,7 @@ class ResponsiblePersonSchema(BaseSchema):
 
     id: int = Field(alias='ID', description='ID сущности', json_schema_extra={'example': 12333})
     full_name: str = Field(description='Полное имя', json_schema_extra={'example': 'Иванов Иван Иванович'})
-    production_division: str | None = Field(
+    division: str | None = Field(
         description='Подразделение', json_schema_extra={'example': 'Склад Техно'}, default=None
     )
 

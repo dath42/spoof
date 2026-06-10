@@ -6,6 +6,10 @@ from src.api.web.tariffication.adapters.repositories.cartographic_polygons impor
     CartographicPolygonsForReadAlchemyRepo,
     CartographicPolygonsForReadInMemoryRepo,
 )
+from src.api.web.tariffication.adapters.repositories.delivery_rates import (
+    DeliveryRatesForReadAlchemyRepo,
+    DeliveryRatesForReadInMemoryRepo,
+)
 from src.api.web.tariffication.adapters.repositories.nomenclatures import (
     NomenclaturesForReadAlchemyRepo,
     NomenclaturesForReadInMemoryRepo,
@@ -37,6 +41,7 @@ class TarifficationForReadAlchemyRepo(
     ProductGroupsForReadAlchemyRepo,
     RegionsForReadAlchemyRepo,
     AdditionalTransportExpensesForReadAlchemyRepo,
+    DeliveryRatesForReadAlchemyRepo,
     AlchemyBaseRepo,
 ):
     """Композиция реализаций репозиториев конкретных модулей"""
@@ -50,6 +55,7 @@ class TarifficationForReadInMemoryRepo(
     ProductGroupsForReadInMemoryRepo,
     RegionsForReadInMemoryRepo,
     AdditionalTransportExpensesForReadInMemoryRepo,
+    DeliveryRatesForReadInMemoryRepo,
 ):
     """Композиция реализаций in-memory репозиториев конкретных модулей для тестов"""
 
