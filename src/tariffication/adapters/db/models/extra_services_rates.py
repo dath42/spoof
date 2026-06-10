@@ -102,7 +102,15 @@ class AdditionalTransportExpenseParent(Parent, Base):
 
 class AdditionalTransportExpense(IsExternal, IsArchived, GUID, Base):
     __tablename__ = 'additional_transport_expenses'
-    __table_args__ = ({'schema': 'tariffication'},)
+    __table_args__ = (
+        sa.Index(
+            'ix_tariffication_additional_transport_expenses_name_gin',
+            sa.text('name'),
+            postgresql_using='gin',
+            postgresql_ops={'name': 'gin_trgm_ops'},
+        ),
+        {'schema': 'tariffication'},
+    )
 
     name: Mapped[str] = mapped_column(sa.String)
     vehicle_type: Mapped[VehicleTypesEnum] = mapped_column(EnumType(VehicleTypesEnum))

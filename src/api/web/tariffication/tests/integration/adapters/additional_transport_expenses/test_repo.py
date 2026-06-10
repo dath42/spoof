@@ -3,6 +3,9 @@ import pytest
 from src.api.web.tariffication.adapters.repositories.additional_transport_expenses import (
     AdditionalTransportExpensesForReadAlchemyRepo,
 )
+from src.api.web.tariffication.application.actions.get_additional_transport_expenses.query import (
+    AdditionalTransportExpensesSortingEnum,
+)
 from src.shared_kernel.adapters.db.session_manager import AsyncAlchemySessionManager
 
 
@@ -102,3 +105,222 @@ class TestAdditionalTransportExpensesForReadAlchemyRepo:
 
         res_parent_2 = id_to_top_parent[top_parent_2.id]
         assert not res_parent_2.children
+
+    @pytest.mark.asyncio
+    async def test_get_additional_transport_expenses__proper_call_no_expenses__return_empty(
+        self,
+        db_session,
+        get_additional_transport_expenses_repo_input,
+        assert_num_queries,
+    ):
+        # arrange
+        repo_input = get_additional_transport_expenses_repo_input(parent_id=1)
+
+        # act
+        async with assert_num_queries(2):
+            repo_result = await self.repo.get_additional_transport_expenses(input=repo_input)
+
+        # assert
+        assert not repo_result.additional_transport_expenses
+        assert repo_result.total_count == 0
+
+    @pytest.mark.asyncio
+    async def test_get_additional_transport_expenses__proper_call__return_expected(
+        self,
+        create_additional_transport_expense,
+        create_additional_transport_expense_parent,
+        db_session,
+        get_additional_transport_expenses_repo_input,
+        assert_num_queries,
+    ):
+        # arrange
+        parent = await create_additional_transport_expense_parent(
+            name='Топ Папка 1',
+            nested_depth=1,
+            parent_id=None,
+        )
+        other_parent = await create_additional_transport_expense_parent(
+            name='Другая папка',
+            nested_depth=1,
+            parent_id=None,
+        )
+        expense_1 = await create_additional_transport_expense(
+            name='Доп. расход 1',
+            parent_id=parent.id,
+            is_delivery_rate=True,
+        )
+        expense_2 = await create_additional_transport_expense(
+            name='Доп. расход 2',
+            parent_id=parent.id,
+            is_delivery_rate=False,
+        )
+        await create_additional_transport_expense(name='Доп. расход 3', parent_id=other_parent.id)
+
+        repo_input = get_additional_transport_expenses_repo_input(
+            parent_id=parent.id,
+            sort_fields=[AdditionalTransportExpensesSortingEnum.ID_ASC],
+        )
+
+        # act
+        async with assert_num_queries(2):
+            repo_result = await self.repo.get_additional_transport_expenses(input=repo_input)
+
+        # assert
+        assert len(repo_result.additional_transport_expenses) == 2
+        assert repo_result.total_count == 2
+
+        assert repo_result.additional_transport_expenses[0].id == expense_1.id
+        assert repo_result.additional_transport_expenses[0].name == expense_1.name
+        assert repo_result.additional_transport_expenses[0].code == str(expense_1.id)
+        assert repo_result.additional_transport_expenses[0].is_delivery_rate is expense_1.is_delivery_rate
+
+        assert repo_result.additional_transport_expenses[1].id == expense_2.id
+        assert repo_result.additional_transport_expenses[1].name == expense_2.name
+        assert repo_result.additional_transport_expenses[1].code == str(expense_2.id)
+        assert repo_result.additional_transport_expenses[1].is_delivery_rate is expense_2.is_delivery_rate
+
+    @pytest.mark.asyncio
+    async def test_get_additional_transport_expenses__search_by_name__return_expected(
+        self,
+        create_additional_transport_expense,
+        create_additional_transport_expense_parent,
+        db_session,
+        get_additional_transport_expenses_repo_input,
+        assert_num_queries,
+    ):
+        # arrange
+        parent = await create_additional_transport_expense_parent(
+            name='Топ Папка 1',
+            nested_depth=1,
+            parent_id=None,
+        )
+        matched = await create_additional_transport_expense(name='Доставка', parent_id=parent.id)
+        await create_additional_transport_expense(name='Погрузка', parent_id=parent.id)
+
+        repo_input = get_additional_transport_expenses_repo_input(
+            parent_id=parent.id,
+            search_str='дост',
+            sort_fields=[AdditionalTransportExpensesSortingEnum.ID_ASC],
+        )
+
+        # act
+        async with assert_num_queries(2):
+            repo_result = await self.repo.get_additional_transport_expenses(input=repo_input)
+
+        # assert
+        assert len(repo_result.additional_transport_expenses) == 1
+        assert repo_result.total_count == 1
+
+        assert repo_result.additional_transport_expenses[0].id == matched.id
+        assert repo_result.additional_transport_expenses[0].name == matched.name
+        assert repo_result.additional_transport_expenses[0].code == str(matched.id)
+        assert repo_result.additional_transport_expenses[0].is_delivery_rate is matched.is_delivery_rate
+
+    @pytest.mark.parametrize(
+        ('is_archived', 'expected_name'),
+        [
+            (True, 'Архивный расход'),
+            (False, 'Активный расход'),
+        ],
+    )
+    @pytest.mark.asyncio
+    async def test_get_additional_transport_expenses__filter_by_is_archived__return_expected(
+        self,
+        create_additional_transport_expense,
+        create_additional_transport_expense_parent,
+        db_session,
+        get_additional_transport_expenses_repo_input,
+        assert_num_queries,
+        is_archived: bool,
+        expected_name: str,
+    ):
+        # arrange
+        parent = await create_additional_transport_expense_parent(
+            name='Топ Папка 1',
+            nested_depth=1,
+            parent_id=None,
+        )
+        active = await create_additional_transport_expense(
+            name='Активный расход',
+            parent_id=parent.id,
+            is_archived=False,
+        )
+        archived = await create_additional_transport_expense(
+            name='Архивный расход',
+            parent_id=parent.id,
+            is_archived=True,
+        )
+
+        repo_input = get_additional_transport_expenses_repo_input(
+            parent_id=parent.id,
+            is_archived=is_archived,
+            sort_fields=[AdditionalTransportExpensesSortingEnum.ID_ASC],
+        )
+
+        # act
+        async with assert_num_queries(2):
+            repo_result = await self.repo.get_additional_transport_expenses(input=repo_input)
+
+        # assert
+        assert len(repo_result.additional_transport_expenses) == 1
+        assert repo_result.total_count == 1
+
+        expected = archived if is_archived else active
+        assert repo_result.additional_transport_expenses[0].id == expected.id
+        assert repo_result.additional_transport_expenses[0].name == expected_name
+        assert repo_result.additional_transport_expenses[0].code == str(expected.id)
+        assert repo_result.additional_transport_expenses[0].is_delivery_rate is expected.is_delivery_rate
+
+    @pytest.mark.parametrize(
+        ('sort_fields', 'expected_names'),
+        [
+            ([AdditionalTransportExpensesSortingEnum.NAME_ASC], ['Доставка', 'Погрузка']),
+            ([AdditionalTransportExpensesSortingEnum.NAME_DESC], ['Погрузка', 'Доставка']),
+            ([AdditionalTransportExpensesSortingEnum.ID_ASC], ['Доставка', 'Погрузка']),
+            ([AdditionalTransportExpensesSortingEnum.ID_DESC], ['Погрузка', 'Доставка']),
+            ([AdditionalTransportExpensesSortingEnum.CODE_ASC], ['Доставка', 'Погрузка']),
+            ([AdditionalTransportExpensesSortingEnum.CODE_DESC], ['Погрузка', 'Доставка']),
+            ([AdditionalTransportExpensesSortingEnum.IS_DELIVERY_RATE_ASC], ['Доставка', 'Погрузка']),
+            ([AdditionalTransportExpensesSortingEnum.IS_DELIVERY_RATE_DESC], ['Погрузка', 'Доставка']),
+        ],
+    )
+    @pytest.mark.asyncio
+    async def test_get_additional_transport_expenses__sorting__return_expected(
+        self,
+        create_additional_transport_expense,
+        create_additional_transport_expense_parent,
+        db_session,
+        get_additional_transport_expenses_repo_input,
+        assert_num_queries,
+        sort_fields: list[AdditionalTransportExpensesSortingEnum],
+        expected_names: list[str],
+    ):
+        # arrange
+        parent = await create_additional_transport_expense_parent(
+            name='Топ Папка 1',
+            nested_depth=1,
+            parent_id=None,
+        )
+        await create_additional_transport_expense(
+            name='Доставка',
+            parent_id=parent.id,
+            is_delivery_rate=False,
+        )
+        await create_additional_transport_expense(
+            name='Погрузка',
+            parent_id=parent.id,
+            is_delivery_rate=True,
+        )
+
+        repo_input = get_additional_transport_expenses_repo_input(
+            parent_id=parent.id,
+            sort_fields=sort_fields,
+        )
+
+        # act
+        async with assert_num_queries(2):
+            repo_result = await self.repo.get_additional_transport_expenses(input=repo_input)
+
+        # assert
+        assert repo_result.total_count == 2
+        assert [expense.name for expense in repo_result.additional_transport_expenses] == expected_names

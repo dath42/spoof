@@ -8,22 +8,15 @@ from src.api.app_pool import AppPool, get_app_pool
 from src.users.application.app import UsersApplication
 from src.users.application.repo.dto import GetSessionRepoOutput
 from src.users.domain.permissions import PermissionEnum
-from src.users.domain.repo import UsersAbstractRepo
 
 
 TOKEN_SCHEME = 'Token'
 api_key_scheme = APIKeyHeader(name='Authorization')
 
 
-async def get_users_repo(
-    app_pool: Annotated[AppPool, Depends(get_app_pool)],
-) -> UsersAbstractRepo:
-    return app_pool[UsersApplication].repo
-
-
 async def get_user_session(
     request: Request,
-    repo: Annotated[UsersAbstractRepo, Depends(get_users_repo)],
+    app_pool: Annotated[AppPool, Depends(get_app_pool)],
     token: Annotated[str, Depends(api_key_scheme)],
 ) -> GetSessionRepoOutput:
     scheme, _, param = token.partition(' ')
@@ -33,7 +26,11 @@ async def get_user_session(
             detail='API ключ передан неверно',
             headers={'WWW-Authenticate': 'Authorization'},
         )
-    session_dto = await repo.get_session(session_token=UUID(param))
+
+    users_app: UsersApplication = app_pool[UsersApplication]
+    async with users_app.uow.use_session():
+        session_dto = await users_app.repo.get_session(session_token=UUID(param))
+
     if not session_dto:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

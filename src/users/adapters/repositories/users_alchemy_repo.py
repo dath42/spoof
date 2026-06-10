@@ -75,7 +75,7 @@ class UsersAlchemyRepo(UsersAbstractRepo, AlchemyBaseRepo):
 
     async def get_session(self, session_token: UUID) -> GetSessionRepoOutput | None:
         output_dto = None
-        async with self.session_manager.use_transaction() as session:
+        async with self.session_manager.use_session() as session:
             stmt = (
                 select(Session)
                 .options(
