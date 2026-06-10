@@ -16,7 +16,7 @@ class CartographicPolygonListItemSchema(IDSchema, BaseSchema):
     name: str = Field(description='Название', json_schema_extra={'example': 'Зона А'})
     delivery_place: DeliveryPlaceSchema = Field(description='Место доставки')
     priority: int = Field(description='Приоритет', json_schema_extra={'example': 10})
-    is_archived: bool = Field(description='Признак архивности')
+    is_archived: bool = Field(description='Признак архивности', json_schema_extra={'example': False})
 
 
 class CartographicPolygonCreatePayloadSchema(ParentIDSchema, BaseSchema):
