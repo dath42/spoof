@@ -58,7 +58,15 @@ m2m_delivery_rate_railway_station = sa.Table(
 
 class DeliveryRate(IsExternal, GUID, Base):
     __tablename__ = 'delivery_rates'
-    __table_args__ = ({'schema': 'tariffication'},)
+    __table_args__ = (
+        sa.Index(
+            'ix_tariffication_delivery_rates_comment_trgm',
+            'comment',
+            postgresql_using='gin',
+            postgresql_ops={'comment': 'gin_trgm_ops'},
+        ),
+        {'schema': 'tariffication'},
+    )
 
     status: Mapped[StatusesEnum] = mapped_column(EnumType(StatusesEnum))
     period_start_at: Mapped[dt.datetime] = mapped_column(sa.DateTime(timezone=True))
@@ -76,17 +84,17 @@ class DeliveryRate(IsExternal, GUID, Base):
     is_sum_include_vat: Mapped[bool | None] = mapped_column(sa.Boolean(), nullable=True)
     loading_places_view: Mapped[str | None] = mapped_column(sa.String, nullable=True)
 
-    responsible_person: Mapped[ResponsiblePerson] = relationship(backref='delivery_rates', lazy='selectin')
-    directions_cost: Mapped[list[DirectionCost]] = relationship(back_populates='delivery_rate', lazy='selectin')
+    responsible_person: Mapped[ResponsiblePerson] = relationship(backref='delivery_rates', lazy='noload')
+    directions_cost: Mapped[list[DirectionCost]] = relationship(back_populates='delivery_rate', lazy='noload')
     regions: Mapped[list[Region]] = relationship(
         secondary=m2m_delivery_rate_region,
         backref='delivery_rates',
-        lazy='selectin',
+        lazy='noload',
     )
     railway_stations: Mapped[list[RailwayStation]] = relationship(
         secondary=m2m_delivery_rate_railway_station,
         backref='delivery_rates',
-        lazy='selectin',
+        lazy='noload',
     )
 
 

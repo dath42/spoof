@@ -38,7 +38,7 @@ class GetVehicleTypesQuery(Query):
             pagination=self.pagination,
             search_str=normalized_search_str,
             body_types=matched_body_types,
-            sort_fields=self.sort_fields,
+            sort_fields=tuple(self.sort_fields) if self.sort_fields else None,
         )
 
     def _get_matched_body_types(self) -> tuple[BodyTypesEnum, ...]:

@@ -12,6 +12,8 @@ from src.api.web.tariffication.application.actions.get_cartographic_polygon_pare
 from src.api.web.tariffication.application.actions.get_cartographic_polygon_parents.query import (
     GetCartographicPolygonParentsQuery,
 )
+from src.api.web.tariffication.application.actions.get_delivery_rates.action import GetDeliveryRatesAction
+from src.api.web.tariffication.application.actions.get_delivery_rates.query import GetDeliveryRatesQuery
 from src.api.web.tariffication.application.actions.get_nomenclature_parents.action import GetNomenclatureParentsAction
 from src.api.web.tariffication.application.actions.get_nomenclature_parents.query import GetNomenclatureParentsQuery
 from src.api.web.tariffication.application.actions.get_nomenclatures.action import GetNomenclaturesAction
@@ -51,4 +53,5 @@ tariffication_actions_mapping: dict[type[Query], type[AbstractQueryAction]] = {
     GetRegionsQuery: GetRegionsAction,
     GetAdditionalTransportExpensesParentsQuery: GetAdditionalTransportExpensesParentsAction,
     GetProductGroupsQuery: GetProductGroupsAction,
+    GetDeliveryRatesQuery: GetDeliveryRatesAction,
 }
