@@ -27,9 +27,9 @@ class AlchemyBaseRepo(AbstractRepo):
             missing_ids=None,
         )
 
-    async def object_exists(self, *filters, model: type[Base], id_: int) -> bool:
+    async def object_exists(self, *filters) -> bool:
         """Метод для проверки существования записи по id"""
 
-        stmt = sa.select(sa.exists().where(model.id == id_, *filters))
+        stmt = sa.select(sa.exists().where(*filters))
         async with self.session_manager.use_session() as session:
             return bool(await session.scalar(stmt))
