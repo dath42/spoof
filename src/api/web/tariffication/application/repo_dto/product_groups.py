@@ -22,6 +22,11 @@ class GetProductGroupsRepoInput(RepoInput):
 
 
 @dataclass(frozen=True)
+class GetProductGroupParentsRepoInput(RepoInput):
+    max_nesting_depth: int
+
+
+@dataclass(frozen=True)
 class ProductGroupParentRepoDTO:
     id: int
     name: str
@@ -55,3 +60,15 @@ class ProductGroupForListRepoDTO:
 class ProductGroupsRepoOutput(RepoOutput):
     product_groups: tuple[ProductGroupForListRepoDTO, ...]
     total_count: int
+
+
+@dataclass(frozen=True)
+class ProductGroupParentDTO:
+    id: int
+    name: str
+    children: tuple[ProductGroupParentDTO, ...]
+
+
+@dataclass(frozen=True)
+class ProductGroupParentsRepoOutput(RepoOutput):
+    parents: tuple[ProductGroupParentDTO, ...]
