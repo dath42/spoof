@@ -2,11 +2,18 @@ from src.shared_kernel.application.abstract_logger import AbstractLogger
 from src.shared_kernel.application.abstract_unit_of_work import AbstractUnitOfWork
 from src.shared_kernel.application.app import AbstractApplication
 from src.shared_kernel.application.outbox.abstract_outbox import AbstractOutbox
+from src.tariffication.application.delivery_rate.actions.change_delivery_rate_status.action import (
+    ChangeDeliveryRateStatusAction,
+)
+from src.tariffication.application.delivery_rate.actions.change_delivery_rate_status.command import (
+    ChangeDeliveryRateStatusCommand,
+)
 from src.tariffication.application.delivery_rate.actions.create_delivery_rate.action import CreateDeliveryRateAction
 from src.tariffication.application.delivery_rate.actions.create_delivery_rate.command import CreateDeliveryRateCommand
 from src.tariffication.application.delivery_rate.actions.update_delivery_rate.action import UpdateDeliveryRateAction
 from src.tariffication.application.delivery_rate.actions.update_delivery_rate.command import UpdateDeliveryRateCommand
 from src.tariffication.domain.delivery_rate.repo import DeliveryRatesAbstractRepo
+from src.tariffication.domain.delivery_rate.services.change_status.service import ChangeDeliveryRateStatusDomainService
 from src.tariffication.domain.delivery_rate.services.create_delivery_rate.service import CreateDeliveryRateDomainService
 from src.tariffication.domain.delivery_rate.services.update_delivery_rate.service import UpdateDeliveryRateDomainService
 
@@ -45,6 +52,17 @@ class TarifficationApplication(AbstractApplication):
                 outbox=self.outbox,
                 logger=self.logger,
                 domain_service=UpdateDeliveryRateDomainService(
+                    repo=self.delivery_rates_repo,
+                ),
+            ),
+        )
+        self.register_command_action(
+            cmd_type=ChangeDeliveryRateStatusCommand,
+            action=ChangeDeliveryRateStatusAction(
+                uow=self.uow,
+                outbox=self.outbox,
+                logger=self.logger,
+                domain_service=ChangeDeliveryRateStatusDomainService(
                     repo=self.delivery_rates_repo,
                 ),
             ),

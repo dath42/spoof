@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import datetime as dt
 import uuid
 from collections.abc import Awaitable, Callable
+from typing import Any
 from uuid import UUID
 
 import pytest
@@ -32,27 +34,39 @@ def tariffication_outbox_repo(
 
 @pytest.fixture
 def tariffication_outbox_create_dto_factory() -> Callable[..., OutboxEventRepoOutputDTO]:
-    def _func(**kwargs: object) -> OutboxEventRepoOutputDTO:
-        cid = kwargs.pop('correlation_id', uuid.uuid4())
-        eid = kwargs.pop('event_id', uuid.uuid4())
-        base: dict[str, object] = {
-            'id': 0,
-            'uuid': eid,
-            'status': OutboxEventStatusesEnum.NEW,
-            'type': InboxOutboxEventTypesEnum.DOMAIN,
-            'name': TARIFFICATION_OUTBOX_SAMPLE_EVENT,
-            'source': TARIFFICATION_OUTBOX_TEST_SOURCE,
-            'version': 1,
-            'payload': {'n': 1},
-            'correlation_id': cid,
-            'trace_id': uuid.uuid4(),
-            'retry_count': None,
-            'last_error': None,
-            'published_at': None,
-            'last_failed_at': None,
-        }
-        base.update(kwargs)
-        return OutboxEventRepoOutputDTO(**base)
+    def _func(
+        *,
+        id: int = 0,
+        event_uuid: UUID | None = None,
+        status: OutboxEventStatusesEnum = OutboxEventStatusesEnum.NEW,
+        type: InboxOutboxEventTypesEnum = InboxOutboxEventTypesEnum.DOMAIN,
+        name: str = TARIFFICATION_OUTBOX_SAMPLE_EVENT,
+        source: str = TARIFFICATION_OUTBOX_TEST_SOURCE,
+        version: int | None = 1,
+        payload: dict[str, Any] | None = None,
+        correlation_id: UUID | None = None,
+        trace_id: UUID | None = None,
+        retry_count: int | None = None,
+        last_error: str | None = None,
+        published_at: dt.datetime | None = None,
+        last_failed_at: dt.datetime | None = None,
+    ) -> OutboxEventRepoOutputDTO:
+        return OutboxEventRepoOutputDTO(
+            id=id,
+            uuid=event_uuid if event_uuid is not None else uuid.uuid4(),
+            status=status,
+            type=type,
+            name=name,
+            source=source,
+            version=version,
+            payload={'n': 1} if payload is None else payload,
+            correlation_id=correlation_id if correlation_id is not None else uuid.uuid4(),
+            trace_id=trace_id if trace_id is not None else uuid.uuid4(),
+            retry_count=retry_count,
+            last_error=last_error,
+            published_at=published_at,
+            last_failed_at=last_failed_at,
+        )
 
     return _func
 

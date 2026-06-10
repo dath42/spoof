@@ -7,12 +7,15 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from src.api.web.tariffication.common_enums import StatusEnum
 from src.shared_kernel.domain.dto.repo_dto import ObjectsExistRepoOutput
 from src.shared_kernel.domain.exceptions import NotFoundException, RepoException
 from src.tariffication.adapters.db.models.delivery_rates import DeliveryRate, DirectionCost
 from src.tariffication.adapters.db.models.users import ResponsiblePerson
 from src.tariffication.adapters.repositories.delivery_rates_repo import DeliveryRatesAlchemyRepo
 from src.tariffication.domain.delivery_rate.repo_dto import (
+    ChangeDeliveryRateStatusRepoInput,
+    ChangeDeliveryRateStatusRepoOutput,
     CreateDeliveryRateRepoInput,
     DirectionCostRepoDTO,
     UpdateDeliveryRateRepoInput,
@@ -906,3 +909,34 @@ class TestDeliveryRatesAlchemyRepo:
             'У каждой стоимости по направлению должно быть указано ровно одно из: регион или ЖД-станция.'
         )
         assert exc.value.code == 'DIRECTIONS_COST_EXCLUSIVE_PLACE'
+
+    @pytest.mark.parametrize('status', [StatusEnum.DRAFT, StatusEnum.ACTIVE, StatusEnum.EXPIRED])
+    @pytest.mark.asyncio
+    async def test_change_status__valid_dto__updates_delivery_rate_status(
+        self,
+        delivery_rates_create_seed: object,
+        delivery_rates_create_repo_input_factory: Callable[..., CreateDeliveryRateRepoInput],
+        delivery_rates_change_status_repo_input_factory: Callable[..., ChangeDeliveryRateStatusRepoInput],
+        db_session_in_active_transaction: AsyncSession,
+        status: StatusEnum,
+    ) -> None:
+        # arrange
+        create_dto = delivery_rates_create_repo_input_factory(delivery_rates_create_seed)
+        create_result = await self.repo.create(dto=create_dto)
+        change_status_dto = delivery_rates_change_status_repo_input_factory(
+            create_result.id,
+            status=status,
+        )
+
+        # act
+        result = await self.repo.change_status(dto=change_status_dto)
+
+        # assert
+        assert result == ChangeDeliveryRateStatusRepoOutput(
+            id=create_result.id,
+            guid=create_result.guid,
+            status=status,
+        )
+        row = await self.fetch_delivery_rate(db_session_in_active_transaction, create_result.id)
+        assert row is not None
+        assert row.status == status

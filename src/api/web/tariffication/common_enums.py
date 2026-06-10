@@ -1,4 +1,5 @@
 from src.shared_kernel.adapters.enums import LabeledStrEnum
+from src.tariffication.domain.enums import StatusesEnum
 
 
 class LoadingPlaceTypesEnum(LabeledStrEnum):
@@ -188,3 +189,10 @@ class FieldTypeEnum(LabeledStrEnum):
     SPECIAL_ORDER = 'SPECIAL_ORDER', 'Специальный заказ'
     SPECIAL_ORDER_CONFIRMED = 'SPECIAL_ORDER_CONFIRMED', 'Специальный заказ подтвержден'
     RAW_MATERIAL_TRANSPORTATION = 'RAW_MATERIAL_TRANSPORTATION', 'Перевозка сырья'
+
+
+MAP_API_TO_DOMAIN_STATUS = {
+    StatusEnum.DRAFT: StatusesEnum.DRAFT,
+    StatusEnum.ACTIVE: StatusesEnum.ACTIVE,
+    StatusEnum.EXPIRED: StatusesEnum.EXPIRED,
+}

@@ -59,7 +59,7 @@ class TestGetDeliveryRatesEndpoint:
         response = self.test_client.get(
             self.url,
             params=self._request_params(transportationType=TransportationTypesEnum.RAILWAY),
-            headers = self.headers,
+            headers=self.headers,
         )
         response_json = response.json()
 
@@ -138,7 +138,7 @@ class TestGetDeliveryRatesEndpoint:
 
     def test_get__empty_list__return_expected(self):
         # act
-        response = self.test_client.get(self.url, params=self._request_params(), headers = self.headers)
+        response = self.test_client.get(self.url, params=self._request_params(), headers=self.headers)
         response_json = response.json()
 
         # assert

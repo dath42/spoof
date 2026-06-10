@@ -9,6 +9,9 @@ from src.shared_kernel.adapters.outbox.event_schema import OutboxEventSchema
 from src.shared_kernel.adapters.schemas.base import BaseSchema
 from src.shared_kernel.application.enums import InboxOutboxEventTypesEnum
 from src.shared_kernel.domain.enums import CurrencyEnum, VATEnum
+from src.tariffication.domain.delivery_rate.services.change_status.domain_event import (
+    DeliveryRateStatusChangedDomainEvent,
+)
 from src.tariffication.domain.delivery_rate.services.create_delivery_rate.domain_event import (
     DeliveryRateCreatedDomainEvent,
 )
@@ -70,3 +73,20 @@ class DeliveryRateUpdatedOutboxEventSchema(OutboxEventSchema):
     @classmethod
     def from_event(cls, event: DeliveryRateUpdatedDomainEvent) -> DeliveryRateUpdatedOutboxEventSchema:
         return cls(data=DeliveryRateSchema(**asdict(event)))
+
+
+class DeliveryRateStatusChangedSchema(BaseSchema):
+    guid: UUID
+    status: StatusesEnum
+
+
+class DeliveryRateStatusChangedOutboxEventSchema(OutboxEventSchema):
+    data: DeliveryRateStatusChangedSchema
+    event_type: InboxOutboxEventTypesEnum = InboxOutboxEventTypesEnum.DOMAIN
+
+    @classmethod
+    def from_event(
+        cls,
+        event: DeliveryRateStatusChangedDomainEvent,
+    ) -> DeliveryRateStatusChangedOutboxEventSchema:
+        return cls(data=DeliveryRateStatusChangedSchema(guid=event.guid, status=event.status))
