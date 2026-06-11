@@ -7,6 +7,7 @@ from src.api.web.tariffication.application.actions.get_additional_transport_expe
     AdditionalTransportExpensesSortingEnum,
 )
 from src.api.web.tariffication.application.repo_dto.additional_transport_expenses import (
+    GetAdditionalTransportExpenseRepoInput,
     GetAdditionalTransportExpensesRepoInput,
 )
 from src.shared_kernel.application.pagination import PageSizePagination
@@ -107,5 +108,13 @@ def get_additional_transport_expenses_repo_input():
             pagination=PageSizePagination(page=page, size=size),
             sort_fields=sort_fields,
         )
+
+    return _factory
+
+
+@pytest.fixture
+def get_additional_transport_expense_repo_input():
+    def _factory(*, expense_id: int) -> GetAdditionalTransportExpenseRepoInput:
+        return GetAdditionalTransportExpenseRepoInput(id=expense_id)
 
     return _factory

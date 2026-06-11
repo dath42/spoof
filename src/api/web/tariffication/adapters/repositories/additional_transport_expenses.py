@@ -2,14 +2,19 @@ from typing import ClassVar
 
 from sqlalchemy import func as sa_func
 from sqlalchemy import select
-from sqlalchemy.orm import InstrumentedAttribute
+from sqlalchemy.exc import NoResultFound
+from sqlalchemy.orm import InstrumentedAttribute, joinedload, load_only
 
 from src.api.web.tariffication.application.actions.get_additional_transport_expenses.query import (
     AdditionalTransportExpensesSortingEnum,
 )
 from src.api.web.tariffication.application.repo_dto.additional_transport_expenses import (
+    AdditionalTransportExpenseNomenclatureDetailRepoDTO,
+    AdditionalTransportExpenseParentDetailRepoDTO,
     AdditionalTransportExpenseRepoDTO,
     AdditionalTransportExpensesParentRepoDTO,
+    GetAdditionalTransportExpenseRepoInput,
+    GetAdditionalTransportExpenseRepoOutput,
     GetAdditionalTransportExpensesParentsRepoOutput,
     GetAdditionalTransportExpensesRepoInput,
     GetAdditionalTransportExpensesRepoOutput,
@@ -21,10 +26,12 @@ from src.shared_kernel.adapters.paginator import alchemy_paginator
 from src.shared_kernel.adapters.repo import AlchemyBaseRepo
 from src.shared_kernel.adapters.sorter import alchemy_sorter
 from src.shared_kernel.application.pagination import PageSizePagination
+from src.shared_kernel.domain.exceptions import NotFoundException
 from src.tariffication.adapters.db.models.extra_services_rates import (
     AdditionalTransportExpense,
     AdditionalTransportExpenseParent,
 )
+from src.tariffication.adapters.db.models.reference_books import Nomenclature
 
 
 class AdditionalTransportExpensesForReadAlchemyRepo(AdditionalTransportExpensesForReadAbstractRepo, AlchemyBaseRepo):
@@ -113,6 +120,69 @@ class AdditionalTransportExpensesForReadAlchemyRepo(AdditionalTransportExpensesF
             ),
         )
 
+    async def get_additional_transport_expense(
+        self,
+        *,
+        input: GetAdditionalTransportExpenseRepoInput,
+    ) -> GetAdditionalTransportExpenseRepoOutput:
+        base_stmt = (
+            select(
+                AdditionalTransportExpense,
+            )
+            .options(
+                joinedload(
+                    AdditionalTransportExpense.parent,
+                ).load_only(
+                    AdditionalTransportExpenseParent.id,
+                    AdditionalTransportExpenseParent.name,
+                ),
+                joinedload(
+                    AdditionalTransportExpense.nomenclature,
+                ).load_only(
+                    Nomenclature.id,
+                    Nomenclature.name,
+                ),
+                load_only(
+                    AdditionalTransportExpense.id,
+                    AdditionalTransportExpense.name,
+                    AdditionalTransportExpense.vehicle_type,
+                    AdditionalTransportExpense.is_delivery_rate,
+                    AdditionalTransportExpense.is_archived,
+                ),
+            )
+            .where(
+                AdditionalTransportExpense.id == input.id,
+            )
+        )
+        async with self.session_manager.use_session() as session:
+            try:
+                result_row = (await session.execute(base_stmt)).scalar_one()
+            except NoResultFound as exc:
+                raise NotFoundException(
+                    message=f'Доп расходы по транспорту id={input.id} не найдены',
+                    code='ADDITIONAL_TRANSPORT_EXPENSES_NOT_FOUND',
+                ) from exc
+
+        return GetAdditionalTransportExpenseRepoOutput(
+            id=result_row.id,
+            name=result_row.name,
+            is_delivery_rate=result_row.is_delivery_rate,
+            is_archived=result_row.is_archived,
+            vehicle_type=result_row.vehicle_type,
+            parent=AdditionalTransportExpenseParentDetailRepoDTO(
+                id=result_row.parent.id,
+                name=result_row.parent.name,
+            )
+            if result_row.parent
+            else None,
+            nomenclature=AdditionalTransportExpenseNomenclatureDetailRepoDTO(
+                id=result_row.nomenclature.id,
+                name=result_row.nomenclature.name,
+            )
+            if result_row.nomenclature
+            else None,
+        )
+
 
 class AdditionalTransportExpensesForReadInMemoryRepo(AdditionalTransportExpensesForReadAbstractRepo):
     _ADDITIONAL_TRANSPORT_EXPENSES_SORT_MAP: ClassVar[dict[AdditionalTransportExpensesSortingEnum, str]] = {
@@ -126,6 +196,7 @@ class AdditionalTransportExpensesForReadInMemoryRepo(AdditionalTransportExpenses
         super().__init__()
         self.additional_transport_expenses_parents: list[AdditionalTransportExpensesParentRepoDTO] = []
         self.additional_transport_expenses_by_parent: dict[int | None, list[AdditionalTransportExpenseRepoDTO]] = {}
+        self.additional_transport_expenses_details: list[GetAdditionalTransportExpenseRepoOutput] = []
 
     async def get_additional_transport_expenses_parents(self) -> GetAdditionalTransportExpensesParentsRepoOutput:
         return GetAdditionalTransportExpensesParentsRepoOutput(
@@ -170,3 +241,20 @@ class AdditionalTransportExpensesForReadInMemoryRepo(AdditionalTransportExpenses
             total_count=total_count,
             additional_transport_expenses=tuple(paginated),
         )
+
+    async def get_additional_transport_expense(
+        self,
+        *,
+        input: GetAdditionalTransportExpenseRepoInput,
+    ) -> GetAdditionalTransportExpenseRepoOutput:
+        details_dto = next(
+            (dto for dto in self.additional_transport_expenses_details if dto.id == input.id),
+            None,
+        )
+        if not details_dto:
+            raise NotFoundException(
+                message=f'Доп расходы по транспорту id={input.id} не найдены',
+                code='ADDITIONAL_TRANSPORT_EXPENSES_NOT_FOUND',
+            )
+
+        return details_dto

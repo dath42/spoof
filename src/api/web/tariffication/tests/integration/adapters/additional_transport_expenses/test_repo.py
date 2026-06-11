@@ -7,6 +7,8 @@ from src.api.web.tariffication.application.actions.get_additional_transport_expe
     AdditionalTransportExpensesSortingEnum,
 )
 from src.shared_kernel.adapters.db.session_manager import AsyncAlchemySessionManager
+from src.shared_kernel.domain.exceptions import NotFoundException
+from src.tariffication.domain.enums import VehicleTypesEnum as DomainVehicleTypeEnum
 
 
 class TestAdditionalTransportExpensesForReadAlchemyRepo:
@@ -324,3 +326,81 @@ class TestAdditionalTransportExpensesForReadAlchemyRepo:
         # assert
         assert repo_result.total_count == 2
         assert [expense.name for expense in repo_result.additional_transport_expenses] == expected_names
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('parent_name', [None, 'Папка доп расходов'])
+    @pytest.mark.parametrize('nomenclature_name', [None, 'Номенклатура'])
+    @pytest.mark.parametrize('is_archived', [False, True])
+    @pytest.mark.parametrize('is_delivery_rate', [None, False, True])
+    @pytest.mark.parametrize('vehicle_type', list(DomainVehicleTypeEnum))
+    async def test_get_additional_transport_expense__proper_call__return_expected(
+        self,
+        db_session,
+        create_additional_transport_expense,
+        create_additional_transport_expense_parent,
+        create_nomenclature,
+        get_additional_transport_expense_repo_input,
+        assert_num_queries,
+        parent_name,
+        nomenclature_name,
+        is_archived,
+        is_delivery_rate,
+        vehicle_type,
+    ):
+        # arrange
+        parent_id = None
+        if parent_name:
+            parent_id = (await create_additional_transport_expense_parent(name=parent_name, nested_depth=1)).id
+        nomenclature_id = None
+        if nomenclature_name:
+            nomenclature_id = (await create_nomenclature(name=nomenclature_name)).id
+
+        repo_expense = await create_additional_transport_expense(
+            name='Доп расход 1',
+            parent_id=parent_id,
+            nomenclature_id=nomenclature_id,
+            is_delivery_rate=is_delivery_rate,
+            vehicle_type=vehicle_type,
+            is_archived=is_archived,
+        )
+        repo_input = get_additional_transport_expense_repo_input(expense_id=repo_expense.id)
+
+        # act
+        async with assert_num_queries(1):
+            repo_result = await self.repo.get_additional_transport_expense(input=repo_input)
+
+        # assert
+        assert repo_result.id == repo_expense.id
+        assert repo_result.name == 'Доп расход 1'
+        assert repo_result.is_delivery_rate is is_delivery_rate
+        assert repo_result.is_archived is is_archived
+        assert repo_result.vehicle_type is vehicle_type
+
+        if parent_name:
+            assert repo_result.parent.id == parent_id
+            assert repo_result.parent.name == parent_name
+        else:
+            assert repo_result.parent is None
+
+        if nomenclature_name:
+            assert repo_result.nomenclature.id == nomenclature_id
+            assert repo_result.nomenclature.name == nomenclature_name
+        else:
+            assert repo_result.nomenclature is None
+
+    @pytest.mark.asyncio
+    async def test_get_additional_transport_expense__expense_not_found__raised_exception(
+        self,
+        db_session,
+        get_additional_transport_expense_repo_input,
+    ):
+        # arrange
+        repo_input = get_additional_transport_expense_repo_input(expense_id=999)
+
+        # act
+        with pytest.raises(NotFoundException) as exc:
+            await self.repo.get_additional_transport_expense(input=repo_input)
+
+        # assert
+        assert exc.value.code == 'ADDITIONAL_TRANSPORT_EXPENSES_NOT_FOUND'
+        assert str(exc.value) == 'Доп расходы по транспорту id=999 не найдены'

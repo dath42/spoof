@@ -5,8 +5,11 @@ from uuid import uuid4
 import pytest
 
 from src.api.web.tariffication.application.repo_dto.additional_transport_expenses import (
+    AdditionalTransportExpenseNomenclatureDetailRepoDTO,
+    AdditionalTransportExpenseParentDetailRepoDTO,
     AdditionalTransportExpenseRepoDTO,
     AdditionalTransportExpensesParentRepoDTO,
+    GetAdditionalTransportExpenseRepoOutput,
 )
 from src.api.web.tariffication.application.repo_dto.delivery_rates import (
     DeliveryRateRepoOutputDTO,
@@ -51,6 +54,35 @@ def additional_transport_expense_repo_dto_factory():
             name=name,
             code=str(id_),
             is_delivery_rate=is_delivery_rate,
+        )
+
+    return _factory
+
+
+@pytest.fixture
+def get_additional_transport_expense_repo_output_factory():
+    def _factory(
+        *,
+        name: str = 'Доп. расход',
+        is_delivery_rate: bool = True,
+        is_archived: bool = False,
+        vehicle_type: VehicleTypesEnum = VehicleTypesEnum.AUTO,
+    ) -> GetAdditionalTransportExpenseRepoOutput:
+        expense_id = uuid4().int
+        return GetAdditionalTransportExpenseRepoOutput(
+            id=expense_id,
+            name=name,
+            parent=AdditionalTransportExpenseParentDetailRepoDTO(
+                id=uuid4().int,
+                name='Папка доп расходов',
+            ),
+            nomenclature=AdditionalTransportExpenseNomenclatureDetailRepoDTO(
+                id=uuid4().int,
+                name='Номенклатура',
+            ),
+            is_delivery_rate=is_delivery_rate,
+            vehicle_type=vehicle_type,
+            is_archived=is_archived,
         )
 
     return _factory
