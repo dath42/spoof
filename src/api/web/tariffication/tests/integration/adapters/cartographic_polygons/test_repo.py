@@ -6,6 +6,9 @@ import pytest
 import sqlalchemy as sa
 
 from src.api.web.tariffication.adapters.repo import TarifficationForReadAlchemyRepo
+from src.api.web.tariffication.application.actions.get_cartographic_polygons.sorting_enum import (
+    CartographicPolygonsSortingEnum,
+)
 from src.api.web.tariffication.application.repo_dto.cartographic_polygons import (
     GetCartographicPolygonParentsRepoInput,
     GetCartographicPolygonRepoInput,
@@ -23,6 +26,7 @@ if TYPE_CHECKING:
     from src.api.web.tariffication.application.repo_dto.cartographic_polygons import (
         CartographicPolygonParentsRepoOutput,
         CartographicPolygonRepoOutput,
+        CartographicPolygonsRepoOutput,
     )
     from src.tariffication.adapters.db.models.reference_books import Region
 
@@ -281,3 +285,275 @@ class TestCartographicPolygonsForReadAlchemyRepo:
         # assert
         assert exc.value.code is None
         assert str(exc.value) == f'Превышена максимальная глубина вложенности папок: parent_id={parent_4_01.id}.'
+
+    @pytest.mark.asyncio
+    async def test_get_cartographic_polygons__proper_call__returned_expected(
+        self,
+        create_cartographic_polygon_parent,
+        create_cartographic_polygon,
+        get_cartographic_polygons_repo_input,
+        assert_num_queries,
+    ):
+        # arrange
+        parent: CartographicPolygonParent = await create_cartographic_polygon_parent()
+        cartographic_polygon_01: CartographicPolygon = await create_cartographic_polygon(
+            name='Полигон 1',
+            parent=parent,
+            is_archived=True,
+        )
+        cartographic_polygon_02: CartographicPolygon = await create_cartographic_polygon(
+            name='Полигон 2',
+            parent=parent,
+            is_archived=False,
+        )
+        cartographic_polygon_03: CartographicPolygon = await create_cartographic_polygon(
+            name='Полигон 3',
+            parent=parent,
+            is_archived=False,
+        )
+
+        # act
+        async with assert_num_queries(2):
+            result_dto: CartographicPolygonsRepoOutput = await self.repo.get_cartographic_polygons(
+                get_cartographic_polygons_repo_input(sort_fields=(CartographicPolygonsSortingEnum.CODE,)),
+            )
+
+        # assert
+        assert result_dto.total_count == 3
+        assert len(result_dto.cartographic_polygons) == 3
+        assert result_dto.cartographic_polygons[0].id == cartographic_polygon_01.id
+        assert result_dto.cartographic_polygons[0].name == cartographic_polygon_01.name
+        assert result_dto.cartographic_polygons[0].priority == cartographic_polygon_01.priority
+        assert result_dto.cartographic_polygons[0].is_archived == cartographic_polygon_01.is_archived
+        assert result_dto.cartographic_polygons[0].delivery_place.id == cartographic_polygon_01.region_id
+        assert result_dto.cartographic_polygons[0].delivery_place.name == cartographic_polygon_01.region.name
+        assert result_dto.cartographic_polygons[1].id == cartographic_polygon_02.id
+        assert result_dto.cartographic_polygons[2].id == cartographic_polygon_03.id
+
+    @pytest.mark.asyncio
+    async def test_get_cartographic_polygons__nothing_found__returned_empty(
+        self,
+        get_cartographic_polygons_repo_input,
+        assert_num_queries,
+    ):
+        # act
+        async with assert_num_queries(2):
+            result_dto: CartographicPolygonsRepoOutput = await self.repo.get_cartographic_polygons(
+                get_cartographic_polygons_repo_input(),
+            )
+
+        # assert
+        assert result_dto.total_count == 0
+        assert not result_dto.cartographic_polygons
+
+    @pytest.mark.asyncio
+    async def test_get_cartographic_polygons__filter_by_name__returned_expected(
+        self,
+        create_cartographic_polygon_parent,
+        create_cartographic_polygon,
+        get_cartographic_polygons_repo_input,
+        assert_num_queries,
+    ):
+        # arrange
+        parent: CartographicPolygonParent = await create_cartographic_polygon_parent()
+        matched_cartographic_polygon: CartographicPolygon = await create_cartographic_polygon(
+            name='Московский полигон',
+            parent=parent,
+        )
+        await create_cartographic_polygon(name='Ленинградский полигон', parent=parent)
+
+        # act
+        async with assert_num_queries(2):
+            result_dto: CartographicPolygonsRepoOutput = await self.repo.get_cartographic_polygons(
+                get_cartographic_polygons_repo_input(parent_id=parent.id, search_str='осКоВ'),
+            )
+
+        # assert
+        assert result_dto.total_count == 1
+        assert len(result_dto.cartographic_polygons) == 1
+        assert result_dto.cartographic_polygons[0].id == matched_cartographic_polygon.id
+
+    @pytest.mark.asyncio
+    async def test_get_cartographic_polygons__filter_by_region_name__returned_expected(
+        self,
+        create_region,
+        create_cartographic_polygon_parent,
+        create_cartographic_polygon,
+        get_cartographic_polygons_repo_input,
+        assert_num_queries,
+    ):
+        # arrange
+        parent: CartographicPolygonParent = await create_cartographic_polygon_parent()
+        matched_region: Region = await create_region(name='Московский регион')
+        other_region: Region = await create_region(name='Ленинградский регион')
+        matched_cartographic_polygon: CartographicPolygon = await create_cartographic_polygon(
+            name='Полигон 1',
+            parent=parent,
+            region=matched_region,
+        )
+        await create_cartographic_polygon(name='Полигон 2', parent=parent, region=other_region)
+
+        # act
+        async with assert_num_queries(2):
+            result_dto: CartographicPolygonsRepoOutput = await self.repo.get_cartographic_polygons(
+                get_cartographic_polygons_repo_input(parent_id=parent.id, search_str='осКоВ'),
+            )
+
+        # assert
+        assert result_dto.total_count == 1
+        assert len(result_dto.cartographic_polygons) == 1
+        assert result_dto.cartographic_polygons[0].id == matched_cartographic_polygon.id
+
+    @pytest.mark.asyncio
+    async def test_get_cartographic_polygons__filter_by_parent_id__returned_expected(
+        self,
+        create_cartographic_polygon_parent,
+        create_cartographic_polygon,
+        get_cartographic_polygons_repo_input,
+        assert_num_queries,
+    ):
+        # arrange
+        parent: CartographicPolygonParent = await create_cartographic_polygon_parent(name='Родитель')
+        other_parent: CartographicPolygonParent = await create_cartographic_polygon_parent(name='Другой родитель')
+        cartographic_polygon_01: CartographicPolygon = await create_cartographic_polygon(
+            name='Дочерний_01',
+            parent=parent,
+        )
+        cartographic_polygon_02: CartographicPolygon = await create_cartographic_polygon(
+            name='Дочерний_02',
+            parent=parent,
+        )
+        await create_cartographic_polygon(name='Чужой полигон', parent=other_parent)
+
+        # act
+        async with assert_num_queries(2):
+            result_dto: CartographicPolygonsRepoOutput = await self.repo.get_cartographic_polygons(
+                get_cartographic_polygons_repo_input(
+                    parent_id=parent.id,
+                    sort_fields=(CartographicPolygonsSortingEnum.NAME,),
+                ),
+            )
+
+        # assert
+        assert result_dto.total_count == 2
+        assert len(result_dto.cartographic_polygons) == 2
+        assert result_dto.cartographic_polygons[0].id == cartographic_polygon_01.id
+        assert result_dto.cartographic_polygons[1].id == cartographic_polygon_02.id
+
+    @pytest.mark.asyncio
+    async def test_get_cartographic_polygons__filter_by_region_id__returned_expected(
+        self,
+        create_region,
+        create_cartographic_polygon_parent,
+        create_cartographic_polygon,
+        get_cartographic_polygons_repo_input,
+        assert_num_queries,
+    ):
+        # arrange
+        parent: CartographicPolygonParent = await create_cartographic_polygon_parent()
+        matched_region: Region = await create_region(name='Регион 1')
+        other_region: Region = await create_region(name='Регион 2')
+        matched_cartographic_polygon: CartographicPolygon = await create_cartographic_polygon(
+            name='Полигон 1',
+            parent=parent,
+            region=matched_region,
+        )
+        await create_cartographic_polygon(name='Полигон 2', parent=parent, region=other_region)
+
+        # act
+        async with assert_num_queries(2):
+            result_dto: CartographicPolygonsRepoOutput = await self.repo.get_cartographic_polygons(
+                get_cartographic_polygons_repo_input(region_id=matched_region.id),
+            )
+
+        # assert
+        assert result_dto.total_count == 1
+        assert len(result_dto.cartographic_polygons) == 1
+        assert result_dto.cartographic_polygons[0].id == matched_cartographic_polygon.id
+
+    @pytest.mark.asyncio
+    async def test_get_cartographic_polygons__filter_by_is_archived__returned_expected(
+        self,
+        create_cartographic_polygon_parent,
+        create_cartographic_polygon,
+        get_cartographic_polygons_repo_input,
+        assert_num_queries,
+    ):
+        # arrange
+        parent: CartographicPolygonParent = await create_cartographic_polygon_parent()
+        archived_cartographic_polygon: CartographicPolygon = await create_cartographic_polygon(
+            name='Архивный полигон',
+            parent=parent,
+            is_archived=True,
+        )
+        await create_cartographic_polygon(name='Активный полигон', parent=parent, is_archived=False)
+
+        # act
+        async with assert_num_queries(2):
+            result_dto: CartographicPolygonsRepoOutput = await self.repo.get_cartographic_polygons(
+                get_cartographic_polygons_repo_input(parent_id=parent.id, is_archived=True),
+            )
+
+        # assert
+        assert result_dto.total_count == 1
+        assert len(result_dto.cartographic_polygons) == 1
+        assert result_dto.cartographic_polygons[0].id == archived_cartographic_polygon.id
+        assert result_dto.cartographic_polygons[0].is_archived is True
+
+    @pytest.mark.asyncio
+    async def test_get_cartographic_polygons__sort_by_name_desc__returned_expected(
+        self,
+        create_cartographic_polygon_parent,
+        create_cartographic_polygon,
+        get_cartographic_polygons_repo_input,
+        assert_num_queries,
+    ):
+        # arrange
+        parent: CartographicPolygonParent = await create_cartographic_polygon_parent()
+        await create_cartographic_polygon(name='Полигон А', parent=parent)
+        await create_cartographic_polygon(name='Полигон Я', parent=parent)
+
+        # act
+        async with assert_num_queries(2):
+            result_dto: CartographicPolygonsRepoOutput = await self.repo.get_cartographic_polygons(
+                get_cartographic_polygons_repo_input(
+                    parent_id=parent.id,
+                    sort_fields=(CartographicPolygonsSortingEnum.NAME_DESC,),
+                ),
+            )
+
+        # assert
+        assert result_dto.total_count == 2
+        assert len(result_dto.cartographic_polygons) == 2
+        assert result_dto.cartographic_polygons[0].name == 'Полигон Я'
+        assert result_dto.cartographic_polygons[1].name == 'Полигон А'
+
+    @pytest.mark.asyncio
+    async def test_get_cartographic_polygons__pagination__returned_expected(
+        self,
+        create_cartographic_polygon_parent,
+        create_cartographic_polygon,
+        get_cartographic_polygons_repo_input,
+        assert_num_queries,
+    ):
+        # arrange
+        parent: CartographicPolygonParent = await create_cartographic_polygon_parent()
+        await create_cartographic_polygon(name='Полигон А', parent=parent)
+        await create_cartographic_polygon(name='Полигон Б', parent=parent)
+        await create_cartographic_polygon(name='Полигон В', parent=parent)
+
+        # act
+        async with assert_num_queries(2):
+            result_dto: CartographicPolygonsRepoOutput = await self.repo.get_cartographic_polygons(
+                get_cartographic_polygons_repo_input(
+                    parent_id=parent.id,
+                    page=2,
+                    size=2,
+                    sort_fields=(CartographicPolygonsSortingEnum.NAME,),
+                ),
+            )
+
+        # assert
+        assert result_dto.total_count == 3
+        assert len(result_dto.cartographic_polygons) == 1
+        assert result_dto.cartographic_polygons[0].name == 'Полигон В'

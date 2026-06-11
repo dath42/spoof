@@ -35,6 +35,7 @@ def tariffication_repo():
     repo.additional_transport_expenses_by_parent.clear()
     repo.vehicle_types.clear()
     repo.cartographic_polygon_dto_list.clear()
+    repo.cartographic_polygons.clear()
     repo.product_groups.clear()
     repo.delivery_rates.clear()
 

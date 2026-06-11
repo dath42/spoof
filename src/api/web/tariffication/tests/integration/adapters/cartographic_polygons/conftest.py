@@ -5,6 +5,11 @@ from uuid import uuid4
 
 import pytest
 
+from src.api.web.tariffication.application.actions.get_cartographic_polygons.sorting_enum import (
+    CartographicPolygonsSortingEnum,
+)
+from src.api.web.tariffication.application.repo_dto.cartographic_polygons import GetCartographicPolygonsRepoInput
+from src.shared_kernel.application.pagination import PageSizePagination
 from src.tariffication.adapters.db.models.extra_services_rates import CartographicPolygon, CartographicPolygonParent
 from src.tariffication.adapters.db.models.reference_books import Region
 from src.tariffication.domain.enums import RegionTypesEnum, VehicleTypesEnum
@@ -74,6 +79,8 @@ def create_cartographic_polygon(
         name: str = 'Тестовый полигон',
         region: Region | None = None,
         parent: CartographicPolygonParent | None = None,
+        is_archived: bool = False,
+        priority: int = 1,
         polygon: str = (
             '[39.88728552138921,43.48970585633234],[39.98238592422051,43.492455392335785],'
             '[40.00753431594475,43.43350023759072],[40.015709689022295,43.417501094006106],'
@@ -89,13 +96,36 @@ def create_cartographic_polygon(
             parent=parent,
             guid=uuid4(),
             is_external=False,
-            is_archived=False,
+            is_archived=is_archived,
             vehicle_type=VehicleTypesEnum.AUTO,
-            priority=1,
+            priority=priority,
             polygon=polygon,
         )
         db_session_in_active_transaction.add(cartographic_polygon)
         await db_session_in_active_transaction.flush()
         return cartographic_polygon
+
+    return _factory
+
+
+@pytest.fixture
+def get_cartographic_polygons_repo_input():
+    def _factory(
+        parent_id: int | None = None,
+        search_str: str | None = None,
+        is_archived: bool | None = None,
+        region_id: int | None = None,
+        page: int = 1,
+        size: int = 100,
+        sort_fields: tuple[CartographicPolygonsSortingEnum] | None = None,
+    ) -> GetCartographicPolygonsRepoInput:
+        return GetCartographicPolygonsRepoInput(
+            parent_id=parent_id,
+            search_str=search_str,
+            is_archived=is_archived,
+            region_id=region_id,
+            pagination=PageSizePagination(page=page, size=size),
+            sort_fields=sort_fields,
+        )
 
     return _factory

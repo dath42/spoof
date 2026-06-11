@@ -47,7 +47,15 @@ class CartographicPolygonParent(Parent, Base):
 
 class CartographicPolygon(IsExternal, IsArchived, GUID, Base):
     __tablename__ = 'cartographic_polygons'
-    __table_args__ = ({'schema': 'tariffication'},)
+    __table_args__ = (
+        sa.Index(
+            'ix_tariffication_cartographic_polygons_name_trgm',
+            'name',
+            postgresql_using='gin',
+            postgresql_ops={'name': 'gin_trgm_ops'},
+        ),
+        {'schema': 'tariffication'},
+    )
 
     name: Mapped[str] = mapped_column(sa.String)
     vehicle_type: Mapped[VehicleTypesEnum] = mapped_column(EnumType(VehicleTypesEnum))

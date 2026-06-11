@@ -1,13 +1,29 @@
-from fastapi import APIRouter, status
-from fastapi.params import Depends
+from __future__ import annotations
 
+from typing import TYPE_CHECKING, Annotated
+
+from fastapi import APIRouter, Depends, Query, status
+
+from src.api.app import APIApplication
+from src.api.app_pool import AppPool, get_app_pool
 from src.api.responses import BASE_EXCEPTIONS_RESPONSES
+from src.api.session import get_user_session
 from src.api.web.tariffication.v1.cartographic_polygons.get_cartographic_polygons.query import (
     GetCartographicPolygonsInputQuery,
 )
 from src.api.web.tariffication.v1.cartographic_polygons.get_cartographic_polygons.response import (
     GetCartographicPolygonsResponse,
 )
+from src.users.application.repo.dto import GetSessionRepoOutput
+
+
+if TYPE_CHECKING:
+    from src.api.web.tariffication.application.actions.get_cartographic_polygons.query import (
+        GetCartographicPolygonsQuery,
+    )
+    from src.api.web.tariffication.application.actions.get_cartographic_polygons.result import (
+        GetCartographicPolygonsResult,
+    )
 
 
 get_cartographic_polygons_router_v1 = APIRouter()
@@ -22,6 +38,10 @@ get_cartographic_polygons_router_v1 = APIRouter()
     response_model=GetCartographicPolygonsResponse,
 )
 async def get_cartographic_polygons_endpoint(
-    input_query: GetCartographicPolygonsInputQuery = Depends(),
+    input_query: Annotated[GetCartographicPolygonsInputQuery, Query()],
+    app_pool: Annotated[AppPool, Depends(get_app_pool)],
+    session: Annotated[GetSessionRepoOutput, Depends(get_user_session)],
 ):
-    pass
+    query: GetCartographicPolygonsQuery = input_query.to_query()
+    result: GetCartographicPolygonsResult = await app_pool[APIApplication].call_query_action(query=query)
+    return GetCartographicPolygonsResponse.from_result(dto=result)
