@@ -7,6 +7,7 @@ from src.api.web.tariffication.application.actions.get_additional_transport_expe
     AdditionalTransportExpensesSortingEnum,
 )
 from src.shared_kernel.domain.dto.repo_dto import RepoInput, RepoOutput
+from src.tariffication.domain.enums import VehicleTypesEnum
 
 
 if TYPE_CHECKING:
@@ -46,3 +47,31 @@ class AdditionalTransportExpenseRepoDTO:
 class GetAdditionalTransportExpensesRepoOutput(RepoOutput):
     additional_transport_expenses: tuple[AdditionalTransportExpenseRepoDTO, ...]
     total_count: int
+
+
+@dataclass(frozen=True)
+class GetAdditionalTransportExpenseRepoInput(RepoInput):
+    id: int
+
+
+@dataclass(frozen=True)
+class AdditionalTransportExpenseParentDetailRepoDTO:
+    id: int
+    name: str
+
+
+@dataclass(frozen=True)
+class AdditionalTransportExpenseNomenclatureDetailRepoDTO:
+    id: int
+    name: str
+
+
+@dataclass(frozen=True)
+class GetAdditionalTransportExpenseRepoOutput(RepoOutput):
+    id: int
+    name: str
+    parent: AdditionalTransportExpenseParentDetailRepoDTO | None
+    nomenclature: AdditionalTransportExpenseNomenclatureDetailRepoDTO | None
+    is_delivery_rate: bool | None
+    vehicle_type: VehicleTypesEnum
+    is_archived: bool

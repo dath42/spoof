@@ -1,4 +1,4 @@
-from typing import Self
+from __future__ import annotations
 
 from pydantic import Field
 
@@ -23,7 +23,7 @@ class GetAdditionalTransportExpensesResponse(OutputSchema):
     total_count: int = Field(description='Общее количество')
 
     @classmethod
-    def from_result(cls, dto: GetAdditionalTransportExpensesResult) -> Self:
+    def from_result(cls, dto: GetAdditionalTransportExpensesResult) -> GetAdditionalTransportExpensesResponse:
         return cls(
             total_count=dto.total_count,
             additional_transport_expenses=[

@@ -1,6 +1,8 @@
 from abc import abstractmethod
 
 from src.api.web.tariffication.application.repo_dto.additional_transport_expenses import (
+    GetAdditionalTransportExpenseRepoInput,
+    GetAdditionalTransportExpenseRepoOutput,
     GetAdditionalTransportExpensesParentsRepoOutput,
     GetAdditionalTransportExpensesRepoInput,
     GetAdditionalTransportExpensesRepoOutput,
@@ -20,3 +22,11 @@ class AdditionalTransportExpensesForReadAbstractRepo(AbstractRepo):
         input: GetAdditionalTransportExpensesRepoInput,
     ) -> GetAdditionalTransportExpensesRepoOutput:
         """Получение списка Доп транспортных расходов по фильтрам"""
+
+    @abstractmethod
+    async def get_additional_transport_expense(
+        self,
+        *,
+        input: GetAdditionalTransportExpenseRepoInput,
+    ) -> GetAdditionalTransportExpenseRepoOutput:
+        """Получение детальной информации по Доп расходам на транспорт"""

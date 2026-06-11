@@ -1,5 +1,6 @@
 from src.shared_kernel.adapters.enums import LabeledStrEnum
 from src.tariffication.domain.enums import StatusesEnum
+from src.tariffication.domain.enums import VehicleTypesEnum as DomainVehicleTypeEnum
 
 
 class LoadingPlaceTypesEnum(LabeledStrEnum):
@@ -109,6 +110,13 @@ class VehicleTypeEnum(LabeledStrEnum):
     AUTO = 'AUTO', 'Автомобиль'
     CONTAINER = 'CONTAINER', 'Контейнер'
     CARRIAGE = 'CARRIAGE', 'Вагон'
+
+
+VEHICLE_TYPE_DOMAIN_ENUM_TO_SCHEMA_ENUM: dict[DomainVehicleTypeEnum, VehicleTypeEnum] = {
+    DomainVehicleTypeEnum.AUTO: VehicleTypeEnum.AUTO,
+    DomainVehicleTypeEnum.CONTAINER: VehicleTypeEnum.CONTAINER,
+    DomainVehicleTypeEnum.CARRIAGE: VehicleTypeEnum.CARRIAGE,
+}
 
 
 class ExtraServiceCountTypeEnum(LabeledStrEnum):

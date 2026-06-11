@@ -1,3 +1,9 @@
+from src.api.web.tariffication.application.actions.get_additional_transport_expense.action import (
+    GetAdditionalTransportExpenseAction,
+)
+from src.api.web.tariffication.application.actions.get_additional_transport_expense.query import (
+    GetAdditionalTransportExpenseQuery,
+)
 from src.api.web.tariffication.application.actions.get_additional_transport_expenses.action import (
     GetAdditionalTransportExpensesAction,
 )
@@ -65,6 +71,7 @@ tariffication_actions_mapping: dict[type[Query], type[AbstractQueryAction]] = {
     GetProductGroupsQuery: GetProductGroupsAction,
     GetDeliveryRatesQuery: GetDeliveryRatesAction,
     GetAdditionalTransportExpensesQuery: GetAdditionalTransportExpensesAction,
+    GetAdditionalTransportExpenseQuery: GetAdditionalTransportExpenseAction,
     GetProductGroupParentsQuery: GetProductGroupParentsAction,
     GetCartographicPolygonsQuery: GetCartographicPolygonsAction,
 }
