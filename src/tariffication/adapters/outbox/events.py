@@ -9,6 +9,9 @@ from src.shared_kernel.adapters.outbox.event_schema import OutboxEventSchema
 from src.shared_kernel.adapters.schemas.base import BaseSchema
 from src.shared_kernel.application.enums import InboxOutboxEventTypesEnum
 from src.shared_kernel.domain.enums import CurrencyEnum, VATEnum
+from src.tariffication.domain.additional_transport_expenses.services.create.domain_event import (
+    AdditionalTransportExpenseCreatedDomainEvent,
+)
 from src.tariffication.domain.delivery_rate.services.change_status.domain_event import (
     DeliveryRateStatusChangedDomainEvent,
 )
@@ -26,6 +29,7 @@ from src.tariffication.domain.enums import (
     StatusesEnum,
     TimeControlTypesEnum,
     TransportationTypesEnum,
+    VehicleTypesEnum,
 )
 from src.tariffication.domain.user.services.create_user.domain_event import UserCreatedDomainEvent
 
@@ -127,3 +131,43 @@ class UserCreatedOutboxEventSchema(OutboxEventSchema):
         event: UserCreatedDomainEvent,
     ) -> UserCreatedOutboxEventSchema:
         return cls(data=UserCreatedSchema(email=event.email, responsible_person_guid=event.responsible_person_guid))
+
+
+class AdditionalTransportExpenseSchema(BaseSchema):
+    id: int
+    created_at: dt.datetime
+    updated_at: dt.datetime
+    name: str
+    parent_id: int | None
+    nomenclature_id: int | None
+    is_delivery_rate: bool | None
+    is_external: bool
+    is_archived: bool
+    guid: UUID
+    vehicle_type: VehicleTypesEnum
+
+
+class AdditionalTransportExpenseCreatedOutboxEventSchema(OutboxEventSchema):
+    data: AdditionalTransportExpenseSchema
+    event_type: InboxOutboxEventTypesEnum = InboxOutboxEventTypesEnum.DOMAIN
+
+    @classmethod
+    def from_event(
+        cls,
+        event: AdditionalTransportExpenseCreatedDomainEvent,
+    ) -> AdditionalTransportExpenseCreatedOutboxEventSchema:
+        return cls(
+            data=AdditionalTransportExpenseSchema(
+                id=event.id,
+                created_at=event.created_at,
+                updated_at=event.updated_at,
+                name=event.name,
+                parent_id=event.parent_id,
+                nomenclature_id=event.nomenclature_id,
+                is_delivery_rate=event.is_delivery_rate,
+                is_external=event.is_external,
+                is_archived=event.is_archived,
+                guid=event.guid,
+                vehicle_type=event.vehicle_type,
+            ),
+        )

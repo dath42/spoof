@@ -156,15 +156,15 @@ class AlchemyOutbox[ModelType: OutboxEventBase](AbstractOutbox, AlchemyBaseRepo)
     def _row_to_outbox_event_dto(row: ModelType) -> OutboxEventRepoOutputDTO:
         return OutboxEventRepoOutputDTO(
             id=row.id,
-            uuid=row.event_id,
+            uuid=UUID(str(row.event_id)),
             status=row.status,
             type=row.event_type,
             name=row.event,
             source=row.source,
             version=row.event_version,
             payload=row.payload,
-            correlation_id=row.correlation_id,
-            trace_id=row.trace_id,
+            correlation_id=UUID(str(row.correlation_id)),
+            trace_id=UUID(str(row.trace_id)) if row.trace_id else None,
             retry_count=row.retry_count,
             last_error=row.last_error,
             published_at=row.published_at,

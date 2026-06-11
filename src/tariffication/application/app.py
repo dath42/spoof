@@ -2,6 +2,12 @@ from src.shared_kernel.application.abstract_logger import AbstractLogger
 from src.shared_kernel.application.abstract_unit_of_work import AbstractUnitOfWork
 from src.shared_kernel.application.app import AbstractApplication
 from src.shared_kernel.application.outbox.abstract_outbox import AbstractOutbox
+from src.tariffication.application.additional_transport_expenses.actions.create.action import (
+    CreateAdditionalTransportExpenseAction,
+)
+from src.tariffication.application.additional_transport_expenses.actions.create.command import (
+    CreateAdditionalTransportExpenseCommand,
+)
 from src.tariffication.application.delivery_rate.actions.change_delivery_rate_status.action import (
     ChangeDeliveryRateStatusAction,
 )
@@ -14,6 +20,10 @@ from src.tariffication.application.delivery_rate.actions.expire_delivery_rates.a
 from src.tariffication.application.delivery_rate.actions.expire_delivery_rates.command import ExpireDeliveryRatesCommand
 from src.tariffication.application.delivery_rate.actions.update_delivery_rate.action import UpdateDeliveryRateAction
 from src.tariffication.application.delivery_rate.actions.update_delivery_rate.command import UpdateDeliveryRateCommand
+from src.tariffication.domain.additional_transport_expenses.repo import AdditionalTransportExpensesAbstractRepo
+from src.tariffication.domain.additional_transport_expenses.services.create.service import (
+    CreateAdditionalTransportExpenseDomainService,
+)
 from src.tariffication.domain.delivery_rate.repo import DeliveryRatesAbstractRepo
 from src.tariffication.domain.delivery_rate.services.change_status.service import ChangeDeliveryRateStatusDomainService
 from src.tariffication.domain.delivery_rate.services.create_delivery_rate.service import CreateDeliveryRateDomainService
@@ -30,12 +40,14 @@ class TarifficationApplication(AbstractApplication):
         uow: AbstractUnitOfWork,
         outbox: AbstractOutbox,
         delivery_rates_repo: DeliveryRatesAbstractRepo,
+        additional_transport_expenses_repo: AdditionalTransportExpensesAbstractRepo,
     ):
         super().__init__(logger=logger)
         self.outbox = outbox
         self.uow = uow
 
         self.delivery_rates_repo = delivery_rates_repo
+        self.additional_transport_expenses_repo = additional_transport_expenses_repo
         self.register_actions()
 
     def register_actions(self):
@@ -80,6 +92,17 @@ class TarifficationApplication(AbstractApplication):
                 logger=self.logger,
                 domain_service=ExpireDeliveryRatesDomainService(
                     repo=self.delivery_rates_repo,
+                ),
+            ),
+        )
+        self.register_command_action(
+            cmd_type=CreateAdditionalTransportExpenseCommand,
+            action=CreateAdditionalTransportExpenseAction(
+                uow=self.uow,
+                outbox=self.outbox,
+                logger=self.logger,
+                domain_service=CreateAdditionalTransportExpenseDomainService(
+                    repo=self.additional_transport_expenses_repo,
                 ),
             ),
         )

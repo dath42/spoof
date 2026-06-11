@@ -117,6 +117,9 @@ VEHICLE_TYPE_DOMAIN_ENUM_TO_SCHEMA_ENUM: dict[DomainVehicleTypeEnum, VehicleType
     DomainVehicleTypeEnum.CONTAINER: VehicleTypeEnum.CONTAINER,
     DomainVehicleTypeEnum.CARRIAGE: VehicleTypeEnum.CARRIAGE,
 }
+VEHICLE_TYPE_SCHEMA_ENUM_TO_DOMAIN_ENUM: dict[VehicleTypeEnum, DomainVehicleTypeEnum] = {
+    v: k for k, v in VEHICLE_TYPE_DOMAIN_ENUM_TO_SCHEMA_ENUM.items()
+}
 
 
 class ExtraServiceCountTypeEnum(LabeledStrEnum):
