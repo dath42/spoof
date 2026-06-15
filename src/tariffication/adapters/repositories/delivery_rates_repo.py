@@ -376,7 +376,7 @@ class DeliveryRatesAlchemyRepo(DeliveryRatesAbstractRepo, AlchemyBaseRepo):
             )
 
     async def exists(self, id_: int) -> bool:
-        return await self.object_exists(model=DeliveryRate, id_=id_)
+        return await self.object_exists(DeliveryRate.id == id_)
 
     async def railway_stations_exist(self, ids: list[int]) -> ObjectsExistRepoOutput:
         return await self.objects_exist(

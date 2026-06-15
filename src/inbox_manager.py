@@ -11,7 +11,7 @@ from src.shared_kernel.adapters.db.regex import DOMAIN_RE
 from src.shared_kernel.adapters.inbox.inbox import Inbox
 from src.shared_kernel.adapters.inbox.subscriber import InboxEventSubscriber
 from src.shared_kernel.adapters.logger import get_logger
-from src.tariffication.adapters.inbox.queue_mapper import event_mapper as tariffication_inbox_queue_mapper
+from src.tariffication.adapters.inbox.queue_mapper import queue_mapper as tariffication_inbox_queue_mapper
 from src.tariffication.adapters.inbox.repo import (
     FailedTarifficationInboxAlchemyRepo,
     ReceivedTarifficationInboxAlchemyRepo,

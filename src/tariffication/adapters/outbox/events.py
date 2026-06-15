@@ -27,6 +27,7 @@ from src.tariffication.domain.enums import (
     TimeControlTypesEnum,
     TransportationTypesEnum,
 )
+from src.tariffication.domain.user.services.create_user.domain_event import UserCreatedDomainEvent
 
 
 class DirectionCostSchema(BaseSchema):
@@ -109,3 +110,20 @@ class DeliveryRateExpiredOutboxEventSchema(OutboxEventSchema):
         event: DeliveryRateExpiredDomainEvent,
     ) -> DeliveryRateExpiredOutboxEventSchema:
         return cls(data=DeliveryRateExpiredSchema(guid=event.guid))
+
+
+class UserCreatedSchema(BaseSchema):
+    email: str
+    responsible_person_guid: UUID
+
+
+class UserCreatedOutboxEventSchema(OutboxEventSchema):
+    data: UserCreatedSchema
+    event_type: InboxOutboxEventTypesEnum = InboxOutboxEventTypesEnum.DOMAIN
+
+    @classmethod
+    def from_event(
+        cls,
+        event: UserCreatedDomainEvent,
+    ) -> UserCreatedOutboxEventSchema:
+        return cls(data=UserCreatedSchema(email=event.email, responsible_person_guid=event.responsible_person_guid))
