@@ -13,6 +13,9 @@ from src.shared_kernel.adapters.db.unit_of_work import AsyncAlchemyUnitOfWork
 from src.shared_kernel.application.abstract_logger import AbstractLogger
 from src.shared_kernel.application.app import AbstractApplication
 from src.tariffication.adapters.outbox.outbox import TarifficationOutbox
+from src.tariffication.adapters.repositories.additional_transport_expenses_repo import (
+    AdditionalTransportExpensesAlchemyRepo,
+)
 from src.tariffication.adapters.repositories.delivery_rates_repo import DeliveryRatesAlchemyRepo
 from src.tariffication.application.app import TarifficationApplication
 from src.users.adapters.outbox.outbox import UsersOutbox
@@ -56,6 +59,9 @@ class AppPool:
             logger=self.logger,
             uow=self.uow,
             delivery_rates_repo=DeliveryRatesAlchemyRepo(session_manager=self.session_manager),
+            additional_transport_expenses_repo=AdditionalTransportExpensesAlchemyRepo(
+                session_manager=self.session_manager,
+            ),
             outbox=TarifficationOutbox(session_manager=self.session_manager, logger=self.logger),
         )
         self.applications[APIApplication] = APIApplication(

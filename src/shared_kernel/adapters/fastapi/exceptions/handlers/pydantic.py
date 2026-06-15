@@ -19,7 +19,7 @@ def request_validation_error_handler(request: Request, exc: RequestValidationErr
     payload = ExceptionResponse(
         message='Ошибка валидации входных данных',
         code='REQUEST_VALIDATION_ERROR',
-        details=jsonable_encoder(exc.errors()),
+        details={'detail': jsonable_encoder(exc.errors())},
     )
     return JSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
