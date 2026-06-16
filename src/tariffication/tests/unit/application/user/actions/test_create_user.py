@@ -9,7 +9,7 @@ from src.shared_kernel.adapters.context_vars import correlation_id_scope
 from src.shared_kernel.adapters.outbox.outbox import InMemoryOutbox
 from src.shared_kernel.application.enums import InboxOutboxEventTypesEnum
 from src.shared_kernel.domain.exceptions import AlreadyExistsException, NotFoundException
-from src.tariffication.adapters.outbox.events import UserCreatedOutboxEventSchema
+from src.tariffication.adapters.outbox.events.user_created import UserCreatedOutboxEventSchema
 from src.tariffication.adapters.repositories.users_repo import UsersInMemoryRepo
 from src.tariffication.application.user.actions.create_user.action import CreateUserAction
 from src.tariffication.application.user.actions.create_user.command import CreateUserCommand

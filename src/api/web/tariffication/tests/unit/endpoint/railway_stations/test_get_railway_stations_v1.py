@@ -14,9 +14,9 @@ class TestGetRailwayStationsV1Endpoint:
     DEFAULT_PARAMS: ClassVar[dict[str, int]] = {'page': 1, 'size': 100}
 
     @pytest.fixture(autouse=True)
-    def setup(self, test_client, tariffication_repo, in_memory_session_token_key_factory):
+    def setup(self, test_client, tariffication_for_read_repo, in_memory_session_token_key_factory):
         self.test_client = test_client
-        self.repo = tariffication_repo
+        self.repo = tariffication_for_read_repo
         self.url = '/web/v1/tariffication/railway-stations/'
         in_memory_session_token_key = in_memory_session_token_key_factory()
         self.headers = {'Authorization': f'Token {in_memory_session_token_key}'}
@@ -95,16 +95,16 @@ class TestGetRailwayStationsV1Endpoint:
     def test_get__archived_station_exists_for_parent__returns_200_without_archived_station(
         self,
         test_client: TestClient,
-        tariffication_repo: TarifficationForReadInMemoryRepo,
+        tariffication_for_read_repo: TarifficationForReadInMemoryRepo,
     ) -> None:
         # arrange
-        parent_id = tariffication_repo.add_station(name='archived-parent', esr_code='630001')
-        active_station_id = tariffication_repo.add_station(
+        parent_id = tariffication_for_read_repo.add_station(name='archived-parent', esr_code='630001')
+        active_station_id = tariffication_for_read_repo.add_station(
             name='active-station',
             esr_code='630002',
             railway_station_id=parent_id,
         )
-        archived_station_id = tariffication_repo.add_station(
+        archived_station_id = tariffication_for_read_repo.add_station(
             name='archived-station',
             esr_code='630003',
             railway_station_id=parent_id,

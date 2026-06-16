@@ -12,9 +12,9 @@ class TestGetDeliveryRatesEndpoint:
     DEFAULT_PARAMS: ClassVar[dict[str, int]] = {'page': 1, 'size': 100}
 
     @pytest.fixture(autouse=True)
-    def setup(self, test_client: TestClient, tariffication_repo, in_memory_session_token_key_factory) -> None:
+    def setup(self, test_client: TestClient, tariffication_for_read_repo, in_memory_session_token_key_factory) -> None:
         self.test_client = test_client
-        self.repo = tariffication_repo
+        self.repo = tariffication_for_read_repo
         self.url = '/web/v1/tariffication/delivery-rates/'
         in_memory_session_token_key = in_memory_session_token_key_factory()
         self.headers = {'Authorization': f'Token {in_memory_session_token_key}'}

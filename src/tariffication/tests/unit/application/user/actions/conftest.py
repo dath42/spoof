@@ -9,7 +9,7 @@ from src.shared_kernel.adapters.outbox.event_mapper import EventMapper
 from src.shared_kernel.adapters.outbox.outbox import InMemoryOutbox
 from src.shared_kernel.application.abstract_logger import StubLogger
 from src.shared_kernel.application.enums import OutboxEventStatusesEnum
-from src.tariffication.adapters.outbox.events import UserCreatedOutboxEventSchema
+from src.tariffication.adapters.outbox.events.user_created import UserCreatedOutboxEventSchema
 from src.tariffication.adapters.repositories.users_repo import UsersInMemoryRepo
 from src.tariffication.application.user.actions.create_user.action import CreateUserAction
 from src.tariffication.application.user.actions.create_user.command import CreateUserCommand

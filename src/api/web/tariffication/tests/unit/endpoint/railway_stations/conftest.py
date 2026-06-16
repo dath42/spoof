@@ -36,9 +36,9 @@ def get_railway_station_parents_url() -> str:
 
 @pytest.fixture
 def nested_railway_stations_tree_seed(
-    tariffication_repo: TarifficationForReadInMemoryRepo,
+    tariffication_for_read_repo: TarifficationForReadInMemoryRepo,
 ) -> NestedRailwayStationsTreeSeed:
-    repo = tariffication_repo
+    repo = tariffication_for_read_repo
 
     root_alpha_id = repo.add_station(name='root-alpha')
     alpha_child_first_id = repo.add_station(name='alpha-child-first', railway_station_id=root_alpha_id)
@@ -67,15 +67,15 @@ def nested_railway_stations_tree_seed(
 
 @pytest.fixture
 def railway_stations_flat_seed(
-    tariffication_repo: TarifficationForReadInMemoryRepo,
+    tariffication_for_read_repo: TarifficationForReadInMemoryRepo,
 ) -> RailwayStationsFlatSeed:
-    parent_id = tariffication_repo.add_station(name='stations-parent', esr_code='610001')
-    first_station_id = tariffication_repo.add_station(
+    parent_id = tariffication_for_read_repo.add_station(name='stations-parent', esr_code='610001')
+    first_station_id = tariffication_for_read_repo.add_station(
         name='station-first',
         esr_code='610002',
         railway_station_id=parent_id,
     )
-    second_station_id = tariffication_repo.add_station(
+    second_station_id = tariffication_for_read_repo.add_station(
         name='station-second',
         esr_code='610003',
         railway_station_id=parent_id,
@@ -97,11 +97,11 @@ def railway_stations_repo_get_error() -> RuntimeError:
 
 
 @pytest.fixture
-def configure_tariffication_repo_get_error(
-    tariffication_repo: TarifficationForReadInMemoryRepo,
+def configure_tariffication_for_read_repo_get_error(
+    tariffication_for_read_repo: TarifficationForReadInMemoryRepo,
     railway_stations_repo_get_error: RuntimeError,
 ) -> RuntimeError:
-    tariffication_repo.configure_get_error(railway_stations_repo_get_error)
+    tariffication_for_read_repo.configure_get_error(railway_stations_repo_get_error)
     return railway_stations_repo_get_error
 
 
@@ -127,3 +127,12 @@ def assert_railway_station_json_matches() -> Callable[[dict[str, Any], tuple[int
         assert station['esrCode'] == expected_esr_code
 
     return _assert
+
+
+@pytest.fixture
+def configure_tariffication_repo_get_error(
+    tariffication_for_read_repo: TarifficationForReadInMemoryRepo,
+    railway_stations_repo_get_error: RuntimeError,
+) -> RuntimeError:
+    tariffication_for_read_repo.configure_get_error(railway_stations_repo_get_error)
+    return railway_stations_repo_get_error
