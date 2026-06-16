@@ -13,15 +13,24 @@ from src.api.web.tariffication.application.repo_dto.additional_transport_expense
 )
 from src.api.web.tariffication.application.repo_dto.delivery_rates import (
     DeliveryRateRepoOutputDTO,
+    DirectionCostProductGroupRepoOutputDTO,
+    DirectionCostRepoOutputDTO,
+    DirectionCostVehicleTypeRepoOutputDTO,
+    GetDeliveryRateRepoOutput,
+    LoadingPlaceRepoOutputDTO,
     ResponsiblePersonRepoOutputDTO,
 )
 from src.api.web.tariffication.application.repo_dto.nomenclatures import NomenclatureRepoDTO, NomenclaturesParentRepoDTO
 from src.api.web.tariffication.application.repo_dto.vehicle_types import VehicleTypeRepoOutputDTO
+from src.api.web.tariffication.common_enums import LoadingPlaceTypesEnum
+from src.shared_kernel.domain.enums import VATEnum
 from src.shared_kernel.domain.finance.currency import CurrencyEnum
 from src.tariffication.domain.enums import (
     BodyTypesEnum,
+    DeliveryRulesEnum,
     LiftingCapacityTypesEnum,
     StatusesEnum,
+    TimeControlTypesEnum,
     TransportationTypesEnum,
     VehicleTypesEnum,
 )
@@ -185,6 +194,73 @@ def create_delivery_rate_repo_output_dto():
             ),
             loading_region_ids=loading_region_ids,
             loading_railway_station_ids=loading_railway_station_ids,
+        )
+
+    return _factory
+
+
+@pytest.fixture
+def create_get_delivery_rate_repo_output_dto():
+    def _factory(
+        *,
+        id: int | None = None,
+        loading_places: tuple[LoadingPlaceRepoOutputDTO, ...] | None = None,
+        period_start_at: dt.datetime | None = None,
+        period_end_at: dt.datetime | None = None,
+        time_control_type: TimeControlTypesEnum = TimeControlTypesEnum.VIOLATION_WARNINGS,
+        delivery_rule: DeliveryRulesEnum = DeliveryRulesEnum.DEFAULT,
+        transportation_type: TransportationTypesEnum = TransportationTypesEnum.AUTO,
+        currency: CurrencyEnum = CurrencyEnum.RUB,
+        is_sum_with_vat: bool = True,
+        is_time_in_hours: bool = True,
+        comment: str | None = 'Тестовый тариф',
+        direction_costs: tuple[DirectionCostRepoOutputDTO, ...] | None = None,
+        responsible_person_id: int | None = None,
+        responsible_person_full_name: str = 'Иванов Иван',
+        responsible_person_division: str | None = 'Склад Техно',
+    ) -> GetDeliveryRateRepoOutput:
+        person_id = responsible_person_id if responsible_person_id is not None else uuid4().int
+        now = dt.datetime.now(tz=dt.UTC)
+        default_direction_cost = DirectionCostRepoOutputDTO(
+            id=1,
+            loading_place=LoadingPlaceRepoOutputDTO(
+                id=10,
+                name='Рязань',
+                type=LoadingPlaceTypesEnum.REGION,
+            ),
+            region='Московская',
+            product_groups=(
+                DirectionCostProductGroupRepoOutputDTO(id=100, name='XPS'),
+            ),
+            customer_delivery_cost=Decimal('322.52'),
+            expeditor_delivery_cost=Decimal('300.00'),
+            vat=VATEnum.VAT_TWENTY_TWO,
+            gross_weight=1000,
+            search_time=Decimal('1.5'),
+            delivery_time=Decimal('2.5'),
+            vehicle_type=DirectionCostVehicleTypeRepoOutputDTO(id=200, name='5т тент'),
+        )
+        return GetDeliveryRateRepoOutput(
+            id=id if id is not None else uuid4().int,
+            loading_places=loading_places
+            or (
+                LoadingPlaceRepoOutputDTO(id=1, name='Москва', type=LoadingPlaceTypesEnum.REGION),
+            ),
+            period_start_at=period_start_at or now,
+            period_end_at=period_end_at,
+            time_control_type=time_control_type,
+            delivery_rule=delivery_rule,
+            transportation_type=transportation_type,
+            currency=currency,
+            is_sum_with_vat=is_sum_with_vat,
+            is_time_in_hours=is_time_in_hours,
+            comment=comment,
+            direction_costs=direction_costs or (default_direction_cost,),
+            responsible_person=ResponsiblePersonRepoOutputDTO(
+                id=person_id,
+                full_name=responsible_person_full_name,
+                division=responsible_person_division,
+            ),
         )
 
     return _factory

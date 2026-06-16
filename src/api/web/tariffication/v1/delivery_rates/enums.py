@@ -28,7 +28,11 @@ API_TO_DOMAIN_TIME_CONTROL_TYPE = {
     TimeControlTypesEnum.VIOLATION_PROHIBITION: DomainTimeControlTypesEnum.VIOLATION_PROHIBITION,
 }
 
+DOMAIN_TO_API_TIME_CONTROL_TYPE = {value: key for key, value in API_TO_DOMAIN_TIME_CONTROL_TYPE.items()}
+
 API_TO_DOMAIN_VAT = {
     ApiVATEnum.WITHOUT_VAT: DomainVATEnum.WITHOUT_VAT,
     ApiVATEnum.VAT_22_PERCENT: DomainVATEnum.VAT_TWENTY_TWO,
 }
+
+DOMAIN_TO_API_VAT = {value: key for key, value in API_TO_DOMAIN_VAT.items()}

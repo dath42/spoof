@@ -1,23 +1,45 @@
 from __future__ import annotations
 
 import datetime as dt
+from decimal import Decimal
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
 import pytest
 
-from src.api.web.tariffication.application.repo_dto.delivery_rates import GetDeliveryRatesRepoInput
+from src.api.web.tariffication.application.repo_dto.delivery_rates import (
+    GetDeliveryRateRepoInput,
+    GetDeliveryRatesRepoInput,
+)
 from src.shared_kernel.application.pagination import PageSizePagination
+from src.shared_kernel.domain.enums import VATEnum
 from src.shared_kernel.domain.finance.currency import CurrencyEnum
-from src.tariffication.adapters.db.models.delivery_rates import DeliveryRate, m2m_delivery_rate_region
-from src.tariffication.adapters.db.models.reference_books import OKS, Division, Region
+from src.tariffication.adapters.db.models.delivery_rates import (
+    DeliveryRate,
+    DirectionCost,
+    m2m_delivery_rate_railway_station,
+    m2m_delivery_rate_region,
+    m2m_product_group_direction_cost,
+)
+from src.tariffication.adapters.db.models.reference_books import (
+    OKS,
+    Division,
+    ProductGroup,
+    RailwayStation,
+    Region,
+    UOMClassifier,
+    VehicleType,
+)
 from src.tariffication.adapters.db.models.users import ResponsiblePerson
 from src.tariffication.domain.enums import (
+    BodyTypesEnum,
     DeliveryRulesEnum,
+    LiftingCapacityTypesEnum,
     RegionTypesEnum,
     StatusesEnum,
     TimeControlTypesEnum,
     TransportationTypesEnum,
+    VehicleTypesEnum,
 )
 
 
@@ -87,19 +109,168 @@ def create_responsible_person(db_session_in_active_transaction: AsyncSession, cr
 
 @pytest.fixture
 def create_region(db_session_in_active_transaction: AsyncSession):
-    async def _factory(*, name: str = 'Московская область', is_archived: bool = False) -> Region:
+    async def _factory(
+        *,
+        name: str = 'Московская область',
+        region_type: RegionTypesEnum = RegionTypesEnum.REGION,
+        parent: Region | None = None,
+        is_archived: bool = False,
+    ) -> Region:
         obj = Region(
             name=name,
             nested_depth=0,
             guid=uuid4(),
-            type=RegionTypesEnum.REGION,
+            type=region_type,
             latitude='55.0',
             longitude='37.0',
+            region_id=parent.id if parent else None,
             is_archived=is_archived,
         )
         db_session_in_active_transaction.add(obj)
         await db_session_in_active_transaction.flush()
         return obj
+
+    return _factory
+
+
+@pytest.fixture
+def create_uom_classifier(db_session_in_active_transaction: AsyncSession):
+    async def _factory(
+        *,
+        name: str = 'Кубический метр',
+        short_name: str = 'м3',
+        code: str = 'm3',
+        is_archived: bool = False,
+    ) -> UOMClassifier:
+        obj = UOMClassifier(
+            name=name,
+            short_name=short_name,
+            code=code,
+            guid=uuid4(),
+            is_archived=is_archived,
+        )
+        db_session_in_active_transaction.add(obj)
+        await db_session_in_active_transaction.flush()
+        return obj
+
+    return _factory
+
+
+@pytest.fixture
+def create_vehicle_type(db_session_in_active_transaction: AsyncSession, create_uom_classifier):
+    async def _factory(*, name: str = '5т тент 90м3') -> VehicleType:
+        volume_uom = await create_uom_classifier(short_name='м3', code='m3')
+        lifting_capacity_uom = await create_uom_classifier(name='Тонна', short_name='т', code='t')
+        obj = VehicleType(
+            name=name,
+            type=VehicleTypesEnum.AUTO,
+            body_type=BodyTypesEnum.CURTAIN,
+            lifting_capacity_type=LiftingCapacityTypesEnum.TO_5_TONS,
+            volume=Decimal('90'),
+            volume_uom_id=volume_uom.id,
+            lifting_capacity=Decimal('5'),
+            lifting_capacity_uom_id=lifting_capacity_uom.id,
+            is_allowed_for_delivery=True,
+            is_allowed_for_pickup=True,
+            is_connected_to_eshop=False,
+            is_auto_suggest_for_selection=False,
+            is_auto_invoicing_allowed=False,
+            is_manipulator=False,
+            length=Decimal('1'),
+            width=Decimal('1'),
+            height=Decimal('1'),
+            guid=uuid4(),
+            is_archived=False,
+        )
+        db_session_in_active_transaction.add(obj)
+        await db_session_in_active_transaction.flush()
+        return obj
+
+    return _factory
+
+
+@pytest.fixture
+def create_product_group(db_session_in_active_transaction: AsyncSession):
+    async def _factory(*, name: str = 'XPS') -> ProductGroup:
+        obj = ProductGroup(
+            name=name,
+            guid=uuid4(),
+            is_all_products_required=True,
+            is_archived=False,
+            is_external=False,
+        )
+        db_session_in_active_transaction.add(obj)
+        await db_session_in_active_transaction.flush()
+        return obj
+
+    return _factory
+
+
+@pytest.fixture
+def create_railway_station(db_session_in_active_transaction: AsyncSession):
+    async def _factory(*, name: str = 'Станция Рязань', region: Region) -> RailwayStation:
+        obj = RailwayStation(
+            name=name,
+            esr_code='123456',
+            region_id=region.id,
+            nested_depth=0,
+            guid=uuid4(),
+            is_archived=False,
+        )
+        db_session_in_active_transaction.add(obj)
+        await db_session_in_active_transaction.flush()
+        return obj
+
+    return _factory
+
+
+@pytest.fixture
+def create_direction_cost(db_session_in_active_transaction: AsyncSession):
+    async def _factory(
+        *,
+        delivery_rate: DeliveryRate,
+        vehicle_type: VehicleType,
+        region: Region | None = None,
+        railway_station: RailwayStation | None = None,
+        product_groups: list[ProductGroup] | None = None,
+        customer_delivery_cost: Decimal = Decimal('322.52'),
+        expeditor_delivery_cost: Decimal = Decimal('300.00'),
+        gross_weight: int = 1000,
+        search_time: Decimal = Decimal('1.5'),
+        delivery_time: Decimal = Decimal('2.5'),
+    ) -> DirectionCost:
+        obj = DirectionCost(
+            delivery_rate_id=delivery_rate.id,
+            region_id=region.id if region else None,
+            railway_station_id=railway_station.id if railway_station else None,
+            vehicle_type_id=vehicle_type.id,
+            customer_delivery_cost=customer_delivery_cost,
+            expeditor_delivery_cost=expeditor_delivery_cost,
+            vat=VATEnum.VAT_TWENTY_TWO,
+            gross_weight=gross_weight,
+            search_time=search_time,
+            delivery_time=delivery_time,
+        )
+        db_session_in_active_transaction.add(obj)
+        await db_session_in_active_transaction.flush()
+
+        for product_group in product_groups or []:
+            await db_session_in_active_transaction.execute(
+                m2m_product_group_direction_cost.insert().values(
+                    direction_cost_id=obj.id,
+                    product_group_id=product_group.id,
+                ),
+            )
+        await db_session_in_active_transaction.flush()
+        return obj
+
+    return _factory
+
+
+@pytest.fixture
+def get_delivery_rate_repo_input():
+    def _factory(*, id: int) -> GetDeliveryRateRepoInput:
+        return GetDeliveryRateRepoInput(id=id)
 
     return _factory
 
@@ -120,6 +291,7 @@ def create_delivery_rate(
         loading_places_view: str | None = 'Москва, СПб',
         responsible_person: ResponsiblePerson | None = None,
         loading_region: Region | None = None,
+        loading_railway_station: RailwayStation | None = None,
     ) -> DeliveryRate:
         person = responsible_person or await create_responsible_person()
         now = dt.datetime.now(tz=dt.UTC)
@@ -147,6 +319,15 @@ def create_delivery_rate(
                 m2m_delivery_rate_region.insert().values(
                     delivery_rate_id=obj.id,
                     region_id=loading_region.id,
+                ),
+            )
+            await db_session_in_active_transaction.flush()
+
+        if loading_railway_station is not None:
+            await db_session_in_active_transaction.execute(
+                m2m_delivery_rate_railway_station.insert().values(
+                    delivery_rate_id=obj.id,
+                    railway_station_id=loading_railway_station.id,
                 ),
             )
             await db_session_in_active_transaction.flush()
