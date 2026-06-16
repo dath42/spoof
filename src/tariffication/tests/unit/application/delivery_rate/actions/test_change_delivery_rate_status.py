@@ -9,7 +9,9 @@ from src.shared_kernel.adapters.context_vars import correlation_id_scope
 from src.shared_kernel.adapters.outbox.outbox import InMemoryOutbox
 from src.shared_kernel.application.enums import InboxOutboxEventTypesEnum
 from src.shared_kernel.domain.exceptions import NotFoundException
-from src.tariffication.adapters.outbox.events import DeliveryRateStatusChangedOutboxEventSchema
+from src.tariffication.adapters.outbox.events.delivery_rate_status_changed import (
+    DeliveryRateStatusChangedOutboxEventSchema,
+)
 from src.tariffication.adapters.repositories.delivery_rates_repo import DeliveryRatesInMemoryRepo
 from src.tariffication.application.delivery_rate.actions.change_delivery_rate_status.action import (
     ChangeDeliveryRateStatusAction,

@@ -22,11 +22,11 @@ class TestGetProductGroupParentsEndpoint:
     def setup(
         self,
         test_client: TestClient,
-        tariffication_repo: TarifficationForReadInMemoryRepo,
+        tariffication_for_read_repo: TarifficationForReadInMemoryRepo,
         in_memory_session_token_key_factory,
     ):
         self.test_client = test_client
-        self.repo = tariffication_repo
+        self.repo = tariffication_for_read_repo
         self.url = '/web/v1/tariffication/product-groups/parents/'
         self.headers = {'Authorization': f'Token {in_memory_session_token_key_factory()}'}
 

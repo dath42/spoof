@@ -8,7 +8,7 @@ from src.shared_kernel.adapters.context_vars import correlation_id_scope
 from src.shared_kernel.adapters.outbox.outbox import InMemoryOutbox
 from src.shared_kernel.application.enums import InboxOutboxEventTypesEnum
 from src.shared_kernel.application.exceptions import InvalidCommandException
-from src.tariffication.adapters.outbox.events import DeliveryRateCreatedOutboxEventSchema
+from src.tariffication.adapters.outbox.events.delivery_rate_created import DeliveryRateCreatedOutboxEventSchema
 from src.tariffication.adapters.repositories.delivery_rates_repo import DeliveryRatesInMemoryRepo
 from src.tariffication.application.delivery_rate.actions.create_delivery_rate.action import CreateDeliveryRateAction
 from src.tariffication.application.delivery_rate.actions.create_delivery_rate.command import CreateDeliveryRateCommand

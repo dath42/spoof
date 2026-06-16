@@ -17,6 +17,7 @@ from src.tariffication.adapters.repositories.additional_transport_expenses_repo 
     AdditionalTransportExpensesAlchemyRepo,
 )
 from src.tariffication.adapters.repositories.delivery_rates_repo import DeliveryRatesAlchemyRepo
+from src.tariffication.adapters.repositories.product_groups_repo import ProductGroupsAlchemyRepo
 from src.tariffication.application.app import TarifficationApplication
 from src.users.adapters.outbox.outbox import UsersOutbox
 from src.users.adapters.repositories.digital_profile_repo import DigitalProfileRepo
@@ -62,6 +63,7 @@ class AppPool:
             additional_transport_expenses_repo=AdditionalTransportExpensesAlchemyRepo(
                 session_manager=self.session_manager,
             ),
+            product_groups_repo=ProductGroupsAlchemyRepo(session_manager=self.session_manager),
             outbox=TarifficationOutbox(session_manager=self.session_manager, logger=self.logger),
         )
         self.applications[APIApplication] = APIApplication(

@@ -16,7 +16,14 @@ from src.shared_kernel.adapters.db.unit_of_work import AsyncInMemoryUnitOfWork
 from src.shared_kernel.adapters.outbox.outbox import InMemoryOutbox
 from src.shared_kernel.application.abstract_logger import StubLogger
 from src.shared_kernel.application.enums import OutboxEventStatusesEnum
-from src.users.adapters.outbox.event_mapper import event_mapper
+from src.tariffication.adapters.outbox.event_mapper import event_mapper as tariffication_event_mapper
+from src.tariffication.adapters.repositories.additional_transport_expenses_repo import (
+    AdditionalTransportExpensesInMemoryRepo,
+)
+from src.tariffication.adapters.repositories.delivery_rates_repo import DeliveryRatesInMemoryRepo
+from src.tariffication.adapters.repositories.product_groups_repo import ProductGroupsInMemoryRepo
+from src.tariffication.application.app import TarifficationApplication
+from src.users.adapters.outbox.event_mapper import event_mapper as users_event_mapper
 from src.users.adapters.repositories.digital_profile_repo import DigitalProfileInMemoryRepo
 from src.users.adapters.repositories.users_alchemy_repo import PasswordHasherArgon2Repo, UsersInMemoryRepo
 from src.users.application.app import UsersApplication
@@ -26,7 +33,7 @@ from src.users.domain.roles import RoleEnum, user_roles
 
 
 @pytest.fixture
-def tariffication_repo():
+def tariffication_for_read_repo():
     repo = TarifficationForReadInMemoryRepo()
     yield repo
     repo.nomenclature_parents.clear()
@@ -57,10 +64,33 @@ def users_repo():
 
 
 @pytest.fixture
+def product_groups_repo():
+    repo = ProductGroupsInMemoryRepo()
+    yield repo
+    repo.objects.clear()
+    repo.nomenclatures.clear()
+
+
+@pytest.fixture
+def delivery_rates_repo():
+    repo = DeliveryRatesInMemoryRepo()
+    yield repo
+    repo.created_objects.clear()
+    repo.updated_objects.clear()
+
+
+@pytest.fixture
 def digital_profile_repo():
     repo = DigitalProfileInMemoryRepo()
     yield repo
     repo.objects.clear()
+
+
+@pytest.fixture
+def additional_transport_expenses_repo():
+    repo = AdditionalTransportExpensesInMemoryRepo()
+    yield repo
+    repo.created_objects.clear()
 
 
 @pytest.fixture
@@ -88,16 +118,19 @@ def in_memory_session_token_key_factory(users_repo):
 
 @pytest.fixture
 def test_client(
-    tariffication_repo,
+    tariffication_for_read_repo,
     digital_profile_repo,
     users_for_read_repo,
     users_repo,
+    delivery_rates_repo,
+    product_groups_repo,
+    additional_transport_expenses_repo,
 ) -> TestClient:
     logger = StubLogger()
     api_app = APIApplication(
         logger=logger,
         uow=AsyncInMemoryUnitOfWork(),
-        tariffication_repo=tariffication_repo,
+        tariffication_repo=tariffication_for_read_repo,
         users_repo=users_for_read_repo,
         tariffication_api_config=TarifficationApiApplicationConfig(
             max_nesting_depth=settings.tariffication_dictionaries.max_nesting_depth,
@@ -122,14 +155,27 @@ def test_client(
             ),
         ),
         outbox=InMemoryOutbox(
-            event_mapper=event_mapper,
-            logger=StubLogger(),
+            event_mapper=users_event_mapper,
+            logger=logger,
             status_for_retrieval=OutboxEventStatusesEnum.NEW,
         ),
+    )
+    tariffication_app = TarifficationApplication(
+        logger=logger,
+        uow=AsyncInMemoryUnitOfWork(),
+        outbox=InMemoryOutbox(
+            event_mapper=tariffication_event_mapper,
+            logger=logger,
+            status_for_retrieval=OutboxEventStatusesEnum.NEW,
+        ),
+        additional_transport_expenses_repo=additional_transport_expenses_repo,
+        delivery_rates_repo=delivery_rates_repo,
+        product_groups_repo=product_groups_repo,
     )
     test_app_pool = AppPool(logger=logger)
     test_app_pool.applications[APIApplication] = api_app
     test_app_pool.applications[UsersApplication] = users_app
+    test_app_pool.applications[TarifficationApplication] = tariffication_app
     fastapi_app.dependency_overrides[get_app_pool] = lambda: test_app_pool
 
     return TestClient(fastapi_app, raise_server_exceptions=False)

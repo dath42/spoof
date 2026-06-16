@@ -1,13 +1,16 @@
 from __future__ import annotations
 
 from src.shared_kernel.adapters.outbox.event_mapper import EventMapper
-from src.tariffication.adapters.outbox.events import (
+from src.tariffication.adapters.outbox.events.additional_transport_expense_created import (
     AdditionalTransportExpenseCreatedOutboxEventSchema,
-    DeliveryRateCreatedOutboxEventSchema,
-    DeliveryRateExpiredOutboxEventSchema,
-    DeliveryRateStatusChangedOutboxEventSchema,
-    DeliveryRateUpdatedOutboxEventSchema,
 )
+from src.tariffication.adapters.outbox.events.delivery_rate_created import DeliveryRateCreatedOutboxEventSchema
+from src.tariffication.adapters.outbox.events.delivery_rate_expired import DeliveryRateExpiredOutboxEventSchema
+from src.tariffication.adapters.outbox.events.delivery_rate_status_changed import (
+    DeliveryRateStatusChangedOutboxEventSchema,
+)
+from src.tariffication.adapters.outbox.events.delivery_rate_updated import DeliveryRateUpdatedOutboxEventSchema
+from src.tariffication.adapters.outbox.events.product_group_created import ProductGroupCreatedOutboxEventSchema
 from src.tariffication.domain.additional_transport_expenses.services.create.domain_event import (
     AdditionalTransportExpenseCreatedDomainEvent,
 )
@@ -23,6 +26,7 @@ from src.tariffication.domain.delivery_rate.services.expire_delivery_rates.domai
 from src.tariffication.domain.delivery_rate.services.update_delivery_rate.domain_event import (
     DeliveryRateUpdatedDomainEvent,
 )
+from src.tariffication.domain.product_groups.services.create.domain_event import ProductGroupCreatedDomainEvent
 
 
 event_mapper = EventMapper()
@@ -41,6 +45,10 @@ event_mapper.register_event(
 event_mapper.register_event(
     event=DeliveryRateExpiredDomainEvent,
     schemas=[DeliveryRateExpiredOutboxEventSchema],
+)
+event_mapper.register_event(
+    event=ProductGroupCreatedDomainEvent,
+    schemas=[ProductGroupCreatedOutboxEventSchema],
 )
 event_mapper.register_event(
     event=AdditionalTransportExpenseCreatedDomainEvent,
