@@ -71,6 +71,9 @@ class User(Base):
         lazy='noload',
     )
 
+    def __str__(self) -> str:
+        return self.email
+
 
 class Role(Base):
     __table_args__ = ({'schema': 'users'},)
@@ -82,6 +85,9 @@ class Role(Base):
         back_populates='roles',
         lazy='noload',
     )
+
+    def __str__(self) -> str:
+        return self.name
 
 
 class Permission(Base):
@@ -98,6 +104,9 @@ class Permission(Base):
         back_populates='permissions',
         lazy='noload',
     )
+
+    def __str__(self) -> str:
+        return self.code
 
 
 class Session(Base):
@@ -132,3 +141,6 @@ class Session(Base):
         index=True,
     )
     user: Mapped[User] = relationship(back_populates='sessions', lazy='noload')
+
+    def __str__(self) -> str:
+        return f'{self.token} ({self.status})'
