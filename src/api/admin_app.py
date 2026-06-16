@@ -66,3 +66,4 @@ class AdminAPIApplication:
             base_url=settings.admin_site.admin_api_prefix,
         )
         admin_app.register_domain(domain='tariffication')
+        admin_app.register_domain(domain='users')
