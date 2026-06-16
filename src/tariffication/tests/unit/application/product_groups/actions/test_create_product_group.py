@@ -105,19 +105,17 @@ class TestCreateProductGroupAction:
             nomenclature_ids=(1,),
             parent_id=1,
         )
-        self.repo.objects = [
-            ProductGroupRepoOutput(
-                id=1,
-                name=cmd.name,
-                is_all_products_required=False,
-                parent_id=cmd.parent_id,
-                is_external=False,
-                is_archived=False,
-                guid=uuid.uuid4(),
-                created_at=datetime.utcnow(),
-                nomenclature_ids=(1,),
-            ),
-        ]
+        self.repo.objects[1] = ProductGroupRepoOutput(
+            id=1,
+            name=cmd.name,
+            is_all_products_required=False,
+            parent_id=cmd.parent_id,
+            is_external=False,
+            is_archived=False,
+            guid=uuid.uuid4(),
+            created_at=datetime.utcnow(),
+            nomenclature_ids=(1,),
+        )
         self.nomenclatures = [1, 2, 3]
 
         # act

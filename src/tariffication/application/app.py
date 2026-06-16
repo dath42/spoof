@@ -26,6 +26,10 @@ from src.tariffication.domain.additional_transport_expenses.services.create.serv
 )
 from src.tariffication.application.product_groups.actions.create.action import CreateProductGroupAction
 from src.tariffication.application.product_groups.actions.create.command import CreateProductGroupCommand
+from src.tariffication.application.product_groups.actions.create.action import CreateProductGroupAction
+from src.tariffication.application.product_groups.actions.create.command import CreateProductGroupCommand
+from src.tariffication.application.product_groups.actions.update.action import UpdateProductGroupAction
+from src.tariffication.application.product_groups.actions.update.command import UpdateProductGroupCommand
 from src.tariffication.domain.delivery_rate.repo import DeliveryRatesAbstractRepo
 from src.tariffication.domain.delivery_rate.services.change_status.service import ChangeDeliveryRateStatusDomainService
 from src.tariffication.domain.delivery_rate.services.create_delivery_rate.service import CreateDeliveryRateDomainService
@@ -35,6 +39,7 @@ from src.tariffication.domain.delivery_rate.services.expire_delivery_rates.servi
 from src.tariffication.domain.delivery_rate.services.update_delivery_rate.service import UpdateDeliveryRateDomainService
 from src.tariffication.domain.product_groups.repo import ProductGroupsAbstractRepo
 from src.tariffication.domain.product_groups.services.create.service import CreateProductGroupDomainService
+from src.tariffication.domain.product_groups.services.update.service import UpdateProductGroupDomainService
 
 
 class TarifficationApplication(AbstractApplication):
@@ -119,5 +124,23 @@ class TarifficationApplication(AbstractApplication):
                 outbox=self.outbox,
                 logger=self.logger,
                 domain_service=CreateProductGroupDomainService(repo=self.product_groups_repo),
+            ),
+        )
+        self.register_command_action(
+            cmd_type=CreateProductGroupCommand,
+            action=CreateProductGroupAction(
+                uow=self.uow,
+                outbox=self.outbox,
+                logger=self.logger,
+                domain_service=CreateProductGroupDomainService(repo=self.product_groups_repo),
+            ),
+        )
+        self.register_command_action(
+            cmd_type=UpdateProductGroupCommand,
+            action=UpdateProductGroupAction(
+                uow=self.uow,
+                outbox=self.outbox,
+                logger=self.logger,
+                domain_service=UpdateProductGroupDomainService(repo=self.product_groups_repo),
             ),
         )

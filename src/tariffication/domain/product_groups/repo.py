@@ -2,15 +2,27 @@ from abc import abstractmethod
 
 from src.shared_kernel.domain.abstract_repo import AbstractRepo
 from src.shared_kernel.domain.dto.repo_dto import ObjectsExistRepoOutput
-from src.tariffication.domain.product_groups.repo_dto import CreateProductGroupRepoInput, ProductGroupRepoOutput
+from src.tariffication.domain.product_groups.repo_dto import (
+    CreateProductGroupRepoInput,
+    ProductGroupRepoOutput,
+    UpdateProductGroupRepoInput,
+    UpdateProductGroupRepoOutput,
+)
 
 
 class ProductGroupsAbstractRepo(AbstractRepo):
     """Абстрактный репозиторий групп товаров"""
 
+    async def get_by_id(self, product_group_id: int) -> ProductGroupRepoOutput:
+        """Получение группы товаров по id"""
+
     @abstractmethod
     async def create(self, dto: CreateProductGroupRepoInput) -> ProductGroupRepoOutput:
         """Создание группы товаров"""
+
+    @abstractmethod
+    async def update(self, dto: UpdateProductGroupRepoInput) -> UpdateProductGroupRepoOutput:
+        """Обновление группы товаров"""
 
     @abstractmethod
     async def is_product_group_with_parent_and_nomenclatures_exists(

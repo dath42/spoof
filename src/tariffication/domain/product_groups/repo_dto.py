@@ -15,6 +15,29 @@ class CreateProductGroupRepoInput(RepoInput):
 
 
 @dataclass(frozen=True)
+class UpdateProductGroupRepoInput(RepoInput):
+    id: int
+    name: str | None
+    is_all_products_required: bool | None
+    parent_id: int | None
+    is_archived: bool | None
+    nomenclature_ids: tuple[int, ...] | None
+
+
+@dataclass(frozen=True)
+class UpdateProductGroupRepoOutput(RepoOutput):
+    id: int
+    name: str | None
+    is_all_products_required: bool | None
+    parent_id: int | None
+    is_external: bool | None
+    is_archived: bool | None
+    guid: UUID | None
+    updated_at: datetime
+    nomenclature_ids: list[int]
+
+
+@dataclass(frozen=True)
 class ProductGroupRepoOutput(RepoOutput):
     id: int
     name: str
