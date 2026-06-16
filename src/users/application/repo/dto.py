@@ -29,23 +29,21 @@ class LoginRepoInput(RepoInput):
 
 @dataclass(frozen=True)
 class DigitalProfileRepoOutput(RepoOutput):
-    department: str | None
-    description: str | None
     email: str
-    position: str | None
-    exp: int | None
-    first_name: str | None
-    iat: int | None
-    last_name: str | None
-    patronymic: str | None
-    phone: str | None
     refresh_token: str
-    sid: str | None
-    status: str | None
-    timezone: str | None
-    tn_id: str | None
-    win_account_name: str | None
-    exp: int | None
+    exp: int
+    iat: int
+    department: str | None = None
+    first_name: str | None = None
+    last_name: str | None = None
+    description: str | None = None
+    position: str | None = None
+    patronymic: str | None = None
+    phone: str | None = None
+    sid: str | None = None
+    status: str | None = None
+    timezone: str | None = None
+    tn_id: str | None = None
 
 
 @dataclass(frozen=True)
