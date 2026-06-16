@@ -23,10 +23,8 @@ class Action(AsyncCheckRulesMixin[AbstractApplicationRule]):
         self,
         uow: AbstractUnitOfWork,
         logger: AbstractLogger,
-        config: Config | None = None,
     ):
         self.logger = logger
-        self.config = config
         self.uow = uow
 
 
@@ -43,7 +41,8 @@ class AbstractCommandAction[DomainServiceType: AbstractDomainService, ConfigType
     ):
         self.outbox = outbox
         self.domain_service = domain_service
-        super().__init__(uow=uow, logger=logger, config=config)
+        self.config = config
+        super().__init__(uow=uow, logger=logger)
 
     async def save_events(self, events: list[DomainEvent]):
         await self.outbox.add(events=events)
@@ -66,7 +65,8 @@ class AbstractQueryAction[RepoType: AbstractRepo, ConfigType: Config | None](Act
         config: ConfigType = None,
     ):
         self.repo = repo
-        super().__init__(uow=uow, logger=logger, config=config)
+        self.config = config
+        super().__init__(uow=uow, logger=logger)
 
     async def read(self, *, query: Query) -> Result:
         return await self.execute_query(query=query)

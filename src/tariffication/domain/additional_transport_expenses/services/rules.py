@@ -1,7 +1,7 @@
 from typing import Any
 
 from src.shared_kernel.domain.abstract_rules import AbstractDomainServiceRule
-from src.shared_kernel.domain.exceptions import AlreadyExistsException, NotFoundException
+from src.shared_kernel.domain.exceptions import AlreadyExistsException, InvalidDataException, NotFoundException
 from src.tariffication.domain.additional_transport_expenses.repo import AdditionalTransportExpensesAbstractRepo
 from src.tariffication.domain.additional_transport_expenses.repo_dto import (
     CheckAdditionalTransportExpenseExistsRepoInput,
@@ -85,6 +85,26 @@ class ParentExists(AbstractDomainServiceRule):
     async def is_broken(self) -> bool:
         result = await self.repo.parent_exists(self.id_)
         return not result.is_exist
+
+
+class ParentNestedDepthNotExceeded(AbstractDomainServiceRule):
+    exception_class = InvalidDataException
+    exception_code = 'PARENT_NESTED_DEPTH_NOT_EXCEEDED'
+    message = 'Вложенность папки превышает допустимое значение.'
+
+    def __init__(self, parent_nested_depth: int, max_nested_depth: int):
+        self.parent_nested_depth = parent_nested_depth
+        self.max_nested_depth = max_nested_depth
+
+    @property
+    def details(self) -> dict[str, Any]:
+        return {
+            'parent_nested_depth': self.parent_nested_depth,
+            'max_nested_depth': self.max_nested_depth,
+        }
+
+    async def is_broken(self) -> bool:
+        return self.parent_nested_depth > self.max_nested_depth
 
 
 class NomenclatureExists(AbstractDomainServiceRule):

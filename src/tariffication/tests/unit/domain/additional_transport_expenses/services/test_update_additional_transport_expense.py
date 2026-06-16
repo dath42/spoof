@@ -72,7 +72,7 @@ class TestUpdateAdditionalTransportExpenseDomainService:
 
         repo_dto = additional_transport_expenses_in_memory_repo.updated_objects[expense_id]
         created_dto = additional_transport_expenses_in_memory_repo.created_objects[expense_id]
-        domain_event = result.events[0]
+        domain_event: AdditionalTransportExpenseUpdatedDomainEvent = result.events[0]
         assert domain_event.id == expense_id
         assert domain_event.created_at is not None
         assert domain_event.updated_at is not None
@@ -118,7 +118,7 @@ class TestUpdateAdditionalTransportExpenseDomainService:
         assert repo_dto.is_archived is True
         assert repo_dto.vehicle_type == argument.vehicle_type
 
-        domain_event = result.events[0]
+        domain_event: AdditionalTransportExpenseUpdatedDomainEvent = result.events[0]
         assert domain_event.id == expense_id
         assert domain_event.created_at is not None
         assert domain_event.updated_at is not None

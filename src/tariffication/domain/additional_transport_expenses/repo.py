@@ -5,8 +5,11 @@ from src.shared_kernel.domain.dto.repo_dto import ObjectsExistRepoOutput
 from src.tariffication.domain.additional_transport_expenses.repo_dto import (
     CheckAdditionalTransportExpenseExistsRepoInput,
     CheckAdditionalTransportExpenseExistsRepoOutput,
+    CreateAdditionalTransportExpenseParentRepoInput,
+    CreateAdditionalTransportExpenseParentRepoOutput,
     CreateAdditionalTransportExpenseRepoInput,
     CreateAdditionalTransportExpenseRepoOutput,
+    GetParentRepoOutput,
     UpdateAdditionalTransportExpenseRepoInput,
     UpdateAdditionalTransportExpenseRepoOutput,
 )
@@ -28,6 +31,17 @@ class AdditionalTransportExpensesAbstractRepo(AbstractRepo):
         input: UpdateAdditionalTransportExpenseRepoInput,
     ) -> UpdateAdditionalTransportExpenseRepoOutput:
         """Обновление Доп расхода по транспорту"""
+
+    @abstractmethod
+    async def create_parent(
+        self,
+        input: CreateAdditionalTransportExpenseParentRepoInput,
+    ) -> CreateAdditionalTransportExpenseParentRepoOutput:
+        """Создание папки для Доп расходов по транспорту"""
+
+    @abstractmethod
+    async def get_parent_by_id(self, id_: int, *, with_children_lock: bool) -> GetParentRepoOutput:
+        """Получение папки для Доп расходов по транспорту по ID"""
 
     @abstractmethod
     async def additional_transport_expense_exists_by_fields(

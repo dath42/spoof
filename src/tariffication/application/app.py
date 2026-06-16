@@ -1,3 +1,4 @@
+from src.config import settings
 from src.shared_kernel.application.abstract_logger import AbstractLogger
 from src.shared_kernel.application.abstract_unit_of_work import AbstractUnitOfWork
 from src.shared_kernel.application.app import AbstractApplication
@@ -14,6 +15,13 @@ from src.tariffication.application.additional_transport_expenses.actions.update.
 from src.tariffication.application.additional_transport_expenses.actions.update.command import (
     UpdateAdditionalTransportExpenseCommand,
 )
+from src.tariffication.application.additional_transport_expenses.actions.create_parent.action import (
+    CreateAdditionalTransportExpenseParentAction,
+)
+from src.tariffication.application.additional_transport_expenses.actions.create_parent.command import (
+    CreateAdditionalTransportExpenseParentCommand,
+)
+from src.tariffication.application.config import TarifficationApplicationConfig
 from src.tariffication.application.delivery_rate.actions.change_delivery_rate_status.action import (
     ChangeDeliveryRateStatusAction,
 )
@@ -36,6 +44,13 @@ from src.tariffication.domain.additional_transport_expenses.services.create.serv
 )
 from src.tariffication.domain.additional_transport_expenses.services.update.service import (
     UpdateAdditionalTransportExpenseDomainService,
+)
+from src.tariffication.domain.additional_transport_expenses.repo import AdditionalTransportExpensesAbstractRepo
+from src.tariffication.domain.additional_transport_expenses.services.create.service import (
+    CreateAdditionalTransportExpenseDomainService,
+)
+from src.tariffication.domain.additional_transport_expenses.services.create_parent.service import (
+    CreateAdditionalTransportExpenseParentDomainService,
 )
 from src.tariffication.domain.delivery_rate.repo import DeliveryRatesAbstractRepo
 from src.tariffication.domain.delivery_rate.services.change_status.service import ChangeDeliveryRateStatusDomainService
@@ -159,6 +174,20 @@ class TarifficationApplication(AbstractApplication):
                 logger=self.logger,
                 domain_service=UpdateAdditionalTransportExpenseDomainService(
                     repo=self.additional_transport_expenses_repo,
+                ),
+            ),
+        )
+        self.register_command_action(
+            cmd_type=CreateAdditionalTransportExpenseParentCommand,
+            action=CreateAdditionalTransportExpenseParentAction(
+                uow=self.uow,
+                outbox=self.outbox,
+                logger=self.logger,
+                domain_service=CreateAdditionalTransportExpenseParentDomainService(
+                    repo=self.additional_transport_expenses_repo,
+                ),
+                config=TarifficationApplicationConfig(
+                    max_nesting_depth=settings.tariffication_dictionaries.max_nesting_depth,
                 ),
             ),
         )
