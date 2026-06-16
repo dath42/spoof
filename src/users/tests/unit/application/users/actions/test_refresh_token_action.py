@@ -64,7 +64,6 @@ class TestRefreshTokenAction:
             status=None,
             timezone=None,
             tn_id=str(uuid4()),
-            win_account_name=None,
         )
 
         cmd = RefreshTokenCommand(user_id=user_id)

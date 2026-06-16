@@ -59,7 +59,6 @@ class TestLoginAction:
             status=None,
             timezone=None,
             tn_id=str(uuid4()),
-            win_account_name=None,
         )
 
         cmd = LoginCommand(code=code, redirect_uri='https://example.com')
@@ -100,7 +99,6 @@ class TestLoginAction:
             status=None,
             timezone=None,
             tn_id=str(uuid4()),
-            win_account_name=None,
         )
         cmd = LoginCommand(code=code, redirect_uri='https://example.com')
 

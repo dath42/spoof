@@ -30,7 +30,7 @@ login_router = APIRouter()
 )
 async def login_endpoint(
     app_pool: Annotated[AppPool, Depends(get_app_pool)],
-    input_schema: LoginRequest = Depends(),
+    input_schema: LoginRequest,
 ) -> LoginResponse:
     action_result = await app_pool[UsersApplication].call_command_action(cmd=input_schema.to_command())
     return LoginResponse.from_result(obj=action_result)
