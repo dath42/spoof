@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from src.api.web.tariffication.v1.additional_transport_expenses.router import additional_transport_expenses_router_v1
 from src.api.web.tariffication.v1.cartographic_polygons.router import cartographic_polygons_router_v1
+from src.api.web.tariffication.v1.checkpoints.router import checkpoints_router_v1
 from src.api.web.tariffication.v1.delivery_rates.router import delivery_rates_router_v1
 from src.api.web.tariffication.v1.extra_service_use_conditions.router import extra_service_use_conditions_router_v1
 from src.api.web.tariffication.v1.extra_services_rates.router import extra_services_rates_router_v1
@@ -18,6 +19,7 @@ from src.api.web.tariffication.v1.vehicle_types.router import vehicle_types_rout
 tariffication_router_v1 = APIRouter(prefix='/tariffication')
 
 tariffication_router_v1.include_router(additional_transport_expenses_router_v1)
+tariffication_router_v1.include_router(checkpoints_router_v1)
 tariffication_router_v1.include_router(delivery_rates_router_v1)
 tariffication_router_v1.include_router(extra_service_use_conditions_router_v1)
 tariffication_router_v1.include_router(extra_services_rates_router_v1)

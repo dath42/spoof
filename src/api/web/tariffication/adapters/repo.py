@@ -6,6 +6,10 @@ from src.api.web.tariffication.adapters.repositories.cartographic_polygons impor
     CartographicPolygonsForReadAlchemyRepo,
     CartographicPolygonsForReadInMemoryRepo,
 )
+from src.api.web.tariffication.adapters.repositories.checkpoints import (
+    CheckpointsForReadAlchemyRepo,
+    CheckpointsForReadInMemoryRepo,
+)
 from src.api.web.tariffication.adapters.repositories.delivery_rates import (
     DeliveryRatesForReadAlchemyRepo,
     DeliveryRatesForReadInMemoryRepo,
@@ -34,6 +38,7 @@ from src.shared_kernel.adapters.repo import AlchemyBaseRepo
 
 
 class TarifficationForReadAlchemyRepo(
+    CheckpointsForReadAlchemyRepo,
     RailwayStationsForReadAlchemyRepo,
     NomenclaturesForReadAlchemyRepo,
     CartographicPolygonsForReadAlchemyRepo,
@@ -48,6 +53,7 @@ class TarifficationForReadAlchemyRepo(
 
 
 class TarifficationForReadInMemoryRepo(
+    CheckpointsForReadInMemoryRepo,
     RailwayStationsForReadInMemoryRepo,
     NomenclaturesForReadInMemoryRepo,
     CartographicPolygonsForReadInMemoryRepo,

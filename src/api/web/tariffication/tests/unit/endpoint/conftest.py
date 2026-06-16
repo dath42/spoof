@@ -45,6 +45,7 @@ def tariffication_for_read_repo():
     repo.cartographic_polygons.clear()
     repo.product_groups.clear()
     repo.delivery_rates.clear()
+    repo.checkpoints.clear()
     repo.delivery_rate_details.clear()
 
 
