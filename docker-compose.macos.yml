@@ -59,6 +59,10 @@ services:
     <<: *app-common
     command: uv run inbox tariffication
 
+  tariffication-failed-inbox:
+    <<: *app-common
+    command: uv run failed-inbox tariffication
+
   tariffication-subscriber:
     <<: *app-common
     command: uv run subscriber tariffication

@@ -200,6 +200,24 @@ def inbox(
 
 
 @pytest.fixture
+def inbox_dlq(
+    in_memory_repo: ReceivedTarifficationInboxInMemoryRepo,
+    in_memory_uow: AsyncInMemoryUnitOfWork,
+    queue_mapper: QueueMapper,
+) -> Inbox:
+    return Inbox(
+        logger=StubLogger(),
+        uow=in_memory_uow,
+        repo=in_memory_repo,
+        queue_mapper=queue_mapper,
+        broker_url='amqp://guest:guest@127.0.0.1:5672/%2F',
+        exchange_name='pytest.inbox',
+        prefetch_count=1,
+        is_dlq_mode=True,
+    )
+
+
+@pytest.fixture
 def inbox_event_subscriber(
     in_memory_repo: ReceivedTarifficationInboxInMemoryRepo,
     in_memory_uow: AsyncInMemoryUnitOfWork,

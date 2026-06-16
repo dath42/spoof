@@ -8,7 +8,7 @@ from src.shared_kernel.application.command import Command
 
 @dataclass(frozen=True)
 class QueueDefinition:
-    routing_keys: list[str]
+    routing_keys: tuple[str, ...]
     domain: str
     cmd: type[Command]
     payload_schema: type[AbstractInboxEventPayloadSchema]

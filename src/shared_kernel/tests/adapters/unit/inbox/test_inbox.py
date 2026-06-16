@@ -6,10 +6,12 @@ from unittest.mock import AsyncMock
 import orjson
 import pytest
 
+from src.shared_kernel.adapters.inbox.exceptions import InboxEventAlreadyExistsException
 from src.shared_kernel.adapters.inbox.inbox import Inbox
 from src.shared_kernel.adapters.inbox.queue_mapper import QueueMapper
 from src.shared_kernel.adapters.inbox.schemas import InboxRMQMessage
 from src.shared_kernel.application.enums import InboxOutboxEventTypesEnum
+from src.shared_kernel.domain.exceptions import RepoException
 from src.tariffication.adapters.inbox.repo import ReceivedTarifficationInboxInMemoryRepo
 
 
@@ -60,6 +62,208 @@ class TestInbox:
         with pytest.raises(ValueError, match='Нет очередей для обработки'):
             inbox._define_queues([])
 
+    def test_get_dlq_name__queue_name__returns_name_with_dlq_suffix(self) -> None:
+        # arrange
+        queue_name = 'pytest.sample_action'
+
+        # act
+        dlq_name = Inbox._get_dlq_name(queue_name)
+
+        # assert
+        assert dlq_name == f'{queue_name}{Inbox.DLQ_NAME_SUFFIX}'
+
+    def test_get_retry_count__no_retry_header__returns_none(
+        self,
+        inbox: Inbox,
+        rmq_message_factory,
+    ) -> None:
+        # arrange
+        message = rmq_message_factory()
+
+        # act
+        retry_count = inbox._get_retry_count(message)
+
+        # assert
+        assert retry_count == 0
+
+    def test_get_retry_count__retry_header_present__returns_int_value(
+        self,
+        inbox: Inbox,
+        rmq_message_factory,
+    ) -> None:
+        # arrange
+        message = rmq_message_factory(headers={Inbox.RETRY_COUNT_HEADER: 3})
+
+        # act
+        retry_count = inbox._get_retry_count(message)
+
+        # assert
+        assert retry_count == 4
+
+    def test_build_dlx_headers__existing_headers__sets_retry_count(
+        self,
+        inbox: Inbox,
+    ) -> None:
+        # arrange
+        headers = {'correlation_id': 'cid-1'}
+
+        # act
+        dlx_headers = inbox._build_dlx_headers(headers, retry_count=2)
+
+        # assert
+        assert dlx_headers['correlation_id'] == 'cid-1'
+        assert dlx_headers[Inbox.RETRY_COUNT_HEADER] == 2
+
+    @pytest.mark.asyncio
+    async def test_declare_queue__dlq_mode_disabled__declares_queue_with_dead_letter_exchange(
+        self,
+        inbox: Inbox,
+    ) -> None:
+        # arrange
+        inbox._define_queues([self.INBOX_UNIT_SAMPLE_ACTION])
+        fake_channel = AsyncMock()
+        fake_queue = AsyncMock()
+        fake_channel.declare_queue = AsyncMock(return_value=fake_queue)
+        inbox._channel = fake_channel
+        inbox._exchange = AsyncMock()
+        inbox._dlx_exchange = AsyncMock()
+        queue_definition = inbox._queue_definitions[0]
+
+        # act
+        declared_queue = await inbox._declare_queue(queue_definition=queue_definition)
+
+        # assert
+        fake_channel.declare_queue.assert_awaited_once_with(
+            name=queue_definition.get_name(),
+            durable=True,
+            arguments={'x-dead-letter-exchange': inbox._dlx_exchange_name},
+        )
+        fake_queue.bind.assert_awaited()
+        bind_exchange = fake_queue.bind.await_args.args[0]
+        assert bind_exchange is inbox._exchange
+        assert declared_queue is fake_queue
+
+    @pytest.mark.asyncio
+    async def test_declare_queue__dlq_mode_enabled__declares_dlq_queue_and_binds_to_dlx_exchange(
+        self,
+        inbox_dlq: Inbox,
+    ) -> None:
+        # arrange
+        inbox_dlq._define_queues([self.INBOX_UNIT_SAMPLE_ACTION])
+        fake_channel = AsyncMock()
+        fake_queue = AsyncMock()
+        fake_channel.declare_queue = AsyncMock(return_value=fake_queue)
+        inbox_dlq._channel = fake_channel
+        inbox_dlq._exchange = AsyncMock()
+        inbox_dlq._dlx_exchange = AsyncMock()
+        queue_definition = inbox_dlq._queue_definitions[0]
+
+        # act
+        declared_queue = await inbox_dlq._declare_queue(queue_definition=queue_definition)
+
+        # assert
+        fake_channel.declare_queue.assert_awaited_once_with(
+            name=Inbox._get_dlq_name(queue_definition.get_name()),
+            durable=True,
+        )
+        fake_queue.bind.assert_awaited()
+        bind_exchange = fake_queue.bind.await_args.args[0]
+        assert bind_exchange is inbox_dlq._dlx_exchange
+        assert declared_queue is fake_queue
+
+    @pytest.mark.asyncio
+    async def test_publish_to_dlx__dlx_exchange_initialized__publishes_message_with_retry_count(
+        self,
+        inbox: Inbox,
+        rmq_message_factory,
+    ) -> None:
+        # arrange
+        message = rmq_message_factory(headers={'correlation_id': 'cid-1'})
+        inbox._dlx_exchange = AsyncMock()
+
+        # act
+        await inbox._publish_to_dlx(message=message, retry_count=2)
+
+        # assert
+        inbox._dlx_exchange.publish.assert_awaited_once()
+        publish_call = inbox._dlx_exchange.publish.await_args
+        published_message = publish_call.args[0]
+        assert publish_call.kwargs['routing_key'] == message.routing_key
+        assert published_message.body == message.body
+        assert published_message.headers[Inbox.RETRY_COUNT_HEADER] == 2
+        assert published_message.headers['correlation_id'] == 'cid-1'
+
+    @pytest.mark.asyncio
+    async def test_publish_to_dlx__dlx_exchange_not_initialized__raises_runtime_error(
+        self,
+        inbox: Inbox,
+        rmq_message_factory,
+    ) -> None:
+        # arrange
+        message = rmq_message_factory()
+        inbox._dlx_exchange = None
+
+        # act & assert
+        with pytest.raises(RuntimeError, match='DLX exchange не инициализирован'):
+            await inbox._publish_to_dlx(message=message, retry_count=1)
+
+    @pytest.mark.asyncio
+    async def test_handle_repo_failure__retry_count_below_max__publishes_to_dlx_and_acks_message(
+        self,
+        inbox: Inbox,
+        rmq_message_factory,
+    ) -> None:
+        # arrange
+        message = rmq_message_factory()
+        inbox._max_retries = 5
+        inbox._dlx_exchange = AsyncMock()
+
+        # act
+        await inbox._handle_repo_failure(message=message, retry_count=3)
+
+        # assert
+        inbox._dlx_exchange.publish.assert_awaited_once()
+        message.ack.assert_awaited_once()
+        message.nack.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_handle_repo_failure__retry_count_exceeds_max__nacks_message_without_requeue(
+        self,
+        inbox: Inbox,
+        rmq_message_factory,
+    ) -> None:
+        # arrange
+        message = rmq_message_factory()
+        inbox._max_retries = 5
+        inbox._dlx_exchange = AsyncMock()
+
+        # act
+        await inbox._handle_repo_failure(message=message, retry_count=6)
+
+        # assert
+        inbox._dlx_exchange.publish.assert_not_awaited()
+        message.nack.assert_awaited_once_with(requeue=False)
+        message.ack.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_handle_repo_failure__publish_raises__nacks_message_with_requeue(
+        self,
+        inbox: Inbox,
+        rmq_message_factory,
+    ) -> None:
+        # arrange
+        message = rmq_message_factory()
+        inbox._max_retries = 5
+        inbox._dlx_exchange = AsyncMock()
+        inbox._dlx_exchange.publish = AsyncMock(side_effect=RuntimeError('publish failed'))
+
+        # act
+        await inbox._handle_repo_failure(message=message, retry_count=1)
+
+        # assert
+        message.nack.assert_awaited_once_with(requeue=True)
+        message.ack.assert_not_awaited()
+
     @pytest.mark.asyncio
     async def test_handle_message__process_succeeds__acks_message(
         self,
@@ -79,7 +283,7 @@ class TestInbox:
         message.nack.assert_not_awaited()
 
     @pytest.mark.asyncio
-    async def test_handle_message__process_raises__nacks_message(
+    async def test_handle_message__process_raises_non_repo_exception__nacks_message_without_requeue(
         self,
         inbox: Inbox,
         rmq_message_factory,
@@ -92,7 +296,88 @@ class TestInbox:
         await inbox._handle_message(message)
 
         # assert
-        message.nack.assert_awaited_once()
+        message.nack.assert_awaited_once_with(requeue=False)
+        message.ack.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_handle_message__process_raises_repo_exception__publishes_to_dlx_and_acks_message(
+        self,
+        inbox: Inbox,
+        rmq_message_factory,
+    ) -> None:
+        # arrange
+        message = rmq_message_factory()
+        inbox._max_retries = 5
+        inbox._dlx_exchange = AsyncMock()
+        inbox._process_message = AsyncMock(side_effect=RepoException('db error'))
+
+        # act
+        await inbox._handle_message(message)
+
+        # assert
+        inbox._dlx_exchange.publish.assert_awaited_once()
+        published_message = inbox._dlx_exchange.publish.await_args.args[0]
+        assert published_message.headers[Inbox.RETRY_COUNT_HEADER] == 0
+        message.ack.assert_awaited_once()
+        message.nack.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_handle_message__process_raises_repo_exception_with_retry_header__increments_retry_count(
+        self,
+        inbox: Inbox,
+        rmq_message_factory,
+    ) -> None:
+        # arrange
+        message = rmq_message_factory(headers={Inbox.RETRY_COUNT_HEADER: 2})
+        inbox._max_retries = 5
+        inbox._dlx_exchange = AsyncMock()
+        inbox._process_message = AsyncMock(side_effect=RepoException('db error'))
+
+        # act
+        await inbox._handle_message(message)
+
+        # assert
+        published_message = inbox._dlx_exchange.publish.await_args.args[0]
+        assert published_message.headers[Inbox.RETRY_COUNT_HEADER] == 3
+        message.ack.assert_awaited_once()
+
+    @pytest.mark.asyncio
+    async def test_handle_message__process_raises_repo_exception_with_max_retries_exceeded__nacks_without_requeue(
+        self,
+        inbox: Inbox,
+        rmq_message_factory,
+    ) -> None:
+        # arrange
+        message = rmq_message_factory(headers={Inbox.RETRY_COUNT_HEADER: 5})
+        inbox._max_retries = 5
+        inbox._dlx_exchange = AsyncMock()
+        inbox._process_message = AsyncMock(side_effect=RepoException('db error'))
+
+        # act
+        await inbox._handle_message(message)
+
+        # assert
+        inbox._dlx_exchange.publish.assert_not_awaited()
+        message.nack.assert_awaited_once_with(requeue=False)
+        message.ack.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_handle_message__process_raises_inbox_event_already_exists__nacks_message_without_requeue(
+        self,
+        inbox: Inbox,
+        rmq_message_factory,
+    ) -> None:
+        # arrange
+        message = rmq_message_factory()
+        inbox._process_message = AsyncMock(
+            side_effect=InboxEventAlreadyExistsException('duplicate'),
+        )
+
+        # act
+        await inbox._handle_message(message)
+
+        # assert
+        message.nack.assert_awaited_once_with(requeue=False)
         message.ack.assert_not_awaited()
 
     def test_build_message__valid_message__returns_inbox_rmq_message(
