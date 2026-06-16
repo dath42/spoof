@@ -10,6 +10,6 @@ class CreateProductGroupRequest(ProductGroupPayloadSchema, InputSchema):
         return CreateProductGroupCommand(
             name=self.name,
             is_all_products_in_group_required=self.is_all_products_in_group_required,
-            nomenclature_ids=self.nomenclature_ids,
+            nomenclature_ids=tuple(self.nomenclature_ids) if self.nomenclature_ids else None,
             parent_id=self.parent_id,
         )
