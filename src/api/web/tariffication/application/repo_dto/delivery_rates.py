@@ -2,12 +2,20 @@ from __future__ import annotations
 
 import datetime as dt
 from dataclasses import dataclass
+from decimal import Decimal
 
 from src.api.web.tariffication.application.actions.get_delivery_rates.sorting_enum import DeliveryRateSortingEnum
+from src.api.web.tariffication.common_enums import LoadingPlaceTypesEnum
 from src.shared_kernel.application.pagination import PageSizePagination
 from src.shared_kernel.domain.dto.repo_dto import RepoInput, RepoOutput
+from src.shared_kernel.domain.enums import VATEnum
 from src.shared_kernel.domain.finance.currency import CurrencyEnum
-from src.tariffication.domain.enums import StatusesEnum, TransportationTypesEnum
+from src.tariffication.domain.enums import (
+    DeliveryRulesEnum,
+    StatusesEnum,
+    TimeControlTypesEnum,
+    TransportationTypesEnum,
+)
 
 
 @dataclass(frozen=True)
@@ -51,3 +59,59 @@ class GetDeliveryRatesRepoInput(RepoInput):
 class GetDeliveryRatesRepoOutput(RepoOutput):
     delivery_rates: tuple[DeliveryRateRepoOutputDTO, ...]
     total_count: int
+
+
+@dataclass(frozen=True)
+class GetDeliveryRateRepoInput(RepoInput):
+    id: int
+
+
+@dataclass(frozen=True)
+class LoadingPlaceRepoOutputDTO:
+    id: int
+    name: str
+    type: LoadingPlaceTypesEnum
+
+
+@dataclass(frozen=True)
+class DirectionCostProductGroupRepoOutputDTO:
+    id: int
+    name: str
+
+
+@dataclass(frozen=True)
+class DirectionCostVehicleTypeRepoOutputDTO:
+    id: int
+    name: str
+
+
+@dataclass(frozen=True)
+class DirectionCostRepoOutputDTO:
+    id: int
+    loading_place: LoadingPlaceRepoOutputDTO
+    region: str
+    product_groups: tuple[DirectionCostProductGroupRepoOutputDTO, ...]
+    customer_delivery_cost: Decimal
+    expeditor_delivery_cost: Decimal
+    vat: VATEnum
+    gross_weight: int
+    search_time: Decimal
+    delivery_time: Decimal
+    vehicle_type: DirectionCostVehicleTypeRepoOutputDTO
+
+
+@dataclass(frozen=True)
+class GetDeliveryRateRepoOutput(RepoOutput):
+    id: int
+    loading_places: tuple[LoadingPlaceRepoOutputDTO, ...]
+    period_start_at: dt.datetime
+    period_end_at: dt.datetime | None
+    time_control_type: TimeControlTypesEnum
+    delivery_rule: DeliveryRulesEnum
+    transportation_type: TransportationTypesEnum
+    currency: CurrencyEnum
+    is_sum_with_vat: bool
+    is_time_in_hours: bool
+    comment: str | None
+    direction_costs: tuple[DirectionCostRepoOutputDTO, ...]
+    responsible_person: ResponsiblePersonRepoOutputDTO

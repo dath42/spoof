@@ -38,6 +38,7 @@ def tariffication_repo():
     repo.cartographic_polygons.clear()
     repo.product_groups.clear()
     repo.delivery_rates.clear()
+    repo.delivery_rate_details.clear()
 
 
 @pytest.fixture

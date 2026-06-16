@@ -7,31 +7,51 @@ from sqlalchemy import (
     BinaryExpression,
     exists,
     func,
+    literal,
     or_,
     select,
+    union_all,
 )
-from sqlalchemy.orm import InstrumentedAttribute, contains_eager, load_only
+from sqlalchemy.exc import NoResultFound
+from sqlalchemy.orm import InstrumentedAttribute, contains_eager, load_only, noload
 from sqlalchemy.orm.strategy_options import _AbstractLoad
 
 from src.api.web.tariffication.application.actions.get_delivery_rates.sorting_enum import DeliveryRateSortingEnum
 from src.api.web.tariffication.application.repo_dto.delivery_rates import (
     DeliveryRateRepoOutputDTO,
+    DirectionCostProductGroupRepoOutputDTO,
+    DirectionCostRepoOutputDTO,
+    DirectionCostVehicleTypeRepoOutputDTO,
+    GetDeliveryRateRepoInput,
+    GetDeliveryRateRepoOutput,
     GetDeliveryRatesRepoInput,
     GetDeliveryRatesRepoOutput,
+    LoadingPlaceRepoOutputDTO,
     ResponsiblePersonRepoOutputDTO,
 )
 from src.api.web.tariffication.application.repositories.delivery_rates import DeliveryRatesForReadAbstractRepo
+from src.api.web.tariffication.common_enums import LoadingPlaceTypesEnum
 from src.shared_kernel.adapters.paginator import alchemy_paginator
 from src.shared_kernel.adapters.repo import AlchemyBaseRepo
 from src.shared_kernel.adapters.sorter import alchemy_sorter
 from src.shared_kernel.application.pagination import PageSizePagination
+from src.shared_kernel.domain.exceptions import NotFoundException
 from src.tariffication.adapters.db.models.delivery_rates import (
     DeliveryRate,
+    DirectionCost,
     m2m_delivery_rate_railway_station,
     m2m_delivery_rate_region,
+    m2m_product_group_direction_cost,
 )
-from src.tariffication.adapters.db.models.reference_books import Division
+from src.tariffication.adapters.db.models.reference_books import (
+    Division,
+    ProductGroup,
+    RailwayStation,
+    Region,
+    VehicleType,
+)
 from src.tariffication.adapters.db.models.users import ResponsiblePerson
+from src.tariffication.domain.enums import RegionTypesEnum
 
 
 class DeliveryRatesForReadAlchemyRepo(DeliveryRatesForReadAbstractRepo, AlchemyBaseRepo):
@@ -76,6 +96,350 @@ class DeliveryRatesForReadAlchemyRepo(DeliveryRatesForReadAbstractRepo, AlchemyB
             )
 
         return GetDeliveryRatesRepoOutput(delivery_rates=delivery_rates, total_count=total_count)
+
+    async def get_delivery_rate(self, repo_input: GetDeliveryRateRepoInput) -> GetDeliveryRateRepoOutput:
+        async with self.session_manager.use_session() as session:
+            delivery_rate = await self._fetch_delivery_rate(session=session, delivery_rate_id=repo_input.id)
+            loading_places = await self._fetch_delivery_rate_loading_places(
+                session=session,
+                delivery_rate_id=repo_input.id,
+            )
+            direction_costs = await self._fetch_delivery_rate_direction_costs(
+                session=session,
+                delivery_rate_id=repo_input.id,
+            )
+
+        return self._map_get_delivery_rate(
+            delivery_rate=delivery_rate,
+            loading_places=loading_places,
+            direction_costs=direction_costs,
+        )
+
+    @staticmethod
+    async def _fetch_delivery_rate(session, delivery_rate_id: int) -> DeliveryRate:
+        stmt = (
+            select(DeliveryRate)
+            .where(DeliveryRate.id == delivery_rate_id)
+            .join(DeliveryRate.responsible_person)
+            .join(ResponsiblePerson.division)
+            .options(
+                load_only(
+                    DeliveryRate.id,
+                    DeliveryRate.period_start_at,
+                    DeliveryRate.period_end_at,
+                    DeliveryRate.time_control_type,
+                    DeliveryRate.delivery_rule,
+                    DeliveryRate.transportation_type,
+                    DeliveryRate.currency,
+                    DeliveryRate.is_sum_include_vat,
+                    DeliveryRate.is_time_in_hours,
+                    DeliveryRate.comment,
+                    DeliveryRate.responsible_person_id,
+                ),
+                contains_eager(DeliveryRate.responsible_person).load_only(
+                    ResponsiblePerson.id,
+                    ResponsiblePerson.full_name,
+                ),
+                contains_eager(DeliveryRate.responsible_person)
+                .contains_eager(ResponsiblePerson.division)
+                .load_only(
+                    Division.name,
+                ),
+            )
+        )
+        try:
+            return (await session.scalars(stmt)).one()
+        except NoResultFound as exc:
+            raise NotFoundException(
+                message=f'Тариф доставки id: {delivery_rate_id} не найден.',
+                code='DELIVERY_RATE_NOT_FOUND',
+            ) from exc
+
+    @staticmethod
+    async def _fetch_delivery_rate_loading_places(
+        session,
+        delivery_rate_id: int,
+    ) -> tuple[LoadingPlaceRepoOutputDTO, ...]:
+        regions_stmt = (
+            select(
+                Region.id,
+                Region.name,
+                literal(LoadingPlaceTypesEnum.REGION).label('place_type'),
+            )
+            .join(
+                m2m_delivery_rate_region,
+                m2m_delivery_rate_region.c.region_id == Region.id,
+            )
+            .where(m2m_delivery_rate_region.c.delivery_rate_id == delivery_rate_id)
+        )
+        railway_stations_stmt = (
+            select(
+                RailwayStation.id,
+                RailwayStation.name,
+                literal(LoadingPlaceTypesEnum.RAILWAY_STATION).label('place_type'),
+            )
+            .join(
+                m2m_delivery_rate_railway_station,
+                m2m_delivery_rate_railway_station.c.railway_station_id == RailwayStation.id,
+            )
+            .where(m2m_delivery_rate_railway_station.c.delivery_rate_id == delivery_rate_id)
+        )
+        stmt = union_all(regions_stmt, railway_stations_stmt)
+        return tuple(
+            LoadingPlaceRepoOutputDTO(
+                id=row.id,
+                name=row.name,
+                type=row.place_type,
+            )
+            for row in (await session.execute(stmt)).all()
+        )
+
+    async def _fetch_delivery_rate_direction_costs(
+        self,
+        session,
+        delivery_rate_id: int,
+    ) -> tuple[DirectionCostRepoOutputDTO, ...]:
+        direction_costs_stmt = (
+            select(DirectionCost)
+            .where(DirectionCost.delivery_rate_id == delivery_rate_id)
+            .order_by(DirectionCost.id.asc())
+            .options(
+                load_only(
+                    DirectionCost.id,
+                    DirectionCost.region_id,
+                    DirectionCost.railway_station_id,
+                    DirectionCost.vehicle_type_id,
+                    DirectionCost.customer_delivery_cost,
+                    DirectionCost.expeditor_delivery_cost,
+                    DirectionCost.vat,
+                    DirectionCost.gross_weight,
+                    DirectionCost.search_time,
+                    DirectionCost.delivery_time,
+                ),
+                noload(DirectionCost.region),
+                noload(DirectionCost.railway_station),
+                noload(DirectionCost.vehicle_type),
+                noload(DirectionCost.product_groups),
+            )
+        )
+        direction_costs = tuple(await session.scalars(direction_costs_stmt))
+        if not direction_costs:
+            return ()
+
+        direction_cost_ids = tuple(direction_cost.id for direction_cost in direction_costs)
+        vehicle_type_ids = {direction_cost.vehicle_type_id for direction_cost in direction_costs}
+        railway_station_ids = {
+            direction_cost.railway_station_id
+            for direction_cost in direction_costs
+            if direction_cost.railway_station_id is not None
+        }
+
+        product_groups_by_direction_cost_id = await self._fetch_direction_cost_product_groups(
+            session=session,
+            direction_cost_ids=direction_cost_ids,
+        )
+        vehicle_types_by_id = await self._fetch_direction_cost_vehicle_types(
+            session=session,
+            vehicle_type_ids=vehicle_type_ids,
+        )
+        railway_stations_by_id = await self._fetch_direction_cost_railway_stations(
+            session=session,
+            railway_station_ids=railway_station_ids,
+        )
+        regions_by_id = await self._fetch_regions_lookup(
+            session=session,
+            referenced_region_ids=self._collect_referenced_region_ids(
+                direction_costs=direction_costs,
+                railway_stations_by_id=railway_stations_by_id,
+            ),
+        )
+
+        return tuple[DirectionCostRepoOutputDTO, ...](
+            self._map_direction_cost(
+                direction_cost=direction_cost,
+                product_groups=product_groups_by_direction_cost_id.get(direction_cost.id, ()),
+                vehicle_type=vehicle_types_by_id[direction_cost.vehicle_type_id],
+                railway_station=railway_stations_by_id.get(direction_cost.railway_station_id),
+                regions_by_id=regions_by_id,
+            )
+            for direction_cost in direction_costs
+        )
+
+    @staticmethod
+    async def _fetch_direction_cost_product_groups(
+        session,
+        direction_cost_ids: tuple[int, ...],
+    ) -> dict[int, tuple[DirectionCostProductGroupRepoOutputDTO, ...]]:
+        stmt = (
+            select(
+                m2m_product_group_direction_cost.c.direction_cost_id,
+                ProductGroup.id,
+                ProductGroup.name,
+            )
+            .join(
+                ProductGroup,
+                ProductGroup.id == m2m_product_group_direction_cost.c.product_group_id,
+            )
+            .where(m2m_product_group_direction_cost.c.direction_cost_id.in_(direction_cost_ids))
+            .order_by(ProductGroup.id.asc())
+        )
+        product_groups_by_direction_cost_id: dict[int, list[DirectionCostProductGroupRepoOutputDTO]] = {}
+        for row in (await session.execute(stmt)).all():
+            product_groups_by_direction_cost_id.setdefault(row.direction_cost_id, []).append(
+                DirectionCostProductGroupRepoOutputDTO(
+                    id=row.id,
+                    name=row.name,
+                ),
+            )
+        return {
+            direction_cost_id: tuple(product_groups)
+            for direction_cost_id, product_groups in product_groups_by_direction_cost_id.items()
+        }
+
+    @staticmethod
+    async def _fetch_direction_cost_vehicle_types(
+        session,
+        vehicle_type_ids: set[int],
+    ) -> dict[int, DirectionCostVehicleTypeRepoOutputDTO]:
+        if not vehicle_type_ids:
+            return {}
+        stmt = select(VehicleType.id, VehicleType.name).where(VehicleType.id.in_(vehicle_type_ids))
+        return {
+            row.id: DirectionCostVehicleTypeRepoOutputDTO(id=row.id, name=row.name)
+            for row in (await session.execute(stmt)).all()
+        }
+
+    @staticmethod
+    async def _fetch_direction_cost_railway_stations(
+        session,
+        railway_station_ids: set[int],
+    ) -> dict[int, tuple[int, str]]:
+        if not railway_station_ids:
+            return {}
+        stmt = select(RailwayStation.id, RailwayStation.name, RailwayStation.region_id).where(
+            RailwayStation.id.in_(railway_station_ids),
+        )
+        return {row.id: (row.region_id, row.name) for row in (await session.execute(stmt)).all()}
+
+    @staticmethod
+    def _collect_referenced_region_ids(
+        direction_costs: tuple[DirectionCost, ...],
+        railway_stations_by_id: dict[int, tuple[int, str]],
+    ) -> set[int]:
+        region_ids = {direction_cost.region_id for direction_cost in direction_costs if direction_cost.region_id}
+        region_ids.update(region_id for region_id, _ in railway_stations_by_id.values())
+        return region_ids
+
+    @staticmethod
+    async def _fetch_regions_lookup(
+        session,
+        referenced_region_ids: set[int],
+    ) -> dict[int, tuple[str, RegionTypesEnum | None, int | None]]:
+        parent_region_ids = select(Region.region_id).where(Region.region_id.isnot(None)).distinct()
+        region_filters = [Region.id.in_(parent_region_ids)]
+        if referenced_region_ids:
+            region_filters.append(Region.id.in_(referenced_region_ids))
+
+        rows = (
+            await session.execute(
+                select(Region.id, Region.name, Region.type, Region.region_id)
+                .where(or_(*region_filters))
+                .order_by(Region.id),
+            )
+        ).all()
+        return {row.id: (row.name, row.type, row.region_id) for row in rows}
+
+    @staticmethod
+    def _resolve_region_name(
+        region_id: int | None,
+        regions_by_id: dict[int, tuple[str, RegionTypesEnum | None, int | None]],
+    ) -> str:
+        if region_id is None:
+            return ''
+
+        current_region_id = region_id
+        visited_region_ids: set[int] = set()
+        while current_region_id is not None and current_region_id not in visited_region_ids:
+            visited_region_ids.add(current_region_id)
+            region_data = regions_by_id.get(current_region_id)
+            if region_data is None:
+                return ''
+            name, region_type, parent_region_id = region_data
+            if region_type == RegionTypesEnum.REGION:
+                return name
+            current_region_id = parent_region_id
+        return ''
+
+    def _map_direction_cost(
+        self,
+        direction_cost: DirectionCost,
+        product_groups: tuple[DirectionCostProductGroupRepoOutputDTO, ...],
+        vehicle_type: DirectionCostVehicleTypeRepoOutputDTO,
+        railway_station: tuple[int, str] | None,
+        regions_by_id: dict[int, tuple[str, RegionTypesEnum | None, int | None]],
+    ) -> DirectionCostRepoOutputDTO:
+        if direction_cost.region_id is not None:
+            loading_place = LoadingPlaceRepoOutputDTO(
+                id=direction_cost.region_id,
+                name=regions_by_id.get(direction_cost.region_id, ('', None, None))[0],
+                type=LoadingPlaceTypesEnum.REGION,
+            )
+            region_name = self._resolve_region_name(
+                region_id=direction_cost.region_id,
+                regions_by_id=regions_by_id,
+            )
+        else:
+            railway_station_region_id, railway_station_name = railway_station or (None, '')
+            loading_place = LoadingPlaceRepoOutputDTO(
+                id=direction_cost.railway_station_id,
+                name=railway_station_name,
+                type=LoadingPlaceTypesEnum.RAILWAY_STATION,
+            )
+            region_name = self._resolve_region_name(
+                region_id=railway_station_region_id,
+                regions_by_id=regions_by_id,
+            )
+
+        return DirectionCostRepoOutputDTO(
+            id=direction_cost.id,
+            loading_place=loading_place,
+            region=region_name,
+            product_groups=product_groups,
+            customer_delivery_cost=direction_cost.customer_delivery_cost,
+            expeditor_delivery_cost=direction_cost.expeditor_delivery_cost,
+            vat=direction_cost.vat,
+            gross_weight=direction_cost.gross_weight or 0,
+            search_time=direction_cost.search_time,
+            delivery_time=direction_cost.delivery_time,
+            vehicle_type=vehicle_type,
+        )
+
+    @staticmethod
+    def _map_get_delivery_rate(
+        delivery_rate: DeliveryRate,
+        loading_places: tuple[LoadingPlaceRepoOutputDTO, ...],
+        direction_costs: tuple[DirectionCostRepoOutputDTO, ...],
+    ) -> GetDeliveryRateRepoOutput:
+        responsible_person = delivery_rate.responsible_person
+        return GetDeliveryRateRepoOutput(
+            id=delivery_rate.id,
+            loading_places=loading_places,
+            period_start_at=delivery_rate.period_start_at,
+            period_end_at=delivery_rate.period_end_at,
+            time_control_type=delivery_rate.time_control_type,
+            delivery_rule=delivery_rate.delivery_rule,
+            transportation_type=delivery_rate.transportation_type,
+            currency=delivery_rate.currency,
+            is_sum_with_vat=bool(delivery_rate.is_sum_include_vat),
+            is_time_in_hours=delivery_rate.is_time_in_hours,
+            comment=delivery_rate.comment,
+            direction_costs=direction_costs,
+            responsible_person=ResponsiblePersonRepoOutputDTO(
+                id=responsible_person.id,
+                full_name=responsible_person.full_name,
+                division=responsible_person.division.name if responsible_person.division else None,
+            ),
+        )
 
     @classmethod
     def _build_get_delivery_rates_filters(
@@ -202,6 +566,18 @@ class DeliveryRatesForReadInMemoryRepo(DeliveryRatesForReadAbstractRepo):
     def __init__(self):
         super().__init__()
         self.delivery_rates: list[DeliveryRateRepoOutputDTO] = []
+        self.delivery_rate_details: list[GetDeliveryRateRepoOutput] = []
+
+    async def get_delivery_rate(self, repo_input: GetDeliveryRateRepoInput) -> GetDeliveryRateRepoOutput:
+        try:
+            return next(
+                delivery_rate for delivery_rate in self.delivery_rate_details if delivery_rate.id == repo_input.id
+            )
+        except StopIteration as exc:
+            raise NotFoundException(
+                message=f'Тариф доставки id: {repo_input.id} не найден.',
+                code='DELIVERY_RATE_NOT_FOUND',
+            ) from exc
 
     async def get_delivery_rates(self, repo_input: GetDeliveryRatesRepoInput) -> GetDeliveryRatesRepoOutput:
         search_value = repo_input.search_str.lower() if repo_input.search_str else None

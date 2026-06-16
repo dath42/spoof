@@ -1,14 +1,21 @@
 from decimal import Decimal
+from typing import Self
 
 from pydantic import Field
 
+from src.api.web.tariffication.application.actions.get_delivery_rate.result import GetDeliveryRateResult
 from src.api.web.tariffication.common_enums import DeliveryRulesEnum
 from src.api.web.tariffication.common_schemas import (
     LoadingPlaceSchema,
     PeriodSchema,
     ResponsiblePersonSchema,
 )
-from src.api.web.tariffication.v1.delivery_rates.enums import TimeControlTypesEnum, TransportationTypesEnum
+from src.api.web.tariffication.v1.delivery_rates.enums import (
+    DOMAIN_TO_API_TIME_CONTROL_TYPE,
+    DOMAIN_TO_API_VAT,
+    TimeControlTypesEnum,
+    TransportationTypesEnum,
+)
 from src.api.web.tariffication.v1.delivery_rates.schemas import ProductGroupSchema
 from src.shared_kernel.adapters.schemas.base import BaseSchema, IDSchema, OutputSchema
 from src.shared_kernel.domain.finance.currency import CurrencyEnum
@@ -21,7 +28,7 @@ class VehicleTypeSchema(IDSchema, BaseSchema):
     name: str = Field(description='Название вида ТС', json_schema_extra={'example': 'Название ТС'})
 
 
-class DirectionPriceSchema(BaseSchema):
+class DirectionCostSchema(BaseSchema):
     """Стоимость по направлению"""
 
     loading_place: LoadingPlaceSchema = Field(description='Направление')
@@ -64,5 +71,57 @@ class GetDeliveryRateResponse(OutputSchema):
     is_sum_with_vat: bool = Field(description='Сумма включает НДС')
     is_time_in_hours: bool = Field(description='Время поиска и доставки в часах')
     comment: str | None = Field(description='Комментарий', default=None)
-    direction_prices: list[DirectionPriceSchema] = Field(description='Стоимость доставки по направлениям')
+    direction_costs: list[DirectionCostSchema] = Field(description='Стоимость доставки по направлениям')
     responsible_person: ResponsiblePersonSchema = Field(description='Ответственное лицо')
+
+    @classmethod
+    def from_result(cls: type[Self], result: GetDeliveryRateResult) -> Self:
+        return cls(
+            id=result.id,
+            loading_places=[
+                LoadingPlaceSchema(
+                    id=loading_place.id,
+                    name=loading_place.name,
+                    type=loading_place.type,
+                )
+                for loading_place in result.loading_places
+            ],
+            period=PeriodSchema(start_at=result.period_start_at, end_at=result.period_end_at),
+            time_control_type=DOMAIN_TO_API_TIME_CONTROL_TYPE[result.time_control_type],
+            delivery_rule=DeliveryRulesEnum(result.delivery_rule),
+            transportation_type=TransportationTypesEnum(result.transportation_type),
+            currency=CurrencyEnum[result.currency.name],
+            is_sum_with_vat=result.is_sum_with_vat,
+            is_time_in_hours=result.is_time_in_hours,
+            comment=result.comment,
+            direction_costs=[
+                DirectionCostSchema(
+                    loading_place=LoadingPlaceSchema(
+                        id=direction_cost.loading_place.id,
+                        name=direction_cost.loading_place.name,
+                        type=direction_cost.loading_place.type,
+                    ),
+                    region=direction_cost.region,
+                    products_group=[
+                        ProductGroupSchema(id=product_group.id, name=product_group.name)
+                        for product_group in direction_cost.product_groups
+                    ],
+                    customer_delivery_cost=direction_cost.customer_delivery_cost,
+                    expeditor_delivery_cost=direction_cost.expeditor_delivery_cost,
+                    vat=DOMAIN_TO_API_VAT[direction_cost.vat],
+                    gross_weight=direction_cost.gross_weight,
+                    search_time=direction_cost.search_time,
+                    delivery_time=direction_cost.delivery_time,
+                    vehicle_type=VehicleTypeSchema(
+                        id=direction_cost.vehicle_type.id,
+                        name=direction_cost.vehicle_type.name,
+                    ),
+                )
+                for direction_cost in result.direction_costs
+            ],
+            responsible_person=ResponsiblePersonSchema(
+                id=result.responsible_person.id,
+                full_name=result.responsible_person.full_name,
+                division=result.responsible_person.division,
+            ),
+        )
