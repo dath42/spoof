@@ -116,6 +116,24 @@ m2m_product_group_direction_cost = sa.Table(
     schema='tariffication',
 )
 
+m2m_vehicle_type_direction_cost = sa.Table(
+    'm2m_vehicle_type_direction_cost',
+    Base.metadata,
+    sa.Column(
+        'direction_cost_id',
+        sa.BigInteger(),
+        sa.ForeignKey('tariffication.directions_cost.id', ondelete='CASCADE'),
+        primary_key=True,
+    ),
+    sa.Column(
+        'vehicle_type_id',
+        sa.BigInteger(),
+        sa.ForeignKey('tariffication.vehicle_types.id', ondelete='CASCADE'),
+        primary_key=True,
+    ),
+    schema='tariffication',
+)
+
 
 class DirectionCost(Base):
     __tablename__ = 'directions_cost'
@@ -142,10 +160,6 @@ class DirectionCost(Base):
         sa.ForeignKey('tariffication.railway_stations.id', ondelete='RESTRICT'),
         nullable=True,
     )
-    vehicle_type_id: Mapped[int] = mapped_column(
-        sa.BigInteger,
-        sa.ForeignKey('tariffication.vehicle_types.id', ondelete='RESTRICT'),
-    )
     customer_delivery_cost: Mapped[Decimal] = mapped_column(DecimalType)
     expeditor_delivery_cost: Mapped[Decimal] = mapped_column(DecimalType)
     vat: Mapped[VATEnum] = mapped_column(EnumType(VATEnum))
@@ -156,7 +170,11 @@ class DirectionCost(Base):
     delivery_rate: Mapped[DeliveryRate] = relationship(back_populates='directions_cost')
     region: Mapped[Region | None] = relationship(backref='directions_cost', lazy='noload')
     railway_station: Mapped[RailwayStation | None] = relationship(backref='directions_cost', lazy='noload')
-    vehicle_type: Mapped[VehicleType] = relationship(backref='directions_cost', lazy='noload')
+    vehicle_types: Mapped[list[VehicleType]] = relationship(
+        secondary=m2m_vehicle_type_direction_cost,
+        backref='directions_cost',
+        lazy='noload',
+    )
     product_groups: Mapped[list[ProductGroup]] = relationship(
         secondary=m2m_product_group_direction_cost,
         backref='directions_cost',

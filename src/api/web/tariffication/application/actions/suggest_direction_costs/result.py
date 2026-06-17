@@ -45,9 +45,12 @@ class SuggestDirectionCostsResult(Result):
                     gross_weight=direction_cost.gross_weight,
                     search_time=direction_cost.search_time,
                     delivery_time=direction_cost.delivery_time,
-                    vehicle_type=DirectionCostVehicleTypeResultDTO(
-                        id=direction_cost.vehicle_type.id,
-                        name=direction_cost.vehicle_type.name,
+                    vehicle_types=tuple(
+                        DirectionCostVehicleTypeResultDTO(
+                            id=vehicle_type.id,
+                            name=vehicle_type.name,
+                        )
+                        for vehicle_type in direction_cost.vehicle_types
                     ),
                 )
                 for direction_cost in repo_output.direction_costs

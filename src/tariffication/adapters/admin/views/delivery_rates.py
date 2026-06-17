@@ -26,6 +26,5 @@ class DirectionCostAdmin(AdminModelView, model=DirectionCost):
         DirectionCost.id,
         DirectionCost.delivery_rate,
         DirectionCost.region,
-        DirectionCost.vehicle_type,
         DirectionCost.vat,
     ]

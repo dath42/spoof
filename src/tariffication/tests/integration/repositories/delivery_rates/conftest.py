@@ -585,7 +585,7 @@ def delivery_rates_direction_cost_repo_dto_factory() -> Callable[..., DirectionC
         *,
         region_id: int | None = None,
         railway_station_id: int | None = None,
-        vehicle_type_id: int = 0,
+        vehicle_type_ids: tuple[int, ...] = (1,),
         product_group_ids: tuple[int, ...] = (),
         customer_delivery_cost: Decimal = Decimal('100.00'),
         expeditor_delivery_cost: Decimal = Decimal('80.00'),
@@ -597,7 +597,7 @@ def delivery_rates_direction_cost_repo_dto_factory() -> Callable[..., DirectionC
         return DirectionCostRepoDTO(
             region_id=region_id,
             railway_station_id=railway_station_id,
-            vehicle_type_id=vehicle_type_id,
+            vehicle_type_ids=vehicle_type_ids,
             product_group_ids=product_group_ids,
             customer_delivery_cost=customer_delivery_cost,
             expeditor_delivery_cost=expeditor_delivery_cost,
@@ -636,13 +636,13 @@ def delivery_rates_create_repo_input_factory(
                 delivery_rates_direction_cost_repo_dto_factory(
                     region_id=seed.region_ids[0],
                     railway_station_id=None,
-                    vehicle_type_id=seed.vehicle_type_ids[0],
+                    vehicle_type_ids=(seed.vehicle_type_ids[0],),
                     product_group_ids=(seed.product_group_ids[0],),
                 ),
                 delivery_rates_direction_cost_repo_dto_factory(
                     region_id=None,
                     railway_station_id=seed.railway_station_ids[1],
-                    vehicle_type_id=seed.vehicle_type_ids[1],
+                    vehicle_type_ids=(seed.vehicle_type_ids[1],),
                     product_group_ids=(seed.product_group_ids[1],),
                 ),
             )
@@ -691,13 +691,13 @@ def delivery_rates_update_repo_input_factory(
                 delivery_rates_direction_cost_repo_dto_factory(
                     region_id=seed.region_ids[0],
                     railway_station_id=None,
-                    vehicle_type_id=seed.vehicle_type_ids[0],
+                    vehicle_type_ids=(seed.vehicle_type_ids[0],),
                     product_group_ids=(seed.product_group_ids[0],),
                 ),
                 delivery_rates_direction_cost_repo_dto_factory(
                     region_id=None,
                     railway_station_id=seed.railway_station_ids[1],
-                    vehicle_type_id=seed.vehicle_type_ids[1],
+                    vehicle_type_ids=(seed.vehicle_type_ids[1],),
                     product_group_ids=(seed.product_group_ids[1],),
                 ),
             )

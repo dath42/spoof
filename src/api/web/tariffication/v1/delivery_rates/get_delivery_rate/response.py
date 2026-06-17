@@ -48,7 +48,7 @@ class DirectionCostSchema(BaseSchema):
     delivery_time: Decimal = Field(
         description='Время доставки (в часах)', json_schema_extra={'example': Decimal('2.5')}
     )
-    vehicle_type: VehicleTypeSchema = Field(description='Вид ТС')
+    vehicle_types: list[VehicleTypeSchema] = Field(description='Виды ТС')
 
 
 class GetDeliveryRateResponse(OutputSchema):
@@ -112,10 +112,13 @@ class GetDeliveryRateResponse(OutputSchema):
                     gross_weight=direction_cost.gross_weight,
                     search_time=direction_cost.search_time,
                     delivery_time=direction_cost.delivery_time,
-                    vehicle_type=VehicleTypeSchema(
-                        id=direction_cost.vehicle_type.id,
-                        name=direction_cost.vehicle_type.name,
-                    ),
+                    vehicle_types=[
+                        VehicleTypeSchema(
+                            id=vehicle_type.id,
+                            name=vehicle_type.name,
+                        )
+                        for vehicle_type in direction_cost.vehicle_types
+                    ],
                 )
                 for direction_cost in result.direction_costs
             ],

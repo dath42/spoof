@@ -44,6 +44,7 @@ from src.tariffication.adapters.db.models.delivery_rates import (
     m2m_delivery_rate_railway_station,
     m2m_delivery_rate_region,
     m2m_product_group_direction_cost,
+    m2m_vehicle_type_direction_cost,
 )
 from src.tariffication.adapters.db.models.reference_books import (
     Division,
@@ -132,7 +133,6 @@ class DeliveryRatesForReadAlchemyRepo(DeliveryRatesForReadAbstractRepo, AlchemyB
                         DirectionCost.id,
                         DirectionCost.region_id,
                         DirectionCost.railway_station_id,
-                        DirectionCost.vehicle_type_id,
                         DirectionCost.customer_delivery_cost,
                         DirectionCost.expeditor_delivery_cost,
                         DirectionCost.vat,
@@ -244,7 +244,6 @@ class DeliveryRatesForReadAlchemyRepo(DeliveryRatesForReadAbstractRepo, AlchemyB
                     DirectionCost.id,
                     DirectionCost.region_id,
                     DirectionCost.railway_station_id,
-                    DirectionCost.vehicle_type_id,
                     DirectionCost.customer_delivery_cost,
                     DirectionCost.expeditor_delivery_cost,
                     DirectionCost.vat,
@@ -254,7 +253,6 @@ class DeliveryRatesForReadAlchemyRepo(DeliveryRatesForReadAbstractRepo, AlchemyB
                 ),
                 noload(DirectionCost.region),
                 noload(DirectionCost.railway_station),
-                noload(DirectionCost.vehicle_type),
                 noload(DirectionCost.product_groups),
             )
         )
@@ -270,7 +268,6 @@ class DeliveryRatesForReadAlchemyRepo(DeliveryRatesForReadAbstractRepo, AlchemyB
             return ()
 
         direction_cost_ids = tuple(direction_cost.id for direction_cost in direction_costs)
-        vehicle_type_ids = {direction_cost.vehicle_type_id for direction_cost in direction_costs}
         railway_station_ids = {
             direction_cost.railway_station_id
             for direction_cost in direction_costs
@@ -281,9 +278,9 @@ class DeliveryRatesForReadAlchemyRepo(DeliveryRatesForReadAbstractRepo, AlchemyB
             session=session,
             direction_cost_ids=direction_cost_ids,
         )
-        vehicle_types_by_id = await self._fetch_direction_cost_vehicle_types(
+        vehicle_types_by_direction_cost_id = await self._fetch_direction_cost_vehicle_types(
             session=session,
-            vehicle_type_ids=vehicle_type_ids,
+            direction_cost_ids=direction_cost_ids,
         )
         railway_stations_by_id = await self._fetch_direction_cost_railway_stations(
             session=session,
@@ -301,7 +298,7 @@ class DeliveryRatesForReadAlchemyRepo(DeliveryRatesForReadAbstractRepo, AlchemyB
             self._map_direction_cost(
                 direction_cost=direction_cost,
                 product_groups=product_groups_by_direction_cost_id.get(direction_cost.id, ()),
-                vehicle_type=vehicle_types_by_id[direction_cost.vehicle_type_id],
+                vehicle_types=vehicle_types_by_direction_cost_id.get(direction_cost.id, ()),
                 railway_station=railway_stations_by_id.get(direction_cost.railway_station_id),
                 regions_by_id=regions_by_id,
             )
@@ -342,14 +339,34 @@ class DeliveryRatesForReadAlchemyRepo(DeliveryRatesForReadAbstractRepo, AlchemyB
     @staticmethod
     async def _fetch_direction_cost_vehicle_types(
         session,
-        vehicle_type_ids: set[int],
-    ) -> dict[int, DirectionCostVehicleTypeRepoOutputDTO]:
-        if not vehicle_type_ids:
+        direction_cost_ids: tuple[int, ...],
+    ) -> dict[int, tuple[DirectionCostVehicleTypeRepoOutputDTO, ...]]:
+        if not direction_cost_ids:
             return {}
-        stmt = select(VehicleType.id, VehicleType.name).where(VehicleType.id.in_(vehicle_type_ids))
+        stmt = (
+            select(
+                m2m_vehicle_type_direction_cost.c.direction_cost_id,
+                VehicleType.id,
+                VehicleType.name,
+            )
+            .join(
+                VehicleType,
+                VehicleType.id == m2m_vehicle_type_direction_cost.c.vehicle_type_id,
+            )
+            .where(m2m_vehicle_type_direction_cost.c.direction_cost_id.in_(direction_cost_ids))
+            .order_by(VehicleType.id.asc())
+        )
+        vehicle_types_by_direction_cost_id: dict[int, list[DirectionCostVehicleTypeRepoOutputDTO]] = {}
+        for row in (await session.execute(stmt)).all():
+            vehicle_types_by_direction_cost_id.setdefault(row.direction_cost_id, []).append(
+                DirectionCostVehicleTypeRepoOutputDTO(
+                    id=row.id,
+                    name=row.name,
+                ),
+            )
         return {
-            row.id: DirectionCostVehicleTypeRepoOutputDTO(id=row.id, name=row.name)
-            for row in (await session.execute(stmt)).all()
+            direction_cost_id: tuple(vehicle_types)
+            for direction_cost_id, vehicle_types in vehicle_types_by_direction_cost_id.items()
         }
 
     @staticmethod
@@ -417,7 +434,7 @@ class DeliveryRatesForReadAlchemyRepo(DeliveryRatesForReadAbstractRepo, AlchemyB
         self,
         direction_cost: DirectionCost,
         product_groups: tuple[DirectionCostProductGroupRepoOutputDTO, ...],
-        vehicle_type: DirectionCostVehicleTypeRepoOutputDTO,
+        vehicle_types: tuple[DirectionCostVehicleTypeRepoOutputDTO, ...],
         railway_station: tuple[int, str] | None,
         regions_by_id: dict[int, tuple[str, RegionTypesEnum | None, int | None]],
     ) -> DirectionCostRepoOutputDTO:
@@ -454,7 +471,7 @@ class DeliveryRatesForReadAlchemyRepo(DeliveryRatesForReadAbstractRepo, AlchemyB
             gross_weight=direction_cost.gross_weight or 0,
             search_time=direction_cost.search_time,
             delivery_time=direction_cost.delivery_time,
-            vehicle_type=vehicle_type,
+            vehicle_types=vehicle_types,
         )
 
     @staticmethod
@@ -538,9 +555,8 @@ class DeliveryRatesForReadAlchemyRepo(DeliveryRatesForReadAbstractRepo, AlchemyB
 
         return filters
 
-    @classmethod
+    @staticmethod
     def _build_suggest_direction_costs_filters(
-        cls,
         repo_input: SuggestDirectionCostsRepoInput,
     ) -> list[BinaryExpression[bool]]:
         filters = [
@@ -574,7 +590,14 @@ class DeliveryRatesForReadAlchemyRepo(DeliveryRatesForReadAbstractRepo, AlchemyB
             )
 
         if repo_input.vehicle_type_id is not None:
-            filters.append(DirectionCost.vehicle_type_id == repo_input.vehicle_type_id)
+            filters.append(
+                exists(
+                    select(1).where(
+                        m2m_vehicle_type_direction_cost.c.direction_cost_id == DirectionCost.id,
+                        m2m_vehicle_type_direction_cost.c.vehicle_type_id == repo_input.vehicle_type_id,
+                    ),
+                ),
+            )
 
         if repo_input.product_group_id is not None:
             filters.append(
@@ -731,7 +754,9 @@ class DeliveryRatesForReadInMemoryRepo(DeliveryRatesForReadAbstractRepo):
         direction_cost: DirectionCostRepoOutputDTO,
         repo_input: SuggestDirectionCostsRepoInput,
     ) -> bool:
-        if repo_input.vehicle_type_id is not None and direction_cost.vehicle_type.id != repo_input.vehicle_type_id:
+        if repo_input.vehicle_type_id is not None and not any(
+            vehicle_type.id == repo_input.vehicle_type_id for vehicle_type in direction_cost.vehicle_types
+        ):
             return False
 
         return not (

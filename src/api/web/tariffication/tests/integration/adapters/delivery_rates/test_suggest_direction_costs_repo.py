@@ -97,7 +97,7 @@ class TestTarifficationForReadAlchemyRepoSuggestDirectionCosts:
         assert repo_result.direction_costs[0].region == 'Московская область'
         assert repo_result.direction_costs[0].loading_place.name == 'Станция Рязань'
         assert repo_result.direction_costs[0].loading_place.type == LoadingPlaceTypesEnum.RAILWAY_STATION
-        assert repo_result.direction_costs[0].vehicle_type.name == '5т тент'
+        assert repo_result.direction_costs[0].vehicle_types[0].name == '5т тент'
         assert repo_result.direction_costs[0].product_groups[0].name == 'XPS'
         assert repo_result.direction_costs[0].vat == VATEnum.VAT_TWENTY_TWO
 

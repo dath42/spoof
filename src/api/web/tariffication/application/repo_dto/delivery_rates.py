@@ -98,7 +98,7 @@ class DirectionCostRepoOutputDTO:
     gross_weight: int
     search_time: Decimal
     delivery_time: Decimal
-    vehicle_type: DirectionCostVehicleTypeRepoOutputDTO
+    vehicle_types: tuple[DirectionCostVehicleTypeRepoOutputDTO, ...]
 
 
 @dataclass(frozen=True)

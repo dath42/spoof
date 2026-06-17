@@ -19,6 +19,7 @@ from src.tariffication.adapters.db.models.delivery_rates import (
     m2m_delivery_rate_railway_station,
     m2m_delivery_rate_region,
     m2m_product_group_direction_cost,
+    m2m_vehicle_type_direction_cost,
 )
 from src.tariffication.adapters.db.models.reference_books import ProductGroup, RailwayStation, Region, VehicleType
 from src.tariffication.adapters.db.models.users import ResponsiblePerson
@@ -97,7 +98,6 @@ class DeliveryRatesAlchemyRepo(DeliveryRatesAbstractRepo, AlchemyBaseRepo):
                     delivery_rate_id=delivery_rate.id,
                     region_id=direction_cost.region_id,
                     railway_station_id=direction_cost.railway_station_id,
-                    vehicle_type_id=direction_cost.vehicle_type_id,
                     customer_delivery_cost=direction_cost.customer_delivery_cost,
                     expeditor_delivery_cost=direction_cost.expeditor_delivery_cost,
                     vat=direction_cost.vat,
@@ -117,9 +117,20 @@ class DeliveryRatesAlchemyRepo(DeliveryRatesAbstractRepo, AlchemyBaseRepo):
                     ),
                     code='DIRECTIONS_COST_EXCLUSIVE_PLACE',
                 ) from exc
+            m2m_vehicle_types: list[dict[str, int]] = []
             m2m_product_groups: list[dict[str, int]] = []
             for i, direction_cost in enumerate(direction_costs):
                 dto_direction_cost = dto.direction_costs[i]
+                if dto_direction_cost.vehicle_type_ids:
+                    m2m_vehicle_types.extend(
+                        [
+                            {
+                                'vehicle_type_id': vehicle_type_id,
+                                'direction_cost_id': direction_cost.id,
+                            }
+                            for vehicle_type_id in dto_direction_cost.vehicle_type_ids
+                        ]
+                    )
                 if dto_direction_cost.product_group_ids:
                     m2m_product_groups.extend(
                         [
@@ -130,6 +141,9 @@ class DeliveryRatesAlchemyRepo(DeliveryRatesAbstractRepo, AlchemyBaseRepo):
                             for product_group_id in dto_direction_cost.product_group_ids
                         ]
                     )
+            if m2m_vehicle_types:
+                await session.execute(insert(m2m_vehicle_type_direction_cost), m2m_vehicle_types)
+                await session.flush()
             if m2m_product_groups:
                 await session.execute(insert(m2m_product_group_direction_cost), m2m_product_groups)
                 await session.flush()
@@ -188,7 +202,6 @@ class DeliveryRatesAlchemyRepo(DeliveryRatesAbstractRepo, AlchemyBaseRepo):
                     delivery_rate_id=dto.id,
                     region_id=direction_cost.region_id,
                     railway_station_id=direction_cost.railway_station_id,
-                    vehicle_type_id=direction_cost.vehicle_type_id,
                     customer_delivery_cost=direction_cost.customer_delivery_cost,
                     expeditor_delivery_cost=direction_cost.expeditor_delivery_cost,
                     vat=direction_cost.vat,
@@ -208,9 +221,20 @@ class DeliveryRatesAlchemyRepo(DeliveryRatesAbstractRepo, AlchemyBaseRepo):
                     ),
                     code='DIRECTIONS_COST_EXCLUSIVE_PLACE',
                 ) from exc
+            m2m_vehicle_types: list[dict[str, int]] = []
             m2m_product_groups: list[dict[str, int]] = []
             for index, direction_cost in enumerate(direction_costs):
                 dto_direction_cost = dto.direction_costs[index]
+                if dto_direction_cost.vehicle_type_ids:
+                    m2m_vehicle_types.extend(
+                        [
+                            {
+                                'vehicle_type_id': vehicle_type_id,
+                                'direction_cost_id': direction_cost.id,
+                            }
+                            for vehicle_type_id in dto_direction_cost.vehicle_type_ids
+                        ]
+                    )
                 if dto_direction_cost.product_group_ids:
                     m2m_product_groups.extend(
                         [
@@ -221,6 +245,9 @@ class DeliveryRatesAlchemyRepo(DeliveryRatesAbstractRepo, AlchemyBaseRepo):
                             for product_group_id in dto_direction_cost.product_group_ids
                         ]
                     )
+            if m2m_vehicle_types:
+                await session.execute(insert(m2m_vehicle_type_direction_cost), m2m_vehicle_types)
+                await session.flush()
             if m2m_product_groups:
                 await session.execute(insert(m2m_product_group_direction_cost), m2m_product_groups)
                 await session.flush()
@@ -265,10 +292,10 @@ class DeliveryRatesAlchemyRepo(DeliveryRatesAbstractRepo, AlchemyBaseRepo):
                 region_ids_to_fetch.add(direction_cost.region_id)
             if direction_cost.railway_station_id is not None:
                 railway_station_ids_to_fetch.add(direction_cost.railway_station_id)
-            vehicle_type_ids_to_fetch.add(direction_cost.vehicle_type_id)
 
         for dto_direction_cost in dto_direction_costs:
             product_group_ids_to_fetch.update(dto_direction_cost.product_group_ids)
+            vehicle_type_ids_to_fetch.update(dto_direction_cost.vehicle_type_ids)
 
         region_guid_by_id = await self._fetch_guid_map(session, Region, region_ids_to_fetch)
         railway_station_guid_by_id = await self._fetch_guid_map(session, RailwayStation, railway_station_ids_to_fetch)
@@ -288,7 +315,10 @@ class DeliveryRatesAlchemyRepo(DeliveryRatesAbstractRepo, AlchemyBaseRepo):
                     if direction_cost.railway_station_id
                     else None
                 ),
-                vehicle_type_guid=vehicle_type_guid_by_id[direction_cost.vehicle_type_id],
+                vehicle_type_guids=tuple(
+                    vehicle_type_guid_by_id[vehicle_type_id]
+                    for vehicle_type_id in dto_direction_cost.vehicle_type_ids
+                ),
                 product_group_guids=tuple(
                     product_group_guid_by_id[product_group_id]
                     for product_group_id in dto_direction_cost.product_group_ids
@@ -518,7 +548,10 @@ class DeliveryRatesInMemoryRepo(DeliveryRatesAbstractRepo):
                     if direction_cost.railway_station_id is not None
                     else None
                 ),
-                vehicle_type_guid=self._entity_guid('vehicle_type', direction_cost.vehicle_type_id),
+                vehicle_type_guids=tuple(
+                    self._entity_guid('vehicle_type', vehicle_type_id)
+                    for vehicle_type_id in direction_cost.vehicle_type_ids
+                ),
                 product_group_guids=tuple(
                     self._entity_guid('product_group', product_group_id)
                     for product_group_id in direction_cost.product_group_ids

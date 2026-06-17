@@ -22,7 +22,7 @@ from src.tariffication.domain.enums import (
 class DirectionCostSchema(BaseSchema):
     region_guid: UUID | None
     railway_station_guid: UUID | None
-    vehicle_type_guid: UUID
+    vehicle_type_guids: list[UUID]
     product_group_guids: list[UUID]
     customer_delivery_cost: Decimal
     expeditor_delivery_cost: Decimal

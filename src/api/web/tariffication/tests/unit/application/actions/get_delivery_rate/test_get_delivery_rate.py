@@ -37,7 +37,7 @@ class TestGetDeliveryRateAction:
         assert action_result.responsible_person.full_name == 'Иванов Иван'
         assert len(action_result.direction_costs) == 1
         assert action_result.direction_costs[0].region == 'Московская область'
-        assert action_result.direction_costs[0].vehicle_type.name == '5т тент'
+        assert action_result.direction_costs[0].vehicle_types[0].name == '5т тент'
 
     @pytest.mark.asyncio
     async def test_execute_query__object_not_exists__raised_exception(self):
