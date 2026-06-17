@@ -10,7 +10,9 @@ import pytest
 from src.api.web.tariffication.application.repo_dto.delivery_rates import (
     GetDeliveryRateRepoInput,
     GetDeliveryRatesRepoInput,
+    SuggestDirectionCostsRepoInput,
 )
+from src.shared_kernel.application.dto import PeriodDTO
 from src.shared_kernel.application.pagination import PageSizePagination
 from src.shared_kernel.domain.enums import VATEnum
 from src.shared_kernel.domain.finance.currency import CurrencyEnum
@@ -364,6 +366,28 @@ def get_delivery_rates_repo_input():
             loading_railway_station_id=loading_railway_station_id,
             status=status,
             sort_fields=sort_fields,
+        )
+
+    return _factory
+
+
+@pytest.fixture
+def suggest_direction_costs_repo_input():
+    def _factory(
+        *,
+        period_start_at: dt.datetime,
+        period_end_at: dt.datetime,
+        loading_region_ids: tuple[int, ...] = (),
+        loading_railway_station_ids: tuple[int, ...] = (),
+        vehicle_type_id: int | None = None,
+        product_group_id: int | None = None,
+    ) -> SuggestDirectionCostsRepoInput:
+        return SuggestDirectionCostsRepoInput(
+            period=PeriodDTO(start_at=period_start_at, end_at=period_end_at),
+            loading_region_ids=loading_region_ids,
+            loading_railway_station_ids=loading_railway_station_ids,
+            vehicle_type_id=vehicle_type_id,
+            product_group_id=product_group_id,
         )
 
     return _factory

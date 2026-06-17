@@ -36,7 +36,7 @@ class TestGetDeliveryRateAction:
         assert action_result.comment == existing_record.comment
         assert action_result.responsible_person.full_name == 'Иванов Иван'
         assert len(action_result.direction_costs) == 1
-        assert action_result.direction_costs[0].region == 'Московская'
+        assert action_result.direction_costs[0].region == 'Московская область'
         assert action_result.direction_costs[0].vehicle_type.name == '5т тент'
 
     @pytest.mark.asyncio

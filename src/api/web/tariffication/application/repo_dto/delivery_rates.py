@@ -6,6 +6,7 @@ from decimal import Decimal
 
 from src.api.web.tariffication.application.actions.get_delivery_rates.sorting_enum import DeliveryRateSortingEnum
 from src.api.web.tariffication.common_enums import LoadingPlaceTypesEnum
+from src.shared_kernel.application.dto import PeriodDTO
 from src.shared_kernel.application.pagination import PageSizePagination
 from src.shared_kernel.domain.dto.repo_dto import RepoInput, RepoOutput
 from src.shared_kernel.domain.enums import VATEnum
@@ -115,3 +116,18 @@ class GetDeliveryRateRepoOutput(RepoOutput):
     comment: str | None
     direction_costs: tuple[DirectionCostRepoOutputDTO, ...]
     responsible_person: ResponsiblePersonRepoOutputDTO
+
+
+@dataclass(frozen=True)
+class SuggestDirectionCostsRepoInput(RepoInput):
+    period: PeriodDTO
+    loading_region_ids: tuple[int, ...] = ()
+    loading_railway_station_ids: tuple[int, ...] = ()
+    vehicle_type_id: int | None = None
+    product_group_id: int | None = None
+
+
+@dataclass(frozen=True)
+class SuggestDirectionCostsRepoOutput(RepoOutput):
+    direction_costs: tuple[DirectionCostRepoOutputDTO, ...]
+
