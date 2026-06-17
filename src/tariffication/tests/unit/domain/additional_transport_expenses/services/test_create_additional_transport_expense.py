@@ -114,6 +114,7 @@ class TestCreateAdditionalTransportExpenseDomainService:
         domain_event: AdditionalTransportExpenseCreatedDomainEvent = result.events[0]
         assert domain_event.id == result.data.id
         assert domain_event.created_at is not None
+        assert domain_event.updated_at is not None
         assert domain_event.name == repo_dto.name
         assert domain_event.parent_id == repo_dto.parent_id
         assert domain_event.nomenclature_id == repo_dto.nomenclature_id

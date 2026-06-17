@@ -13,6 +13,7 @@ class CheckAdditionalTransportExpenseExistsRepoInput(RepoInput):
     nomenclature_id: int | None
     is_delivery_rate: bool | None
     vehicle_type: VehicleTypesEnum
+    exclude_id: int | None = None
 
 
 @dataclass(frozen=True)
@@ -35,6 +36,32 @@ class CreateAdditionalTransportExpenseRepoInput(RepoInput):
 
 @dataclass(frozen=True)
 class CreateAdditionalTransportExpenseRepoOutput(RepoOutput):
+    id: int
+    created_at: datetime
+    updated_at: datetime
+    name: str
+    parent_id: int | None
+    nomenclature_id: int | None
+    is_delivery_rate: bool | None
+    is_external: bool
+    is_archived: bool
+    guid: UUID
+    vehicle_type: VehicleTypesEnum
+
+
+@dataclass(frozen=True)
+class UpdateAdditionalTransportExpenseRepoInput(RepoInput):
+    id: int
+    name: str
+    parent_id: int | None
+    nomenclature_id: int | None
+    is_delivery_rate: bool | None
+    is_archived: bool
+    vehicle_type: VehicleTypesEnum
+
+
+@dataclass(frozen=True)
+class UpdateAdditionalTransportExpenseRepoOutput(RepoOutput):
     id: int
     created_at: datetime
     updated_at: datetime

@@ -7,6 +7,8 @@ from src.tariffication.domain.additional_transport_expenses.repo_dto import (
     CheckAdditionalTransportExpenseExistsRepoOutput,
     CreateAdditionalTransportExpenseRepoInput,
     CreateAdditionalTransportExpenseRepoOutput,
+    UpdateAdditionalTransportExpenseRepoInput,
+    UpdateAdditionalTransportExpenseRepoOutput,
 )
 
 
@@ -21,11 +23,22 @@ class AdditionalTransportExpensesAbstractRepo(AbstractRepo):
         """Создание Доп расхода по транспорту"""
 
     @abstractmethod
+    async def update(
+        self,
+        input: UpdateAdditionalTransportExpenseRepoInput,
+    ) -> UpdateAdditionalTransportExpenseRepoOutput:
+        """Обновление Доп расхода по транспорту"""
+
+    @abstractmethod
     async def additional_transport_expense_exists_by_fields(
         self,
         input: CheckAdditionalTransportExpenseExistsRepoInput,
     ) -> CheckAdditionalTransportExpenseExistsRepoOutput:
         """Проверка существования Доп расхода по транспорту по набору полей"""
+
+    @abstractmethod
+    async def additional_transport_expense_exists_by_id(self, id_: int) -> ObjectsExistRepoOutput:
+        """Проверка существования Доп расхода по транспорту по ID"""
 
     @abstractmethod
     async def nomenclature_exists(self, id_: int) -> ObjectsExistRepoOutput:

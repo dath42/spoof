@@ -4,6 +4,9 @@ from src.shared_kernel.adapters.outbox.event_mapper import EventMapper
 from src.tariffication.adapters.outbox.events.additional_transport_expense_created import (
     AdditionalTransportExpenseCreatedOutboxEventSchema,
 )
+from src.tariffication.adapters.outbox.events.additional_transport_expense_updated import (
+    AdditionalTransportExpenseUpdatedOutboxEventSchema,
+)
 from src.tariffication.adapters.outbox.events.delivery_rate_created import DeliveryRateCreatedOutboxEventSchema
 from src.tariffication.adapters.outbox.events.delivery_rate_expired import DeliveryRateExpiredOutboxEventSchema
 from src.tariffication.adapters.outbox.events.delivery_rate_status_changed import (
@@ -14,6 +17,9 @@ from src.tariffication.adapters.outbox.events.product_group_created import Produ
 from src.tariffication.adapters.outbox.events.product_group_updated import ProductGroupUpdatedOutboxEventSchema
 from src.tariffication.domain.additional_transport_expenses.services.create.domain_event import (
     AdditionalTransportExpenseCreatedDomainEvent,
+)
+from src.tariffication.domain.additional_transport_expenses.services.update.domain_event import (
+    AdditionalTransportExpenseUpdatedDomainEvent,
 )
 from src.tariffication.domain.delivery_rate.services.change_status.domain_event import (
     DeliveryRateStatusChangedDomainEvent,
@@ -59,4 +65,8 @@ event_mapper.register_event(
 event_mapper.register_event(
     event=ProductGroupUpdatedDomainEvent,
     schemas=[ProductGroupUpdatedOutboxEventSchema],
+)
+event_mapper.register_event(
+    event=AdditionalTransportExpenseUpdatedDomainEvent,
+    schemas=[AdditionalTransportExpenseUpdatedOutboxEventSchema],
 )
