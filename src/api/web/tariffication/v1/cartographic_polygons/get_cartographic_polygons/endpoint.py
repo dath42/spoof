@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING, Annotated
 from fastapi import APIRouter, Depends, Query, status
 
 from src.api.app import APIApplication
-from src.api.app_pool import AppPool, get_app_pool
 from src.api.responses import BASE_EXCEPTIONS_RESPONSES
 from src.api.session import get_user_session
 from src.api.web.tariffication.v1.cartographic_polygons.get_cartographic_polygons.query import (
@@ -14,6 +13,7 @@ from src.api.web.tariffication.v1.cartographic_polygons.get_cartographic_polygon
 from src.api.web.tariffication.v1.cartographic_polygons.get_cartographic_polygons.response import (
     GetCartographicPolygonsResponse,
 )
+from src.shared_kernel.adapters.app_pool import AbstractAppPool
 from src.users.application.repo.dto import GetSessionRepoOutput
 
 
@@ -39,7 +39,7 @@ get_cartographic_polygons_router_v1 = APIRouter()
 )
 async def get_cartographic_polygons_endpoint(
     input_query: Annotated[GetCartographicPolygonsInputQuery, Query()],
-    app_pool: Annotated[AppPool, Depends(get_app_pool)],
+    app_pool: Annotated[AbstractAppPool, Depends()],
     session: Annotated[GetSessionRepoOutput, Depends(get_user_session)],
 ):
     query: GetCartographicPolygonsQuery = input_query.to_query()

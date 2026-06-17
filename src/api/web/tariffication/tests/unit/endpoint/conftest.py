@@ -5,13 +5,13 @@ from argon2 import PasswordHasher
 from fastapi.testclient import TestClient
 
 from src.api.app import APIApplication
-from src.api.app_pool import get_app_pool
 from src.api.web.tariffication.adapters.repo import TarifficationForReadInMemoryRepo
 from src.api.web.tariffication.application.config import TarifficationApiApplicationConfig
 from src.api.web.users.adapters.repo import UsersForReadInMemoryRepo
 from src.app_pool import AppPool
 from src.config import settings
 from src.main import fastapi_app
+from src.shared_kernel.adapters.app_pool import AbstractAppPool
 from src.shared_kernel.adapters.db.unit_of_work import AsyncInMemoryUnitOfWork
 from src.shared_kernel.adapters.outbox.outbox import InMemoryOutbox
 from src.shared_kernel.application.abstract_logger import StubLogger
@@ -177,6 +177,6 @@ def test_client(
     test_app_pool.applications[APIApplication] = api_app
     test_app_pool.applications[UsersApplication] = users_app
     test_app_pool.applications[TarifficationApplication] = tariffication_app
-    fastapi_app.dependency_overrides[get_app_pool] = lambda: test_app_pool
+    fastapi_app.dependency_overrides[AbstractAppPool] = lambda: test_app_pool
 
     return TestClient(fastapi_app, raise_server_exceptions=False)

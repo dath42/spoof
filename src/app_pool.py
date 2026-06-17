@@ -7,6 +7,7 @@ from src.api.web.tariffication.adapters.repo import TarifficationForReadAlchemyR
 from src.api.web.tariffication.application.config import TarifficationApiApplicationConfig
 from src.api.web.users.adapters.repo import UsersForReadAlchemyRepo
 from src.config import settings
+from src.shared_kernel.adapters.app_pool import AbstractAppPool
 from src.shared_kernel.adapters.db.connection import AsyncAlchemyConnection
 from src.shared_kernel.adapters.db.session_manager import AsyncAlchemySessionManager
 from src.shared_kernel.adapters.db.unit_of_work import AsyncAlchemyUnitOfWork
@@ -26,7 +27,7 @@ from src.users.application.app import UsersApplication
 from src.users.application.config import UsersApplicationConfig
 
 
-class AppPool:
+class AppPool(AbstractAppPool):
     """Контейнер доменных application"""
 
     def __init__(

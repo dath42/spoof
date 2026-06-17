@@ -229,9 +229,7 @@ def create_get_delivery_rate_repo_output_dto():
                 type=LoadingPlaceTypesEnum.REGION,
             ),
             region='Московская область',
-            product_groups=(
-                DirectionCostProductGroupRepoOutputDTO(id=100, name='XPS'),
-            ),
+            product_groups=(DirectionCostProductGroupRepoOutputDTO(id=100, name='XPS'),),
             customer_delivery_cost=Decimal('322.52'),
             expeditor_delivery_cost=Decimal('300.00'),
             vat=VATEnum.VAT_TWENTY_TWO,
@@ -243,9 +241,7 @@ def create_get_delivery_rate_repo_output_dto():
         return GetDeliveryRateRepoOutput(
             id=id if id is not None else uuid4().int,
             loading_places=loading_places
-            or (
-                LoadingPlaceRepoOutputDTO(id=1, name='Москва', type=LoadingPlaceTypesEnum.REGION),
-            ),
+            or (LoadingPlaceRepoOutputDTO(id=1, name='Москва', type=LoadingPlaceTypesEnum.REGION),),
             period_start_at=period_start_at or now,
             period_end_at=period_end_at,
             time_control_type=time_control_type,

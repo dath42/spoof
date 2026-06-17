@@ -1,17 +1,14 @@
-from typing import Protocol
+from abc import ABC, abstractmethod
 
 from src.shared_kernel.application.app import AbstractApplication
 
 
-class AppPool(Protocol):
-    """Протокол для типизации DI FastAPI"""
-
+class AbstractAppPool(ABC):
+    @abstractmethod
     def __getitem__(self, key: type[AbstractApplication]) -> AbstractApplication: ...
 
+    @abstractmethod
     async def startup(self): ...
 
+    @abstractmethod
     async def shutdown(self): ...
-
-
-async def get_app_pool() -> AppPool:
-    raise RuntimeError('AppPool dependency is not configured')
