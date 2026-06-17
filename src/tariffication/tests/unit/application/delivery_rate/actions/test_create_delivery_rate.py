@@ -62,7 +62,7 @@ class TestCreateDeliveryRateAction:
         ):
             assert repo_direction_cost.region_id == command_direction_cost.region_id
             assert repo_direction_cost.railway_station_id == command_direction_cost.railway_station_id
-            assert repo_direction_cost.vehicle_type_id == command_direction_cost.vehicle_type_id
+            assert repo_direction_cost.vehicle_type_ids == command_direction_cost.vehicle_type_ids
             assert repo_direction_cost.product_group_ids == command_direction_cost.product_group_ids
             assert repo_direction_cost.customer_delivery_cost == command_direction_cost.customer_delivery_cost
             assert repo_direction_cost.expeditor_delivery_cost == command_direction_cost.expeditor_delivery_cost
@@ -99,7 +99,7 @@ class TestCreateDeliveryRateAction:
             assert (repo_direction_cost.railway_station_guid is not None) == (
                 command_direction_cost.railway_station_id is not None
             )
-            assert repo_direction_cost.vehicle_type_guid is not None
+            assert len(repo_direction_cost.vehicle_type_guids) == len(command_direction_cost.vehicle_type_ids)
             assert len(repo_direction_cost.product_group_guids) == len(command_direction_cost.product_group_ids)
             assert repo_direction_cost.customer_delivery_cost == command_direction_cost.customer_delivery_cost
             assert repo_direction_cost.expeditor_delivery_cost == command_direction_cost.expeditor_delivery_cost

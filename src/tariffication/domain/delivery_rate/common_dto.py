@@ -8,7 +8,7 @@ from src.shared_kernel.domain.enums import VATEnum
 class DirectionCostArgumentDTO:
     region_id: int | None
     railway_station_id: int | None
-    vehicle_type_id: int
+    vehicle_type_ids: tuple[int, ...]
     product_group_ids: tuple[int, ...]
     customer_delivery_cost: Decimal
     expeditor_delivery_cost: Decimal

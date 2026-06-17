@@ -30,7 +30,12 @@ class DirectionCostSchema(BaseSchema):
     )
     vat: VATEnum = Field(description='НДС', json_schema_extra={'example': VATEnum.VAT_22_PERCENT})
     gross_weight: int = Field(description='Вес брутто', ge=0)
-    vehicle_type_id: int = Field(description='Вид ТС', json_schema_extra={'example': 123}, alias='vehicleTypeID')
+    vehicle_type_ids: list[int] = Field(
+        description='Виды ТС',
+        json_schema_extra={'example': [123]},
+        min_length=1,
+        alias='vehicleTypeIDs',
+    )
     search_time: Decimal = Field(
         description='Время поиска (в часах)', json_schema_extra={'example': Decimal('1.5')}, decimal_places=2, ge=0
     )

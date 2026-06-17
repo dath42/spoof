@@ -144,7 +144,7 @@ def create_delivery_rate_direction_cost_argument_factory() -> Callable[..., Dire
         *,
         region_id: int | None = None,
         railway_station_id: int | None = None,
-        vehicle_type_id: int = CREATE_DELIVERY_RATE_TEST_VEHICLE_TYPE_IDS[0],
+        vehicle_type_ids: tuple[int, ...] = (CREATE_DELIVERY_RATE_TEST_VEHICLE_TYPE_IDS[0],),
         product_group_ids: tuple[int, ...] = (),
         customer_delivery_cost: Decimal = Decimal('100.00'),
         expeditor_delivery_cost: Decimal = Decimal('80.00'),
@@ -156,7 +156,7 @@ def create_delivery_rate_direction_cost_argument_factory() -> Callable[..., Dire
         return DirectionCostArgumentDTO(
             region_id=region_id,
             railway_station_id=railway_station_id,
-            vehicle_type_id=vehicle_type_id,
+            vehicle_type_ids=vehicle_type_ids,
             product_group_ids=product_group_ids,
             customer_delivery_cost=customer_delivery_cost,
             expeditor_delivery_cost=expeditor_delivery_cost,
@@ -194,13 +194,13 @@ def create_delivery_rate_argument_factory(
                 create_delivery_rate_direction_cost_argument_factory(
                     region_id=CREATE_DELIVERY_RATE_TEST_DIRECTION_REGION_ID,
                     railway_station_id=None,
-                    vehicle_type_id=CREATE_DELIVERY_RATE_TEST_VEHICLE_TYPE_IDS[0],
+                    vehicle_type_ids=(CREATE_DELIVERY_RATE_TEST_VEHICLE_TYPE_IDS[0],),
                     product_group_ids=(CREATE_DELIVERY_RATE_TEST_PRODUCT_GROUP_IDS[0],),
                 ),
                 create_delivery_rate_direction_cost_argument_factory(
                     region_id=None,
                     railway_station_id=CREATE_DELIVERY_RATE_TEST_DIRECTION_RAILWAY_STATION_ID,
-                    vehicle_type_id=CREATE_DELIVERY_RATE_TEST_VEHICLE_TYPE_IDS[1],
+                    vehicle_type_ids=(CREATE_DELIVERY_RATE_TEST_VEHICLE_TYPE_IDS[1],),
                     product_group_ids=(CREATE_DELIVERY_RATE_TEST_PRODUCT_GROUP_IDS[1],),
                 ),
             )
@@ -236,7 +236,7 @@ def update_delivery_rate_direction_cost_argument_factory() -> Callable[..., Dire
         *,
         region_id: int | None = None,
         railway_station_id: int | None = None,
-        vehicle_type_id: int = CREATE_DELIVERY_RATE_TEST_VEHICLE_TYPE_IDS[0],
+        vehicle_type_ids: tuple[int, ...] = (CREATE_DELIVERY_RATE_TEST_VEHICLE_TYPE_IDS[0],),
         product_group_ids: tuple[int, ...] = (),
         customer_delivery_cost: Decimal = Decimal('100.00'),
         expeditor_delivery_cost: Decimal = Decimal('80.00'),
@@ -248,7 +248,7 @@ def update_delivery_rate_direction_cost_argument_factory() -> Callable[..., Dire
         return DirectionCostArgumentDTO(
             region_id=region_id,
             railway_station_id=railway_station_id,
-            vehicle_type_id=vehicle_type_id,
+            vehicle_type_ids=vehicle_type_ids,
             product_group_ids=product_group_ids,
             customer_delivery_cost=customer_delivery_cost,
             expeditor_delivery_cost=expeditor_delivery_cost,
@@ -287,13 +287,13 @@ def update_delivery_rate_argument_factory(
                 update_delivery_rate_direction_cost_argument_factory(
                     region_id=CREATE_DELIVERY_RATE_TEST_DIRECTION_REGION_ID,
                     railway_station_id=None,
-                    vehicle_type_id=CREATE_DELIVERY_RATE_TEST_VEHICLE_TYPE_IDS[0],
+                    vehicle_type_ids=(CREATE_DELIVERY_RATE_TEST_VEHICLE_TYPE_IDS[0],),
                     product_group_ids=(CREATE_DELIVERY_RATE_TEST_PRODUCT_GROUP_IDS[0],),
                 ),
                 update_delivery_rate_direction_cost_argument_factory(
                     region_id=None,
                     railway_station_id=CREATE_DELIVERY_RATE_TEST_DIRECTION_RAILWAY_STATION_ID,
-                    vehicle_type_id=CREATE_DELIVERY_RATE_TEST_VEHICLE_TYPE_IDS[1],
+                    vehicle_type_ids=(CREATE_DELIVERY_RATE_TEST_VEHICLE_TYPE_IDS[1],),
                     product_group_ids=(CREATE_DELIVERY_RATE_TEST_PRODUCT_GROUP_IDS[1],),
                 ),
             )

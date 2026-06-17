@@ -90,7 +90,7 @@ class TestTarifficationForReadAlchemyRepoGetDeliveryRate:
         assert railway_direction_cost.region == 'Московская область'
         assert region_direction_cost.loading_place.name == 'Рязань'
         assert railway_direction_cost.loading_place.name == 'Станция Рязань'
-        assert region_direction_cost.vehicle_type.name == '5т тент'
+        assert region_direction_cost.vehicle_types[0].name == '5т тент'
         assert region_direction_cost.product_groups[0].name == 'XPS'
         assert region_direction_cost.vat == VATEnum.VAT_TWENTY_TWO
         assert region_direction_cost.customer_delivery_cost == Decimal('100.00')

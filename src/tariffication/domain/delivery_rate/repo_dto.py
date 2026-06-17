@@ -18,7 +18,7 @@ class DirectionCostRepoOutputDTO:
     id: int
     region_guid: UUID | None
     railway_station_guid: UUID | None
-    vehicle_type_guid: UUID
+    vehicle_type_guids: tuple[UUID, ...]
     product_group_guids: tuple[UUID, ...]
     customer_delivery_cost: Decimal
     expeditor_delivery_cost: Decimal
@@ -52,7 +52,7 @@ class DeliveryRateRepoOutput(RepoOutput):
 class DirectionCostRepoDTO:
     region_id: int | None
     railway_station_id: int | None
-    vehicle_type_id: int
+    vehicle_type_ids: tuple[int, ...]
     product_group_ids: tuple[int, ...]
     customer_delivery_cost: Decimal
     expeditor_delivery_cost: Decimal

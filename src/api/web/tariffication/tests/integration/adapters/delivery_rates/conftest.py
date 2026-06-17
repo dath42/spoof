@@ -22,6 +22,7 @@ from src.tariffication.adapters.db.models.delivery_rates import (
     m2m_delivery_rate_railway_station,
     m2m_delivery_rate_region,
     m2m_product_group_direction_cost,
+    m2m_vehicle_type_direction_cost,
 )
 from src.tariffication.adapters.db.models.reference_books import (
     OKS,
@@ -245,7 +246,6 @@ def create_direction_cost(db_session_in_active_transaction: AsyncSession):
             delivery_rate_id=delivery_rate.id,
             region_id=region.id if region else None,
             railway_station_id=railway_station.id if railway_station else None,
-            vehicle_type_id=vehicle_type.id,
             customer_delivery_cost=customer_delivery_cost,
             expeditor_delivery_cost=expeditor_delivery_cost,
             vat=VATEnum.VAT_TWENTY_TWO,
@@ -255,6 +255,13 @@ def create_direction_cost(db_session_in_active_transaction: AsyncSession):
         )
         db_session_in_active_transaction.add(obj)
         await db_session_in_active_transaction.flush()
+
+        await db_session_in_active_transaction.execute(
+            m2m_vehicle_type_direction_cost.insert().values(
+                direction_cost_id=obj.id,
+                vehicle_type_id=vehicle_type.id,
+            ),
+        )
 
         for product_group in product_groups or []:
             await db_session_in_active_transaction.execute(

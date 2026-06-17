@@ -55,7 +55,7 @@ class CreateDeliveryRateDomainService(AbstractDomainService[DeliveryRatesAbstrac
                 DirectionCostDomainEventDTO(
                     region_guid=direction_cost.region_guid,
                     railway_station_guid=direction_cost.railway_station_guid,
-                    vehicle_type_guid=direction_cost.vehicle_type_guid,
+                    vehicle_type_guids=direction_cost.vehicle_type_guids,
                     product_group_guids=direction_cost.product_group_guids,
                     customer_delivery_cost=direction_cost.customer_delivery_cost,
                     expeditor_delivery_cost=direction_cost.expeditor_delivery_cost,
@@ -87,7 +87,7 @@ class CreateDeliveryRateDomainService(AbstractDomainService[DeliveryRatesAbstrac
                 DirectionCostRepoDTO(
                     region_id=direction_cost.region_id,
                     railway_station_id=direction_cost.railway_station_id,
-                    vehicle_type_id=direction_cost.vehicle_type_id,
+                    vehicle_type_ids=direction_cost.vehicle_type_ids,
                     product_group_ids=direction_cost.product_group_ids,
                     customer_delivery_cost=direction_cost.customer_delivery_cost,
                     expeditor_delivery_cost=direction_cost.expeditor_delivery_cost,
@@ -113,7 +113,9 @@ class CreateDeliveryRateDomainService(AbstractDomainService[DeliveryRatesAbstrac
             if direction_cost.railway_station_id is not None
         ]
         railway_station_ids.extend(argument.railway_station_ids)
-        vehicle_type_ids = [direction_price.vehicle_type_id for direction_price in argument.direction_costs]
+        vehicle_type_ids: list[int] = []
+        for direction_price in argument.direction_costs:
+            vehicle_type_ids.extend(direction_price.vehicle_type_ids)
         product_group_ids = []
         for direction_price in argument.direction_costs:
             product_group_ids.extend(direction_price.product_group_ids)

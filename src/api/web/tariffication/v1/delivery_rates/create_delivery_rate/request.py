@@ -69,7 +69,7 @@ class CreateDeliveryRateRequest(InputSchema):
                 DirectionCostDTO(
                     region_id=direction_cost.region_id,
                     railway_station_id=direction_cost.railway_station_id,
-                    vehicle_type_id=direction_cost.vehicle_type_id,
+                    vehicle_type_ids=tuple(direction_cost.vehicle_type_ids),
                     product_group_ids=tuple(direction_cost.product_group_ids),
                     customer_delivery_cost=direction_cost.customer_delivery_cost,
                     expeditor_delivery_cost=direction_cost.expeditor_delivery_cost,

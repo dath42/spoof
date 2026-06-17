@@ -40,7 +40,7 @@ class TestSuggestDirectionCostsAction:
         # assert
         assert len(action_result.direction_costs) == 1
         assert action_result.direction_costs[0].region == 'Московская область'
-        assert action_result.direction_costs[0].vehicle_type.name == '5т тент'
+        assert action_result.direction_costs[0].vehicle_types[0].name == '5т тент'
 
     @pytest.mark.asyncio
     async def test_execute_query__period_not_overlap__returned_empty(self, create_get_delivery_rate_repo_output_dto):

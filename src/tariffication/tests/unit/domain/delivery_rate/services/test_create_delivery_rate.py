@@ -64,7 +64,7 @@ class TestCreateDeliveryRateDomainService:
         ):
             assert repo_direction_cost.region_id == argument_direction_cost.region_id
             assert repo_direction_cost.railway_station_id == argument_direction_cost.railway_station_id
-            assert repo_direction_cost.vehicle_type_id == argument_direction_cost.vehicle_type_id
+            assert repo_direction_cost.vehicle_type_ids == argument_direction_cost.vehicle_type_ids
             assert repo_direction_cost.product_group_ids == argument_direction_cost.product_group_ids
             assert repo_direction_cost.customer_delivery_cost == argument_direction_cost.customer_delivery_cost
             assert repo_direction_cost.expeditor_delivery_cost == argument_direction_cost.expeditor_delivery_cost
@@ -101,7 +101,7 @@ class TestCreateDeliveryRateDomainService:
             assert (repo_direction_cost.railway_station_guid is not None) == (
                 argument_direction_cost.railway_station_id is not None
             )
-            assert repo_direction_cost.vehicle_type_guid is not None
+            assert len(repo_direction_cost.vehicle_type_guids) == len(argument_direction_cost.vehicle_type_ids)
             assert len(repo_direction_cost.product_group_guids) == len(argument_direction_cost.product_group_ids)
             assert repo_direction_cost.customer_delivery_cost == argument_direction_cost.customer_delivery_cost
             assert repo_direction_cost.expeditor_delivery_cost == argument_direction_cost.expeditor_delivery_cost
@@ -153,7 +153,7 @@ class TestCreateDeliveryRateDomainService:
         ):
             assert domain_direction_cost.region_guid == repo_direction_cost.region_guid
             assert domain_direction_cost.railway_station_guid == repo_direction_cost.railway_station_guid
-            assert domain_direction_cost.vehicle_type_guid == repo_direction_cost.vehicle_type_guid
+            assert domain_direction_cost.vehicle_type_guids == repo_direction_cost.vehicle_type_guids
             assert domain_direction_cost.product_group_guids == repo_direction_cost.product_group_guids
             assert domain_direction_cost.customer_delivery_cost == repo_direction_cost.customer_delivery_cost
             assert domain_direction_cost.expeditor_delivery_cost == repo_direction_cost.expeditor_delivery_cost

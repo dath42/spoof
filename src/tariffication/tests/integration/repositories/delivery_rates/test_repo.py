@@ -42,6 +42,7 @@ class TestDeliveryRatesAlchemyRepo:
                 selectinload(DeliveryRate.regions),
                 selectinload(DeliveryRate.railway_stations),
                 selectinload(DeliveryRate.directions_cost).selectinload(DirectionCost.product_groups),
+                selectinload(DeliveryRate.directions_cost).selectinload(DirectionCost.vehicle_types),
             ),
         )
         return result.scalar_one_or_none()
@@ -369,7 +370,7 @@ class TestDeliveryRatesAlchemyRepo:
             (
                 direction_cost.region_id,
                 direction_cost.railway_station_id,
-                direction_cost.vehicle_type_id,
+                tuple(sorted(vehicle_type.id for vehicle_type in direction_cost.vehicle_types)),
             ): direction_cost
             for direction_cost in row.directions_cost
         }
@@ -378,7 +379,7 @@ class TestDeliveryRatesAlchemyRepo:
                 (
                     dto_direction_cost.region_id,
                     dto_direction_cost.railway_station_id,
-                    dto_direction_cost.vehicle_type_id,
+                    tuple(sorted(dto_direction_cost.vehicle_type_ids)),
                 )
             ]
             assert direction_cost.delivery_rate_id == row.id
@@ -437,7 +438,7 @@ class TestDeliveryRatesAlchemyRepo:
             (
                 direction_cost.region_id,
                 direction_cost.railway_station_id,
-                direction_cost.vehicle_type_id,
+                tuple(sorted(vehicle_type.id for vehicle_type in direction_cost.vehicle_types)),
             ): direction_cost
             for direction_cost in row.directions_cost
         }
@@ -446,7 +447,7 @@ class TestDeliveryRatesAlchemyRepo:
                 (
                     dto_direction_cost.region_id,
                     dto_direction_cost.railway_station_id,
-                    dto_direction_cost.vehicle_type_id,
+                    tuple(sorted(dto_direction_cost.vehicle_type_ids)),
                 )
             ]
             assert direction_cost.delivery_rate_id == row.id
@@ -503,7 +504,7 @@ class TestDeliveryRatesAlchemyRepo:
             (
                 direction_cost.region_id,
                 direction_cost.railway_station_id,
-                direction_cost.vehicle_type_id,
+                tuple(sorted(vehicle_type.id for vehicle_type in direction_cost.vehicle_types)),
             ): direction_cost
             for direction_cost in row.directions_cost
         }
@@ -512,7 +513,7 @@ class TestDeliveryRatesAlchemyRepo:
                 (
                     dto_direction_cost.region_id,
                     dto_direction_cost.railway_station_id,
-                    dto_direction_cost.vehicle_type_id,
+                    tuple(sorted(dto_direction_cost.vehicle_type_ids)),
                 )
             ]
             assert direction_cost.delivery_rate_id == row.id
@@ -585,7 +586,7 @@ class TestDeliveryRatesAlchemyRepo:
                 delivery_rates_direction_cost_repo_dto_factory(
                     region_id=seed.region_ids[0],
                     railway_station_id=None,
-                    vehicle_type_id=seed.vehicle_type_ids[0],
+                    vehicle_type_ids=(seed.vehicle_type_ids[0],),
                     product_group_ids=[],
                 ),
             ],
@@ -628,7 +629,9 @@ class TestDeliveryRatesAlchemyRepo:
         assert direction_cost.delivery_rate_id == row.id
         assert direction_cost.region_id == dto_direction_cost.region_id
         assert direction_cost.railway_station_id == dto_direction_cost.railway_station_id
-        assert direction_cost.vehicle_type_id == dto_direction_cost.vehicle_type_id
+        assert {vehicle_type.id for vehicle_type in direction_cost.vehicle_types} == set(
+            dto_direction_cost.vehicle_type_ids,
+        )
         assert direction_cost.customer_delivery_cost == dto_direction_cost.customer_delivery_cost
         assert direction_cost.expeditor_delivery_cost == dto_direction_cost.expeditor_delivery_cost
         assert direction_cost.vat == dto_direction_cost.vat
@@ -652,7 +655,7 @@ class TestDeliveryRatesAlchemyRepo:
                 delivery_rates_direction_cost_repo_dto_factory(
                     region_id=seed.region_ids[0],
                     railway_station_id=seed.railway_station_ids[0],
-                    vehicle_type_id=seed.vehicle_type_ids[0],
+                    vehicle_type_ids=(seed.vehicle_type_ids[0],),
                     product_group_ids=[seed.product_group_ids[0]],
                 ),
             ],
@@ -738,7 +741,7 @@ class TestDeliveryRatesAlchemyRepo:
             (
                 direction_cost.region_id,
                 direction_cost.railway_station_id,
-                direction_cost.vehicle_type_id,
+                tuple(sorted(vehicle_type.id for vehicle_type in direction_cost.vehicle_types)),
             ): direction_cost
             for direction_cost in row.directions_cost
         }
@@ -747,7 +750,7 @@ class TestDeliveryRatesAlchemyRepo:
                 (
                     dto_direction_cost.region_id,
                     dto_direction_cost.railway_station_id,
-                    dto_direction_cost.vehicle_type_id,
+                    tuple(sorted(dto_direction_cost.vehicle_type_ids)),
                 )
             ]
             assert direction_cost.delivery_rate_id == row.id
@@ -862,7 +865,7 @@ class TestDeliveryRatesAlchemyRepo:
                 delivery_rates_direction_cost_repo_dto_factory(
                     region_id=seed.region_ids[0],
                     railway_station_id=None,
-                    vehicle_type_id=seed.vehicle_type_ids[0],
+                    vehicle_type_ids=(seed.vehicle_type_ids[0],),
                     product_group_ids=[],
                 ),
             ],
@@ -896,7 +899,7 @@ class TestDeliveryRatesAlchemyRepo:
                 delivery_rates_direction_cost_repo_dto_factory(
                     region_id=seed.region_ids[0],
                     railway_station_id=seed.railway_station_ids[0],
-                    vehicle_type_id=seed.vehicle_type_ids[0],
+                    vehicle_type_ids=(seed.vehicle_type_ids[0],),
                     product_group_ids=[seed.product_group_ids[0]],
                 ),
             ],
