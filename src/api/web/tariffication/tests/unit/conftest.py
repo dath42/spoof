@@ -228,7 +228,7 @@ def create_get_delivery_rate_repo_output_dto():
                 name='Рязань',
                 type=LoadingPlaceTypesEnum.REGION,
             ),
-            region='Московская',
+            region='Московская область',
             product_groups=(
                 DirectionCostProductGroupRepoOutputDTO(id=100, name='XPS'),
             ),

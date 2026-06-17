@@ -32,7 +32,7 @@ class DirectionCostSchema(BaseSchema):
     """Стоимость по направлению"""
 
     loading_place: LoadingPlaceSchema = Field(description='Направление')
-    region: str = Field(description='Область', json_schema_extra={'example': 'Московская'})
+    region: str = Field(description='Область', json_schema_extra={'example': 'Московская область'})
     products_group: list[ProductGroupSchema] = Field(description='Группа товаров')
     customer_delivery_cost: Decimal = Field(
         description='Стоимость покупателя (макс. стоимость)',

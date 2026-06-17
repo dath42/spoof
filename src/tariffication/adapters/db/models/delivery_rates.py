@@ -154,11 +154,11 @@ class DirectionCost(Base):
     delivery_time: Mapped[Decimal] = mapped_column(DecimalType)
 
     delivery_rate: Mapped[DeliveryRate] = relationship(back_populates='directions_cost')
-    region: Mapped[Region | None] = relationship(backref='directions_cost', lazy='selectin')
-    railway_station: Mapped[RailwayStation | None] = relationship(backref='directions_cost', lazy='selectin')
-    vehicle_type: Mapped[VehicleType] = relationship(backref='directions_cost', lazy='selectin')
+    region: Mapped[Region | None] = relationship(backref='directions_cost', lazy='noload')
+    railway_station: Mapped[RailwayStation | None] = relationship(backref='directions_cost', lazy='noload')
+    vehicle_type: Mapped[VehicleType] = relationship(backref='directions_cost', lazy='noload')
     product_groups: Mapped[list[ProductGroup]] = relationship(
         secondary=m2m_product_group_direction_cost,
         backref='directions_cost',
-        lazy='selectin',
+        lazy='noload',
     )

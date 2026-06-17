@@ -56,6 +56,8 @@ from src.api.web.tariffication.application.actions.get_regions.action import Get
 from src.api.web.tariffication.application.actions.get_regions.query import GetRegionsQuery
 from src.api.web.tariffication.application.actions.get_vehicle_types.action import GetVehicleTypesAction
 from src.api.web.tariffication.application.actions.get_vehicle_types.query import GetVehicleTypesQuery
+from src.api.web.tariffication.application.actions.suggest_direction_costs.action import SuggestDirectionCostsAction
+from src.api.web.tariffication.application.actions.suggest_direction_costs.query import SuggestDirectionCostsQuery
 from src.shared_kernel.application.abstract_action import AbstractQueryAction
 from src.shared_kernel.application.query import Query
 
@@ -80,4 +82,5 @@ tariffication_actions_mapping: dict[type[Query], type[AbstractQueryAction]] = {
     GetAdditionalTransportExpenseQuery: GetAdditionalTransportExpenseAction,
     GetProductGroupParentsQuery: GetProductGroupParentsAction,
     GetCartographicPolygonsQuery: GetCartographicPolygonsAction,
+    SuggestDirectionCostsQuery: SuggestDirectionCostsAction,
 }

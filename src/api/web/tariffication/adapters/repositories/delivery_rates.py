@@ -28,6 +28,8 @@ from src.api.web.tariffication.application.repo_dto.delivery_rates import (
     GetDeliveryRatesRepoOutput,
     LoadingPlaceRepoOutputDTO,
     ResponsiblePersonRepoOutputDTO,
+    SuggestDirectionCostsRepoInput,
+    SuggestDirectionCostsRepoOutput,
 )
 from src.api.web.tariffication.application.repositories.delivery_rates import DeliveryRatesForReadAbstractRepo
 from src.api.web.tariffication.common_enums import LoadingPlaceTypesEnum
@@ -114,6 +116,40 @@ class DeliveryRatesForReadAlchemyRepo(DeliveryRatesForReadAbstractRepo, AlchemyB
             loading_places=loading_places,
             direction_costs=direction_costs,
         )
+
+    async def suggest_direction_costs(
+        self,
+        repo_input: SuggestDirectionCostsRepoInput,
+    ) -> SuggestDirectionCostsRepoOutput:
+        async with self.session_manager.use_session() as session:
+            direction_costs_stmt = (
+                select(DirectionCost)
+                .join(DirectionCost.delivery_rate)
+                .where(*self._build_suggest_direction_costs_filters(repo_input))
+                .order_by(DirectionCost.id.asc())
+                .options(
+                    load_only(
+                        DirectionCost.id,
+                        DirectionCost.region_id,
+                        DirectionCost.railway_station_id,
+                        DirectionCost.vehicle_type_id,
+                        DirectionCost.customer_delivery_cost,
+                        DirectionCost.expeditor_delivery_cost,
+                        DirectionCost.vat,
+                        DirectionCost.gross_weight,
+                        DirectionCost.search_time,
+                        DirectionCost.delivery_time,
+                    ),
+                    noload(DirectionCost.delivery_rate),
+                )
+            )
+            direction_costs = tuple(await session.scalars(direction_costs_stmt))
+            mapped_direction_costs = await self._build_direction_cost_repo_outputs(
+                session=session,
+                direction_costs=direction_costs,
+            )
+
+        return SuggestDirectionCostsRepoOutput(direction_costs=mapped_direction_costs)
 
     @staticmethod
     async def _fetch_delivery_rate(session, delivery_rate_id: int) -> DeliveryRate:
@@ -223,6 +259,13 @@ class DeliveryRatesForReadAlchemyRepo(DeliveryRatesForReadAbstractRepo, AlchemyB
             )
         )
         direction_costs = tuple(await session.scalars(direction_costs_stmt))
+        return await self._build_direction_cost_repo_outputs(session=session, direction_costs=direction_costs)
+
+    async def _build_direction_cost_repo_outputs(
+        self,
+        session,
+        direction_costs: tuple[DirectionCost, ...],
+    ) -> tuple[DirectionCostRepoOutputDTO, ...]:
         if not direction_costs:
             return ()
 
@@ -495,6 +538,56 @@ class DeliveryRatesForReadAlchemyRepo(DeliveryRatesForReadAbstractRepo, AlchemyB
 
         return filters
 
+    @classmethod
+    def _build_suggest_direction_costs_filters(
+        cls,
+        repo_input: SuggestDirectionCostsRepoInput,
+    ) -> list[BinaryExpression[bool]]:
+        filters = [
+            DeliveryRate.period_start_at <= repo_input.period.end_at,
+            or_(
+                DeliveryRate.period_end_at.is_(None),
+                DeliveryRate.period_end_at >= repo_input.period.start_at,
+            ),
+        ]
+
+        if repo_input.loading_region_ids:
+            filters.append(
+                exists(
+                    select(1).where(
+                        m2m_delivery_rate_region.c.delivery_rate_id == DeliveryRate.id,
+                        m2m_delivery_rate_region.c.region_id.in_(repo_input.loading_region_ids),
+                    ),
+                ),
+            )
+
+        if repo_input.loading_railway_station_ids:
+            filters.append(
+                exists(
+                    select(1).where(
+                        m2m_delivery_rate_railway_station.c.delivery_rate_id == DeliveryRate.id,
+                        m2m_delivery_rate_railway_station.c.railway_station_id.in_(
+                            repo_input.loading_railway_station_ids,
+                        ),
+                    ),
+                ),
+            )
+
+        if repo_input.vehicle_type_id is not None:
+            filters.append(DirectionCost.vehicle_type_id == repo_input.vehicle_type_id)
+
+        if repo_input.product_group_id is not None:
+            filters.append(
+                exists(
+                    select(1).where(
+                        m2m_product_group_direction_cost.c.direction_cost_id == DirectionCost.id,
+                        m2m_product_group_direction_cost.c.product_group_id == repo_input.product_group_id,
+                    ),
+                ),
+            )
+
+        return filters
+
     @staticmethod
     def _get_delivery_rates_date_bounds(date: dt.date) -> tuple[dt.datetime, dt.datetime]:
         period_start = dt.datetime.combine(date, dt.time.min, tzinfo=dt.UTC)
@@ -590,6 +683,63 @@ class DeliveryRatesForReadInMemoryRepo(DeliveryRatesForReadAbstractRepo):
         total_count = len(sorted_rates)
         paginated = tuple(self._paginate_get_delivery_rates(sorted_rates, repo_input.pagination))
         return GetDeliveryRatesRepoOutput(delivery_rates=paginated, total_count=total_count)
+
+    async def suggest_direction_costs(
+        self,
+        repo_input: SuggestDirectionCostsRepoInput,
+    ) -> SuggestDirectionCostsRepoOutput:
+        direction_costs: list[DirectionCostRepoOutputDTO] = []
+        for delivery_rate in self.delivery_rate_details:
+            if not self._matches_suggest_direction_costs_delivery_rate(delivery_rate, repo_input):
+                continue
+            for direction_cost in delivery_rate.direction_costs:
+                if self._matches_suggest_direction_costs_direction_cost(direction_cost, repo_input):
+                    direction_costs.append(direction_cost)
+
+        return SuggestDirectionCostsRepoOutput(
+            direction_costs=tuple(sorted(direction_costs, key=lambda item: item.id)),
+        )
+
+    @classmethod
+    def _matches_suggest_direction_costs_delivery_rate(
+        cls,
+        delivery_rate: GetDeliveryRateRepoOutput,
+        repo_input: SuggestDirectionCostsRepoInput,
+    ) -> bool:
+        if delivery_rate.period_start_at > repo_input.period.end_at:
+            return False
+        if delivery_rate.period_end_at is not None and delivery_rate.period_end_at < repo_input.period.start_at:
+            return False
+
+        if repo_input.loading_region_ids and not any(
+            loading_place.id in repo_input.loading_region_ids and loading_place.type == LoadingPlaceTypesEnum.REGION
+            for loading_place in delivery_rate.loading_places
+        ):
+            return False
+
+        if repo_input.loading_railway_station_ids and not any(  # noqa SIM103
+            loading_place.id in repo_input.loading_railway_station_ids
+            and loading_place.type == LoadingPlaceTypesEnum.RAILWAY_STATION
+            for loading_place in delivery_rate.loading_places
+        ):
+            return False
+
+        return True
+
+    @staticmethod
+    def _matches_suggest_direction_costs_direction_cost(
+        direction_cost: DirectionCostRepoOutputDTO,
+        repo_input: SuggestDirectionCostsRepoInput,
+    ) -> bool:
+        if repo_input.vehicle_type_id is not None and direction_cost.vehicle_type.id != repo_input.vehicle_type_id:
+            return False
+
+        return not (
+            repo_input.product_group_id is not None
+            and not any(
+                product_group.id == repo_input.product_group_id for product_group in direction_cost.product_groups
+            )
+        )
 
     @classmethod
     def _matches_get_delivery_rates_filters(

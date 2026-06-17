@@ -55,7 +55,7 @@ class TestGetDeliveryRateEndpoint:
         assert response_json['loadingPlaces'][0]['type'] == LoadingPlaceTypesEnum.REGION
         assert response_json['responsiblePerson']['fullName'] == 'Иванов Иван'
         assert len(response_json['directionCosts']) == 1
-        assert response_json['directionCosts'][0]['region'] == 'Московская'
+        assert response_json['directionCosts'][0]['region'] == 'Московская область'
         assert response_json['directionCosts'][0]['vat'] == VATEnum.VAT_22_PERCENT
 
     def test_get__object_not_found__returned_404(self):
