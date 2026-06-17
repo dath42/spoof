@@ -23,7 +23,7 @@ MAP_REPO_ROLE_ENUM_TO_ROLE_ENUM: dict[str, UserRoleEnum] = {
 class UserProfileForReadAlchemyRepo(UserProfileForReadAbstractRepo, AlchemyBaseRepo):
     async def get_user_profile(self, user_id: int) -> GetUserProfileRepoOutput | None:
         output_dto = None
-        async with self.session_manager.use_transaction() as session:
+        async with self.session_manager.use_session() as session:
             stmt = (
                 select(User)
                 .options(

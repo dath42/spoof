@@ -3,7 +3,7 @@ from uuid import UUID, uuid4
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, or_, select, update
 from sqlalchemy.orm import joinedload, load_only, selectinload
 
 from src.shared_kernel.adapters.repo import AlchemyBaseRepo
@@ -248,7 +248,10 @@ class UsersAlchemyRepo(UsersAbstractRepo, AlchemyBaseRepo):
     async def login(self, user_data: LoginRepoInput) -> LoginRepoOutput:
         async with self.session_manager.use_transaction() as session:
             repo_user_id = await session.scalar(
-                select(User.id).where(User.email == user_data.email, User.is_active),
+                select(User.id).where(
+                    User.email == user_data.email,
+                    or_(User.is_active, User.tn_id.is_(None)),
+                ),
             )
             if repo_user_id is None:
                 raise UserNotFoundException(message=f'Пользователь с email={user_data.email} не найден в системе')
