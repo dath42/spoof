@@ -5,11 +5,11 @@ from typing import TYPE_CHECKING, Annotated
 from fastapi import APIRouter, Depends, status
 
 from src.api.app import APIApplication
-from src.api.app_pool import AppPool, get_app_pool
 from src.api.responses import BASE_EXCEPTIONS_RESPONSES
 from src.api.session import get_user_session
 from src.api.web.tariffication.application.actions.get_region_parents.query import GetRegionParentsQuery
 from src.api.web.tariffication.v1.regions.get_region_parents.response import GetRegionParentsResponse
+from src.shared_kernel.adapters.app_pool import AbstractAppPool
 from src.users.application.repo.dto import GetSessionRepoOutput
 
 
@@ -29,7 +29,7 @@ get_region_parents_router_v1 = APIRouter()
     response_model=GetRegionParentsResponse,
 )
 async def get_region_parents_endpoint(
-    app_pool: Annotated[AppPool, Depends(get_app_pool)],
+    app_pool: Annotated[AbstractAppPool, Depends()],
     session: Annotated[GetSessionRepoOutput, Depends(get_user_session)],
 ):
     result: GetRegionParentsResult = await app_pool[APIApplication].call_query_action(query=GetRegionParentsQuery())

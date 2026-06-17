@@ -130,4 +130,3 @@ class SuggestDirectionCostsRepoInput(RepoInput):
 @dataclass(frozen=True)
 class SuggestDirectionCostsRepoOutput(RepoOutput):
     direction_costs: tuple[DirectionCostRepoOutputDTO, ...]
-

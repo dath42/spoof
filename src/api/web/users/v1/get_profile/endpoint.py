@@ -6,12 +6,12 @@ from fastapi import APIRouter, status
 from fastapi.params import Depends
 
 from src.api.app import APIApplication
-from src.api.app_pool import AppPool, get_app_pool
 from src.api.responses import BASE_EXCEPTIONS_RESPONSES, HTTP_404_NOT_FOUND
 from src.api.session import get_user_session
 from src.api.web.users.application.actions.get_profile.query import GetUserProfileQuery
 from src.api.web.users.application.actions.get_profile.result import GetUserProfileResult
 from src.api.web.users.v1.get_profile.response import GetUserProfileWebResponse
+from src.shared_kernel.adapters.app_pool import AbstractAppPool
 from src.users.application.repo.dto import GetSessionRepoOutput
 
 
@@ -31,7 +31,7 @@ get_user_profile_router_v1 = APIRouter()
 )
 async def get_user_profile_endpoint(
     session: Annotated[GetSessionRepoOutput, Depends(get_user_session)],
-    app_pool: Annotated[AppPool, Depends(get_app_pool)],
+    app_pool: Annotated[AbstractAppPool, Depends()],
 ) -> GetUserProfileWebResponse:
     query = GetUserProfileQuery(user_id=session.user_id)
     result: GetUserProfileResult = await app_pool[APIApplication].call_query_action(query=query)

@@ -115,7 +115,7 @@ class TestAdditionalTransportExpensesAlchemyRepo:
             parent_id=parent_id,
             nomenclature_id=nomenclature_id,
             is_delivery_rate=is_delivery_rate,
-            vehicle_type=vehicle_type,  # noqa: Expected type 'VehicleTypesEnum', got 'str' instead
+            vehicle_type=vehicle_type,
             is_archived=is_archived,
         )
 

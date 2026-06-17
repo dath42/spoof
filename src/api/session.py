@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import APIKeyHeader
 
-from src.api.app_pool import AppPool, get_app_pool
+from src.shared_kernel.adapters.app_pool import AbstractAppPool
 from src.users.application.app import UsersApplication
 from src.users.application.repo.dto import GetSessionRepoOutput
 from src.users.domain.permissions import PermissionEnum
@@ -16,7 +16,7 @@ api_key_scheme = APIKeyHeader(name='Authorization')
 
 async def get_user_session(
     request: Request,
-    app_pool: Annotated[AppPool, Depends(get_app_pool)],
+    app_pool: Annotated[AbstractAppPool, Depends()],
     token: Annotated[str, Depends(api_key_scheme)],
 ) -> GetSessionRepoOutput:
     scheme, _, param = token.partition(' ')

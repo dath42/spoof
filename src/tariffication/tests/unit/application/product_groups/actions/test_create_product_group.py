@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 
 import pytest
 
@@ -113,7 +113,7 @@ class TestCreateProductGroupAction:
             is_external=False,
             is_archived=False,
             guid=uuid.uuid4(),
-            created_at=datetime.utcnow(),
+            created_at=datetime.now(tz=UTC),
             nomenclature_ids=(1,),
         )
         self.nomenclatures = [1, 2, 3]

@@ -11,8 +11,8 @@ from starlette.exceptions import HTTPException
 from starlette.middleware.cors import CORSMiddleware
 from starlette.routing import BaseRoute
 
-from src.api.app_pool import AppPool, get_app_pool
 from src.api.web import router as web_router
+from src.shared_kernel.adapters.app_pool import AbstractAppPool
 from src.shared_kernel.adapters.fastapi.exceptions.handlers import (
     already_exists_exception_handler,
     application_exception_handler,
@@ -47,7 +47,7 @@ class FastAPIApplication:
 
     def __init__(
         self,
-        app_pool: AppPool,
+        app_pool: AbstractAppPool,
         title: str,
         version: str,
         description: str,
@@ -142,5 +142,5 @@ class FastAPIApplication:
             openapi_version=self._openapi_version,
         )
 
-    def _configure_dependencies(self, app_pool: AppPool):
-        self.fastapi_app.dependency_overrides.update({get_app_pool: lambda: app_pool})
+    def _configure_dependencies(self, app_pool: AbstractAppPool):
+        self.fastapi_app.dependency_overrides.update({AbstractAppPool: lambda: app_pool})
