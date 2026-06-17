@@ -8,6 +8,12 @@ from src.tariffication.application.additional_transport_expenses.actions.create.
 from src.tariffication.application.additional_transport_expenses.actions.create.command import (
     CreateAdditionalTransportExpenseCommand,
 )
+from src.tariffication.application.additional_transport_expenses.actions.update.action import (
+    UpdateAdditionalTransportExpenseAction,
+)
+from src.tariffication.application.additional_transport_expenses.actions.update.command import (
+    UpdateAdditionalTransportExpenseCommand,
+)
 from src.tariffication.application.delivery_rate.actions.change_delivery_rate_status.action import (
     ChangeDeliveryRateStatusAction,
 )
@@ -30,6 +36,9 @@ from src.tariffication.application.product_groups.actions.create.action import C
 from src.tariffication.application.product_groups.actions.create.command import CreateProductGroupCommand
 from src.tariffication.application.product_groups.actions.update.action import UpdateProductGroupAction
 from src.tariffication.application.product_groups.actions.update.command import UpdateProductGroupCommand
+from src.tariffication.domain.additional_transport_expenses.services.update.service import (
+    UpdateAdditionalTransportExpenseDomainService,
+)
 from src.tariffication.domain.delivery_rate.repo import DeliveryRatesAbstractRepo
 from src.tariffication.domain.delivery_rate.services.change_status.service import ChangeDeliveryRateStatusDomainService
 from src.tariffication.domain.delivery_rate.services.create_delivery_rate.service import CreateDeliveryRateDomainService
@@ -142,5 +151,16 @@ class TarifficationApplication(AbstractApplication):
                 outbox=self.outbox,
                 logger=self.logger,
                 domain_service=UpdateProductGroupDomainService(repo=self.product_groups_repo),
+            ),
+        )
+        self.register_command_action(
+            cmd_type=UpdateAdditionalTransportExpenseCommand,
+            action=UpdateAdditionalTransportExpenseAction(
+                uow=self.uow,
+                outbox=self.outbox,
+                logger=self.logger,
+                domain_service=UpdateAdditionalTransportExpenseDomainService(
+                    repo=self.additional_transport_expenses_repo,
+                ),
             ),
         )
