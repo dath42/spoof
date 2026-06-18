@@ -236,9 +236,7 @@ def create_get_delivery_rate_repo_output_dto():
             gross_weight=1000,
             search_time=Decimal('1.5'),
             delivery_time=Decimal('2.5'),
-            vehicle_types=(
-                DirectionCostVehicleTypeRepoOutputDTO(id=200, name='5т тент'),
-            ),
+            vehicle_types=(DirectionCostVehicleTypeRepoOutputDTO(id=200, name='5т тент'),),
         )
         return GetDeliveryRateRepoOutput(
             id=id if id is not None else uuid4().int,

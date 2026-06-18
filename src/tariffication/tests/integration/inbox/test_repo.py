@@ -8,7 +8,11 @@ from uuid import UUID
 import pytest
 
 from src.shared_kernel.application.enums import InboxEventStatusesEnum, InboxOutboxEventTypesEnum
-from src.shared_kernel.application.inbox.dto import CreateInboxEventRepoInput, UpdateInboxEventRepoInput
+from src.shared_kernel.application.inbox.dto import (
+    CreateInboxEventRepoInput,
+    GetProcessingInboxEventsRepoOutput,
+    UpdateInboxEventRepoInput,
+)
 from src.tariffication.adapters.db.models.inbox import InboxEvent
 from src.tariffication.adapters.inbox.repo import (
     ReceivedTarifficationInboxAlchemyRepo,
@@ -440,3 +444,37 @@ class TestTarifficationInboxRepo:
         # assert
         assert result.total_count == 0
         assert result.events == []
+
+    @pytest.mark.asyncio
+    async def test_get_stuck_in_processing__events_within_and_beyond_duration__returns_only_stuck_events(
+        self,
+        tariffication_inbox_repo: ReceivedTarifficationInboxAlchemyRepo,
+        tariffication_inbox_insert_row: Callable[..., Awaitable[int]],
+        tariffication_inbox_update_row_updated_at: Callable[[int, dt.datetime], Awaitable[None]],
+    ) -> None:
+        # arrange
+        duration_minutes = 30
+        recent_updated_at = dt.datetime.now(tz=dt.UTC) - dt.timedelta(minutes=10)
+        stuck_updated_at = dt.datetime.now(tz=dt.UTC) - dt.timedelta(minutes=60)
+        recent_id = await tariffication_inbox_insert_row(
+            status=InboxEventStatusesEnum.PROCESSING,
+            retry_count=0,
+        )
+        stuck_id = await tariffication_inbox_insert_row(
+            status=InboxEventStatusesEnum.PROCESSING,
+            retry_count=2,
+        )
+        await tariffication_inbox_update_row_updated_at(recent_id, recent_updated_at)
+        await tariffication_inbox_update_row_updated_at(stuck_id, stuck_updated_at)
+
+        # act
+        result = await tariffication_inbox_repo.get_stuck_in_processing(duration=duration_minutes)
+
+        # assert
+        result_ids = {event.id for event in result}
+        assert recent_id not in result_ids
+        assert stuck_id in result_ids
+        assert len(result) == 1
+        stuck_event = next(event for event in result if event.id == stuck_id)
+        assert isinstance(stuck_event, GetProcessingInboxEventsRepoOutput)
+        assert stuck_event.retry_count == 2

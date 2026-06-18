@@ -316,8 +316,7 @@ class DeliveryRatesAlchemyRepo(DeliveryRatesAbstractRepo, AlchemyBaseRepo):
                     else None
                 ),
                 vehicle_type_guids=tuple(
-                    vehicle_type_guid_by_id[vehicle_type_id]
-                    for vehicle_type_id in dto_direction_cost.vehicle_type_ids
+                    vehicle_type_guid_by_id[vehicle_type_id] for vehicle_type_id in dto_direction_cost.vehicle_type_ids
                 ),
                 product_group_guids=tuple(
                     product_group_guid_by_id[product_group_id]

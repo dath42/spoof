@@ -168,3 +168,16 @@ def tariffication_inbox_count_rows(
         return int(total or 0)
 
     return _count
+
+
+@pytest.fixture
+def tariffication_inbox_update_row_updated_at(
+    db_session_in_active_transaction: AsyncSession,
+) -> Callable[[int, dt.datetime], Awaitable[None]]:
+    async def _update(eid: int, updated_at: dt.datetime) -> None:
+        row = await db_session_in_active_transaction.get(InboxEvent, eid)
+        assert row is not None
+        row.updated_at = updated_at
+        await db_session_in_active_transaction.flush()
+
+    return _update

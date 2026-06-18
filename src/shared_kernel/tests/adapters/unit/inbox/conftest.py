@@ -220,6 +220,27 @@ def inbox_event_subscriber(
 
 
 @pytest.fixture
+def inbox_event_subscriber_with_stuck_detection(
+    in_memory_repo: ReceivedTarifficationInboxInMemoryRepo,
+    in_memory_uow: AsyncInMemoryUnitOfWork,
+    queue_mapper: QueueMapper,
+    app_success: _InboxUnitStubApplication,
+) -> InboxEventSubscriber:
+    return InboxEventSubscriber(
+        repo=in_memory_repo,
+        queue_mapper=queue_mapper,
+        app=app_success,
+        uow=in_memory_uow,
+        logger=StubLogger(),
+        chunk_size=10,
+        idle_timeout_ms=100,
+        idle_backoff_batch_threshold=1,
+        max_retries=3,
+        max_processing_duration=30,
+    )
+
+
+@pytest.fixture
 def inbox_event_dto_factory(unit_sample_action):
     def _func(**kwargs) -> InboxEventRepoDTO:
         cid = uuid.uuid4()

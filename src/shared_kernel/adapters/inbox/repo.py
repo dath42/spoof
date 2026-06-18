@@ -4,7 +4,8 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import exists, select, update
+from sqlalchemy import exists, func, select, update
+from sqlalchemy.orm import load_only
 
 from src.shared_kernel.adapters.db.models.inbox import InboxEventBase
 from src.shared_kernel.adapters.db.session_manager import AbstractSessionManager
@@ -13,6 +14,7 @@ from src.shared_kernel.application.enums import InboxEventStatusesEnum, InboxOut
 from src.shared_kernel.application.inbox.dto import (
     CreateInboxEventRepoInput,
     GetInboxEventsRepoOutput,
+    GetProcessingInboxEventsRepoOutput,
     InboxEventRepoDTO,
     UpdateInboxEventRepoInput,
 )
@@ -51,6 +53,7 @@ class InboxInMemoryRepo(InboxAbstractRepo):
         self._lock = asyncio.Lock()
         self._events: dict[int, _InboxStoredEvent] = {}
         self._next_id = 1
+        self._stuck_events: list[GetProcessingInboxEventsRepoOutput] = []
 
     async def add(self, dto: CreateInboxEventRepoInput):
         now = dt.datetime.now(tz=dt.UTC)
@@ -107,6 +110,9 @@ class InboxInMemoryRepo(InboxAbstractRepo):
                 total_count=len(selected),
                 events=[self._row_to_inbox_event_dto(row) for row in selected],
             )
+
+    async def get_stuck_in_processing(self, duration: int) -> list[GetProcessingInboxEventsRepoOutput]:
+        return self._stuck_events
 
     async def exists(self, event_id: UUID, action: str) -> bool:
         async with self._lock:
@@ -241,6 +247,25 @@ class InboxAlchemyRepo[ModelType: InboxEventBase](InboxAbstractRepo, AlchemyBase
                 total_count=len(rows),
                 events=[self._row_to_inbox_event_dto(row) for row in rows],
             )
+
+    async def get_stuck_in_processing(self, duration: int) -> list[GetProcessingInboxEventsRepoOutput]:
+        stmt = (
+            select(self.model)
+            .options(load_only(self.model.id, self.model.retry_count))
+            .where(
+                self.model.status == InboxEventStatusesEnum.PROCESSING.value,
+                func.now() - self.model.updated_at > dt.timedelta(minutes=duration),
+            )
+        )
+        async with self.session_manager.use_session() as session:
+            events = (await session.execute(stmt)).scalars().all()
+        return [
+            GetProcessingInboxEventsRepoOutput(
+                id=event.id,
+                retry_count=event.retry_count,
+            )
+            for event in events
+        ]
 
     async def exists(self, event_id: UUID, action: str) -> bool:
         async with self.session_manager.use_session() as session:
