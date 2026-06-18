@@ -3,6 +3,9 @@ from pydantic import Field
 from src.shared_kernel.adapters.schemas.base import BaseSchema
 
 
+MAX_PAGE_SIZE = 100
+
+
 class PaginationSchema(BaseSchema):
     """Схема для параметров пагинации"""
 

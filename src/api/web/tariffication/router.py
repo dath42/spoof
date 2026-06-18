@@ -1,34 +1,60 @@
 from fastapi import APIRouter
 
 from src.api.web.tariffication.v1.additional_transport_expenses.router import additional_transport_expenses_router_v1
+from src.api.web.tariffication.v1.business_units.router import business_units_router_v1
 from src.api.web.tariffication.v1.cartographic_polygons.router import cartographic_polygons_router_v1
 from src.api.web.tariffication.v1.checkpoints.router import checkpoints_router_v1
+from src.api.web.tariffication.v1.counterparties.router import counterparties_router_v1
+from src.api.web.tariffication.v1.country_classifiers.router import country_classifiers_router_v1
+from src.api.web.tariffication.v1.customs_codes_intrastat.router import customs_codes_intrastat_router_v1
 from src.api.web.tariffication.v1.delivery_rates.router import delivery_rates_router_v1
+from src.api.web.tariffication.v1.divisions.router import divisions_router_v1
 from src.api.web.tariffication.v1.extra_service_use_conditions.router import extra_service_use_conditions_router_v1
 from src.api.web.tariffication.v1.extra_services_rates.router import extra_services_rates_router_v1
-from src.api.web.tariffication.v1.loading_places_filter.router import loading_places_filter_router_v1
+from src.api.web.tariffication.v1.lines_of_activity.router import lines_of_activity_router_v1
+from src.api.web.tariffication.v1.loading_places.router import loading_places_router_v1
 from src.api.web.tariffication.v1.nomenclatures.router import nomenclatures_router_v1
+from src.api.web.tariffication.v1.oks.router import oks_router_v1
+from src.api.web.tariffication.v1.organizations.router import organizations_router_v1
 from src.api.web.tariffication.v1.product_groups.router import product_groups_router_v1
 from src.api.web.tariffication.v1.railway_stations.router import railway_stations_router_v1
 from src.api.web.tariffication.v1.regions.router import regions_router_v1
 from src.api.web.tariffication.v1.reports.router import reports_router_v1
 from src.api.web.tariffication.v1.responsible_persons.router import responsible_persons_router_v1
+from src.api.web.tariffication.v1.sales_regions.router import sales_regions_router_v1
+from src.api.web.tariffication.v1.strategic_business_units.router import (
+    strategic_business_units_router_v1,
+)
+from src.api.web.tariffication.v1.transportation_loading_methods.router import transportation_loading_methods_router_v1
+from src.api.web.tariffication.v1.uom_classifiers.router import uom_classifiers_router_v1
 from src.api.web.tariffication.v1.vehicle_types.router import vehicle_types_router_v1
 
 
 tariffication_router_v1 = APIRouter(prefix='/tariffication')
 
 tariffication_router_v1.include_router(additional_transport_expenses_router_v1)
+tariffication_router_v1.include_router(business_units_router_v1)
 tariffication_router_v1.include_router(checkpoints_router_v1)
+tariffication_router_v1.include_router(counterparties_router_v1)
+tariffication_router_v1.include_router(country_classifiers_router_v1)
+tariffication_router_v1.include_router(customs_codes_intrastat_router_v1)
 tariffication_router_v1.include_router(delivery_rates_router_v1)
+tariffication_router_v1.include_router(divisions_router_v1)
 tariffication_router_v1.include_router(extra_service_use_conditions_router_v1)
 tariffication_router_v1.include_router(extra_services_rates_router_v1)
 tariffication_router_v1.include_router(cartographic_polygons_router_v1)
-tariffication_router_v1.include_router(loading_places_filter_router_v1)
+tariffication_router_v1.include_router(lines_of_activity_router_v1)
+tariffication_router_v1.include_router(loading_places_router_v1)
 tariffication_router_v1.include_router(nomenclatures_router_v1)
+tariffication_router_v1.include_router(oks_router_v1)
+tariffication_router_v1.include_router(organizations_router_v1)
 tariffication_router_v1.include_router(product_groups_router_v1)
 tariffication_router_v1.include_router(regions_router_v1)
 tariffication_router_v1.include_router(railway_stations_router_v1)
 tariffication_router_v1.include_router(reports_router_v1)
 tariffication_router_v1.include_router(responsible_persons_router_v1)
+tariffication_router_v1.include_router(sales_regions_router_v1)
+tariffication_router_v1.include_router(strategic_business_units_router_v1)
+tariffication_router_v1.include_router(transportation_loading_methods_router_v1)
+tariffication_router_v1.include_router(uom_classifiers_router_v1)
 tariffication_router_v1.include_router(vehicle_types_router_v1)

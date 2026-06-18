@@ -48,6 +48,7 @@ def tariffication_for_read_repo():
     repo.delivery_rates.clear()
     repo.checkpoints.clear()
     repo.delivery_rate_details.clear()
+    repo.checkpoints.clear()
 
 
 @pytest.fixture
