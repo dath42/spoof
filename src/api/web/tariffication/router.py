@@ -12,7 +12,6 @@ from src.api.web.tariffication.v1.divisions.router import divisions_router_v1
 from src.api.web.tariffication.v1.extra_service_use_conditions.router import extra_service_use_conditions_router_v1
 from src.api.web.tariffication.v1.extra_services_rates.router import extra_services_rates_router_v1
 from src.api.web.tariffication.v1.lines_of_activity.router import lines_of_activity_router_v1
-from src.api.web.tariffication.v1.loading_places.router import loading_places_router_v1
 from src.api.web.tariffication.v1.nomenclatures.router import nomenclatures_router_v1
 from src.api.web.tariffication.v1.oks.router import oks_router_v1
 from src.api.web.tariffication.v1.organizations.router import organizations_router_v1
@@ -44,7 +43,6 @@ tariffication_router_v1.include_router(extra_service_use_conditions_router_v1)
 tariffication_router_v1.include_router(extra_services_rates_router_v1)
 tariffication_router_v1.include_router(cartographic_polygons_router_v1)
 tariffication_router_v1.include_router(lines_of_activity_router_v1)
-tariffication_router_v1.include_router(loading_places_router_v1)
 tariffication_router_v1.include_router(nomenclatures_router_v1)
 tariffication_router_v1.include_router(oks_router_v1)
 tariffication_router_v1.include_router(organizations_router_v1)
