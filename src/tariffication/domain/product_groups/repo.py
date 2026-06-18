@@ -3,7 +3,9 @@ from abc import abstractmethod
 from src.shared_kernel.domain.abstract_repo import AbstractRepo
 from src.shared_kernel.domain.dto.repo_dto import ObjectsExistRepoOutput
 from src.tariffication.domain.product_groups.repo_dto import (
+    CreateProductGroupParentRepoInput,
     CreateProductGroupRepoInput,
+    ProductGroupParentRepoOutput,
     ProductGroupRepoOutput,
     UpdateProductGroupRepoInput,
     UpdateProductGroupRepoOutput,
@@ -36,3 +38,11 @@ class ProductGroupsAbstractRepo(AbstractRepo):
     @abstractmethod
     async def is_nomenclatures_exists(self, ids: tuple[int, ...]) -> ObjectsExistRepoOutput:
         """Проверка наличия списка номенклатур"""
+
+    @abstractmethod
+    async def get_product_group_parent(self, parent_id: int) -> ProductGroupParentRepoOutput:
+        """Получение папки группы товаров по id"""
+
+    @abstractmethod
+    async def create_parent(self, dto: CreateProductGroupParentRepoInput) -> ProductGroupParentRepoOutput:
+        """Создание папки группы товаров"""

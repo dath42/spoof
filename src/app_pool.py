@@ -20,6 +20,7 @@ from src.tariffication.adapters.repositories.additional_transport_expenses_repo 
 from src.tariffication.adapters.repositories.delivery_rates_repo import DeliveryRatesAlchemyRepo
 from src.tariffication.adapters.repositories.product_groups_repo import ProductGroupsAlchemyRepo
 from src.tariffication.application.app import TarifficationApplication
+from src.tariffication.application.config import TarifficationApplicationConfig
 from src.users.adapters.outbox.outbox import UsersOutbox
 from src.users.adapters.repositories.digital_profile_repo import DigitalProfileRepo
 from src.users.adapters.repositories.users_alchemy_repo import PasswordHasherArgon2Repo, UsersAlchemyRepo
@@ -66,6 +67,9 @@ class AppPool(AbstractAppPool):
             ),
             product_groups_repo=ProductGroupsAlchemyRepo(session_manager=self.session_manager),
             outbox=TarifficationOutbox(session_manager=self.session_manager, logger=self.logger),
+            config=TarifficationApplicationConfig(
+                max_nesting_depth=settings.tariffication_dictionaries.max_nesting_depth,
+            ),
         )
         self.applications[APIApplication] = APIApplication(
             logger=self.logger,

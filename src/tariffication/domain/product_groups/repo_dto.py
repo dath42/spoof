@@ -48,3 +48,20 @@ class ProductGroupRepoOutput(RepoOutput):
     guid: UUID
     created_at: datetime
     nomenclature_ids: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class ProductGroupParentRepoOutput(RepoOutput):
+    id: int
+    guid: UUID
+    name: str
+    parent_id: int | None
+    created_at: datetime
+    nested_depth: int
+
+
+@dataclass(frozen=True)
+class CreateProductGroupParentRepoInput(RepoInput):
+    name: str
+    parent_id: int | None
+    nested_depth: int

@@ -23,6 +23,7 @@ from src.tariffication.adapters.repositories.additional_transport_expenses_repo 
 from src.tariffication.adapters.repositories.delivery_rates_repo import DeliveryRatesInMemoryRepo
 from src.tariffication.adapters.repositories.product_groups_repo import ProductGroupsInMemoryRepo
 from src.tariffication.application.app import TarifficationApplication
+from src.tariffication.application.config import TarifficationApplicationConfig
 from src.users.adapters.outbox.event_mapper import event_mapper as users_event_mapper
 from src.users.adapters.repositories.digital_profile_repo import DigitalProfileInMemoryRepo
 from src.users.adapters.repositories.users_alchemy_repo import PasswordHasherArgon2Repo, UsersInMemoryRepo
@@ -70,6 +71,7 @@ def product_groups_repo():
     yield repo
     repo.objects.clear()
     repo.nomenclatures.clear()
+    repo.parents.clear()
 
 
 @pytest.fixture
@@ -173,6 +175,7 @@ def test_client(
         additional_transport_expenses_repo=additional_transport_expenses_repo,
         delivery_rates_repo=delivery_rates_repo,
         product_groups_repo=product_groups_repo,
+        config=TarifficationApplicationConfig(max_nesting_depth=3),
     )
     test_app_pool = AppPool(logger=logger)
     test_app_pool.applications[APIApplication] = api_app

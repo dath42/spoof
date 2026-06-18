@@ -1,4 +1,3 @@
-from src.config import settings
 from src.shared_kernel.application.abstract_logger import AbstractLogger
 from src.shared_kernel.application.abstract_unit_of_work import AbstractUnitOfWork
 from src.shared_kernel.application.app import AbstractApplication
@@ -9,17 +8,20 @@ from src.tariffication.application.additional_transport_expenses.actions.create.
 from src.tariffication.application.additional_transport_expenses.actions.create.command import (
     CreateAdditionalTransportExpenseCommand,
 )
-from src.tariffication.application.additional_transport_expenses.actions.update.action import (
-    UpdateAdditionalTransportExpenseAction,
-)
-from src.tariffication.application.additional_transport_expenses.actions.update.command import (
-    UpdateAdditionalTransportExpenseCommand,
-)
 from src.tariffication.application.additional_transport_expenses.actions.create_parent.action import (
     CreateAdditionalTransportExpenseParentAction,
 )
 from src.tariffication.application.additional_transport_expenses.actions.create_parent.command import (
     CreateAdditionalTransportExpenseParentCommand,
+)
+from src.tariffication.application.additional_transport_expenses.actions.create_parent.config import (
+    CreateAdditionalTransportExpenseParentConfig,
+)
+from src.tariffication.application.additional_transport_expenses.actions.update.action import (
+    UpdateAdditionalTransportExpenseAction,
+)
+from src.tariffication.application.additional_transport_expenses.actions.update.command import (
+    UpdateAdditionalTransportExpenseCommand,
 )
 from src.tariffication.application.config import TarifficationApplicationConfig
 from src.tariffication.application.delivery_rate.actions.change_delivery_rate_status.action import (
@@ -36,21 +38,20 @@ from src.tariffication.application.delivery_rate.actions.update_delivery_rate.ac
 from src.tariffication.application.delivery_rate.actions.update_delivery_rate.command import UpdateDeliveryRateCommand
 from src.tariffication.application.product_groups.actions.create.action import CreateProductGroupAction
 from src.tariffication.application.product_groups.actions.create.command import CreateProductGroupCommand
+from src.tariffication.application.product_groups.actions.create_parent.action import CreateProductGroupParentAction
+from src.tariffication.application.product_groups.actions.create_parent.command import CreateProductGroupParentCommand
+from src.tariffication.application.product_groups.actions.create_parent.config import CreateProductGroupParentConfig
 from src.tariffication.application.product_groups.actions.update.action import UpdateProductGroupAction
 from src.tariffication.application.product_groups.actions.update.command import UpdateProductGroupCommand
 from src.tariffication.domain.additional_transport_expenses.repo import AdditionalTransportExpensesAbstractRepo
 from src.tariffication.domain.additional_transport_expenses.services.create.service import (
     CreateAdditionalTransportExpenseDomainService,
 )
-from src.tariffication.domain.additional_transport_expenses.services.update.service import (
-    UpdateAdditionalTransportExpenseDomainService,
-)
-from src.tariffication.domain.additional_transport_expenses.repo import AdditionalTransportExpensesAbstractRepo
-from src.tariffication.domain.additional_transport_expenses.services.create.service import (
-    CreateAdditionalTransportExpenseDomainService,
-)
 from src.tariffication.domain.additional_transport_expenses.services.create_parent.service import (
     CreateAdditionalTransportExpenseParentDomainService,
+)
+from src.tariffication.domain.additional_transport_expenses.services.update.service import (
+    UpdateAdditionalTransportExpenseDomainService,
 )
 from src.tariffication.domain.delivery_rate.repo import DeliveryRatesAbstractRepo
 from src.tariffication.domain.delivery_rate.services.change_status.service import ChangeDeliveryRateStatusDomainService
@@ -61,12 +62,14 @@ from src.tariffication.domain.delivery_rate.services.expire_delivery_rates.servi
 from src.tariffication.domain.delivery_rate.services.update_delivery_rate.service import UpdateDeliveryRateDomainService
 from src.tariffication.domain.product_groups.repo import ProductGroupsAbstractRepo
 from src.tariffication.domain.product_groups.services.create.service import CreateProductGroupDomainService
+from src.tariffication.domain.product_groups.services.create_parent.service import CreateProductGroupParentDomainService
 from src.tariffication.domain.product_groups.services.update.service import UpdateProductGroupDomainService
 
 
 class TarifficationApplication(AbstractApplication):
     def __init__(
         self,
+        config: TarifficationApplicationConfig,
         logger: AbstractLogger,
         uow: AbstractUnitOfWork,
         outbox: AbstractOutbox,
@@ -77,6 +80,7 @@ class TarifficationApplication(AbstractApplication):
         super().__init__(logger=logger)
         self.outbox = outbox
         self.uow = uow
+        self.config = config
 
         self.delivery_rates_repo = delivery_rates_repo
         self.additional_transport_expenses_repo = additional_transport_expenses_repo
@@ -149,21 +153,22 @@ class TarifficationApplication(AbstractApplication):
             ),
         )
         self.register_command_action(
-            cmd_type=CreateProductGroupCommand,
-            action=CreateProductGroupAction(
-                uow=self.uow,
-                outbox=self.outbox,
-                logger=self.logger,
-                domain_service=CreateProductGroupDomainService(repo=self.product_groups_repo),
-            ),
-        )
-        self.register_command_action(
             cmd_type=UpdateProductGroupCommand,
             action=UpdateProductGroupAction(
                 uow=self.uow,
                 outbox=self.outbox,
                 logger=self.logger,
                 domain_service=UpdateProductGroupDomainService(repo=self.product_groups_repo),
+            ),
+        )
+        self.register_command_action(
+            cmd_type=CreateProductGroupParentCommand,
+            action=CreateProductGroupParentAction(
+                uow=self.uow,
+                outbox=self.outbox,
+                logger=self.logger,
+                domain_service=CreateProductGroupParentDomainService(repo=self.product_groups_repo),
+                config=CreateProductGroupParentConfig(max_nesting_depth=self.config.max_nesting_depth),
             ),
         )
         self.register_command_action(
@@ -186,8 +191,8 @@ class TarifficationApplication(AbstractApplication):
                 domain_service=CreateAdditionalTransportExpenseParentDomainService(
                     repo=self.additional_transport_expenses_repo,
                 ),
-                config=TarifficationApplicationConfig(
-                    max_nesting_depth=settings.tariffication_dictionaries.max_nesting_depth,
+                config=CreateAdditionalTransportExpenseParentConfig(
+                    max_nesting_depth=self.config.max_nesting_depth,
                 ),
             ),
         )
