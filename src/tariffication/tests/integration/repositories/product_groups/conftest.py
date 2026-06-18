@@ -24,7 +24,7 @@ def product_groups_insert_nomenclature(
 def product_groups_insert_parent(
     db_session_in_active_transaction: AsyncSession,
 ) -> Callable[[str], Awaitable[ProductGroupParent]]:
-    async def _insert(name: str, nested_depth: int = 5) -> ProductGroupParent:
+    async def _insert(name: str, nested_depth: int = 0) -> ProductGroupParent:
         repo_product_group_parent = ProductGroupParent(
             name=name,
             nested_depth=nested_depth,

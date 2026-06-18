@@ -62,7 +62,7 @@ class ReadParentSchema(IDSchema, BaseSchema):
 
 
 class WriteParentSchema(ParentIDSchema, BaseSchema):
-    name: str = Field(description='Название', json_schema_extra={'example': 'Папка в папке'})
+    name: str = Field(description='Название', json_schema_extra={'example': 'Папка в папке'}, max_length=150)
 
 
 class UpdateParentSchema(IDSchema, BaseSchema):

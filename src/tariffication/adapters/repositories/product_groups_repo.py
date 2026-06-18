@@ -7,11 +7,14 @@ from sqlalchemy.orm import load_only, selectinload
 
 from src.shared_kernel.adapters.repo import AlchemyBaseRepo
 from src.shared_kernel.domain.dto.repo_dto import ObjectsExistRepoOutput
-from src.tariffication.adapters.db.models.reference_books import Nomenclature, ProductGroup
+from src.tariffication.adapters.db.models.reference_books import Nomenclature, ProductGroup, ProductGroupParent
 from src.tariffication.domain.exceptions import ProductGroupNotFoundException
+from src.tariffication.domain.product_groups.exceptions import ProductGroupParentNotFoundException
 from src.tariffication.domain.product_groups.repo import ProductGroupsAbstractRepo
 from src.tariffication.domain.product_groups.repo_dto import (
+    CreateProductGroupParentRepoInput,
     CreateProductGroupRepoInput,
+    ProductGroupParentRepoOutput,
     ProductGroupRepoOutput,
     UpdateProductGroupRepoInput,
     UpdateProductGroupRepoOutput,
@@ -28,7 +31,7 @@ class ProductGroupsAlchemyRepo(ProductGroupsAbstractRepo, AlchemyBaseRepo):
             is_external=dto.is_external,
             guid=uuid4(),
         )
-        async with self.session_manager.use_session() as session:
+        async with self.session_manager.use_transaction() as session:
             repo_nomenclatures = (
                 await session.scalars(
                     select(Nomenclature)
@@ -96,7 +99,7 @@ class ProductGroupsAlchemyRepo(ProductGroupsAbstractRepo, AlchemyBaseRepo):
                 **{k: v for k, v in asdict(dto).items() if v is not None and k != 'nomenclature_ids'},
             )
         )
-        async with self.session_manager.use_session() as session:
+        async with self.session_manager.use_transaction() as session:
             await session.execute(stmt)
             repo_product_group = await session.scalar(
                 select(ProductGroup)
@@ -139,6 +142,52 @@ class ProductGroupsAlchemyRepo(ProductGroupsAbstractRepo, AlchemyBaseRepo):
                 nomenclature_ids=[repo_nomenclature.id for repo_nomenclature in repo_product_group.nomenclatures],
             )
 
+    async def create_parent(self, dto: CreateProductGroupParentRepoInput) -> ProductGroupParentRepoOutput:
+        repo_product_group_parent = ProductGroupParent(
+            name=dto.name,
+            parent_id=dto.parent_id,
+            is_archived=False,
+            nested_depth=dto.nested_depth,
+            guid=uuid4(),
+        )
+        async with self.session_manager.use_transaction() as session:
+            session.add(repo_product_group_parent)
+            await session.flush()
+        return ProductGroupParentRepoOutput(
+            id=repo_product_group_parent.id,
+            guid=repo_product_group_parent.guid,
+            created_at=repo_product_group_parent.created_at,
+            name=repo_product_group_parent.name,
+            parent_id=repo_product_group_parent.parent_id,
+            nested_depth=repo_product_group_parent.nested_depth,
+        )
+
+    async def get_product_group_parent(self, parent_id: int) -> ProductGroupParentRepoOutput:
+        stmt = (
+            select(ProductGroupParent)
+            .options(
+                load_only(
+                    ProductGroupParent.id,
+                    ProductGroupParent.created_at,
+                    ProductGroupParent.name,
+                    ProductGroupParent.parent_id,
+                    ProductGroupParent.nested_depth,
+                ),
+            )
+            .where(ProductGroupParent.id == parent_id)
+        )
+        async with self.session_manager.use_session() as session:
+            repo_product_group_parent = await session.scalar(stmt)
+            if repo_product_group_parent is None:
+                raise ProductGroupParentNotFoundException(message=f'Папка группы товаров id={parent_id} не найдена')
+        return ProductGroupParentRepoOutput(
+            id=repo_product_group_parent.id,
+            created_at=repo_product_group_parent.created_at,
+            name=repo_product_group_parent.name,
+            parent_id=repo_product_group_parent.parent_id,
+            nested_depth=repo_product_group_parent.nested_depth,
+        )
+
     async def is_product_group_with_parent_and_nomenclatures_exists(
         self,
         name: str,
@@ -177,6 +226,7 @@ class ProductGroupsInMemoryRepo(ProductGroupsAbstractRepo):
     def __init__(self):
         self.objects: dict[int, ProductGroupRepoOutput] = {}
         self.nomenclatures: list[int] = []
+        self.parents: dict[int, ProductGroupParentRepoOutput] = {}
 
     async def get_by_id(self, product_group_id: int) -> ProductGroupRepoOutput:
         result = self.objects.get(product_group_id)
@@ -220,6 +270,24 @@ class ProductGroupsInMemoryRepo(ProductGroupsAbstractRepo):
         )
         self.objects[result.id] = result
         return result
+
+    async def create_parent(self, dto: CreateProductGroupParentRepoInput) -> ProductGroupParentRepoOutput:
+        repo_parent = ProductGroupParentRepoOutput(
+            id=len(self.parents) + 1,
+            guid=uuid4(),
+            created_at=datetime.now(UTC),
+            parent_id=dto.parent_id,
+            name=dto.name,
+            nested_depth=dto.nested_depth,
+        )
+        self.parents[len(self.parents) + 1] = repo_parent
+        return repo_parent
+
+    async def get_product_group_parent(self, parent_id: int) -> ProductGroupParentRepoOutput:
+        parent_dto = self.parents.get(parent_id)
+        if parent_dto is None:
+            raise ProductGroupParentNotFoundException(message=f'Папка группы товаров id={parent_id} не найдена')
+        return parent_dto
 
     async def is_product_group_with_parent_and_nomenclatures_exists(
         self,

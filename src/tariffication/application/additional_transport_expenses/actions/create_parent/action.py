@@ -2,10 +2,12 @@ from src.shared_kernel.application.abstract_action import AbstractCommandAction
 from src.tariffication.application.additional_transport_expenses.actions.create_parent.command import (
     CreateAdditionalTransportExpenseParentCommand,
 )
+from src.tariffication.application.additional_transport_expenses.actions.create_parent.config import (
+    CreateAdditionalTransportExpenseParentConfig,
+)
 from src.tariffication.application.additional_transport_expenses.actions.create_parent.result import (
     CreateAdditionalTransportExpenseParentResult,
 )
-from src.tariffication.application.config import TarifficationApplicationConfig
 from src.tariffication.domain.additional_transport_expenses.services.create_parent.argument import (
     CreateAdditionalTransportExpenseParentArgument,
 )
@@ -15,7 +17,10 @@ from src.tariffication.domain.additional_transport_expenses.services.create_pare
 
 
 class CreateAdditionalTransportExpenseParentAction(
-    AbstractCommandAction[CreateAdditionalTransportExpenseParentDomainService, TarifficationApplicationConfig],
+    AbstractCommandAction[
+        CreateAdditionalTransportExpenseParentDomainService,
+        CreateAdditionalTransportExpenseParentConfig,
+    ],
 ):
     """Создание папки для Доп расходов по транспорту"""
 

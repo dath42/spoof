@@ -1,5 +1,5 @@
 from src.shared_kernel.domain.abstract_rules import AbstractDomainServiceRule
-from src.shared_kernel.domain.exceptions import AlreadyExistsException, NotFoundException
+from src.shared_kernel.domain.exceptions import AlreadyExistsException, InvalidDataException, NotFoundException
 from src.tariffication.domain.product_groups.repo import ProductGroupsAbstractRepo
 
 
@@ -66,3 +66,27 @@ class NomenclaturesExist(AbstractDomainServiceRule):
     @property
     def message(self) -> str:
         return f'Номенклатуры id={self._missing_ids} не найдены'
+
+
+class ProductGroupParentNotMaximumNestedDepth(AbstractDomainServiceRule):
+    exception_class = InvalidDataException
+    exception_code = 'PRODUCT_GROUP_PARENT_NOT_MAXIMUM_NESTED_DEPTH'
+
+    def __init__(self, parent_id: int, nested_depth: int, max_nesting_depth: int):
+        self.parent_id = parent_id
+        self.nested_depth = nested_depth
+        self.max_nesting_depth = max_nesting_depth
+
+    @property
+    def details(self) -> dict[str, int]:
+        return {'parent_id': self.parent_id, 'nested_depth': self.nested_depth}
+
+    async def is_broken(self) -> bool:
+        return self.nested_depth >= self.max_nesting_depth
+
+    @property
+    def message(self) -> str:
+        return (
+            f'Невозможно разместить новую папку внутри папки id={self.parent_id}.'
+            f' Достигнут максимальный уровень вложенности'
+        )
