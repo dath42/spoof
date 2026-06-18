@@ -156,11 +156,11 @@ class ProductGroupParent(Parent, IsArchived, GUID, Base):
     children: Mapped[list[ProductGroupParent]] = relationship(
         foreign_keys=[parent_id],
         back_populates='parent',
-        lazy='selectin',
+        lazy='noload',
     )
     product_groups: Mapped[list[ProductGroup]] = relationship(
         back_populates='parent',
-        lazy='selectin',
+        lazy='noload',
     )
 
 

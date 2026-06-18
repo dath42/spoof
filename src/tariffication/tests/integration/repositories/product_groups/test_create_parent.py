@@ -11,7 +11,7 @@ class TestCreateParentAlchemyRepo:
         self.repo = ProductGroupsAlchemyRepo(session_manager=AsyncAlchemySessionManager())
 
     @pytest.mark.asyncio
-    async def test_create__proper_call__product_group_created(
+    async def test_create_parent__proper_call__product_group_created(
         self,
         assert_num_queries,
         db_session_in_active_transaction,

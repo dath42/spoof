@@ -20,6 +20,9 @@ from src.tariffication.adapters.outbox.events.product_group_created import Produ
 from src.tariffication.adapters.outbox.events.product_group_parent_created import (
     ProductGroupParentCreatedOutboxEventSchema,
 )
+from src.tariffication.adapters.outbox.events.product_group_parent_updated import (
+    ProductGroupParentUpdatedOutboxEventSchema,
+)
 from src.tariffication.adapters.outbox.events.product_group_updated import ProductGroupUpdatedOutboxEventSchema
 from src.tariffication.domain.additional_transport_expenses.services.create.domain_event import (
     AdditionalTransportExpenseCreatedDomainEvent,
@@ -47,6 +50,9 @@ from src.tariffication.domain.product_groups.services.create_parent.domain_event
     ProductGroupParentCreatedDomainEvent,
 )
 from src.tariffication.domain.product_groups.services.update.domain_event import ProductGroupUpdatedDomainEvent
+from src.tariffication.domain.product_groups.services.update_parent.domain_event import (
+    ProductGroupParentUpdatedDomainEvent,
+)
 
 
 event_mapper = EventMapper()
@@ -89,4 +95,8 @@ event_mapper.register_event(
 event_mapper.register_event(
     event=ProductGroupParentCreatedDomainEvent,
     schemas=[ProductGroupParentCreatedOutboxEventSchema],
+)
+event_mapper.register_event(
+    event=ProductGroupParentUpdatedDomainEvent,
+    schemas=[ProductGroupParentUpdatedOutboxEventSchema],
 )

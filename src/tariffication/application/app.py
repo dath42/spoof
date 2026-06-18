@@ -43,6 +43,9 @@ from src.tariffication.application.product_groups.actions.create_parent.command 
 from src.tariffication.application.product_groups.actions.create_parent.config import CreateProductGroupParentConfig
 from src.tariffication.application.product_groups.actions.update.action import UpdateProductGroupAction
 from src.tariffication.application.product_groups.actions.update.command import UpdateProductGroupCommand
+from src.tariffication.application.product_groups.actions.update_parent.action import UpdateProductGroupParentAction
+from src.tariffication.application.product_groups.actions.update_parent.command import UpdateProductGroupParentCommand
+from src.tariffication.application.product_groups.actions.update_parent.config import UpdateProductGroupParentConfig
 from src.tariffication.domain.additional_transport_expenses.repo import AdditionalTransportExpensesAbstractRepo
 from src.tariffication.domain.additional_transport_expenses.services.create.service import (
     CreateAdditionalTransportExpenseDomainService,
@@ -64,6 +67,7 @@ from src.tariffication.domain.product_groups.repo import ProductGroupsAbstractRe
 from src.tariffication.domain.product_groups.services.create.service import CreateProductGroupDomainService
 from src.tariffication.domain.product_groups.services.create_parent.service import CreateProductGroupParentDomainService
 from src.tariffication.domain.product_groups.services.update.service import UpdateProductGroupDomainService
+from src.tariffication.domain.product_groups.services.update_parent.service import UpdateProductGroupParentDomainService
 
 
 class TarifficationApplication(AbstractApplication):
@@ -194,5 +198,15 @@ class TarifficationApplication(AbstractApplication):
                 config=CreateAdditionalTransportExpenseParentConfig(
                     max_nesting_depth=self.config.max_nesting_depth,
                 ),
+            ),
+        )
+        self.register_command_action(
+            cmd_type=UpdateProductGroupParentCommand,
+            action=UpdateProductGroupParentAction(
+                uow=self.uow,
+                outbox=self.outbox,
+                logger=self.logger,
+                domain_service=UpdateProductGroupParentDomainService(repo=self.product_groups_repo),
+                config=UpdateProductGroupParentConfig(max_nesting_depth=self.config.max_nesting_depth),
             ),
         )

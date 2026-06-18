@@ -9,6 +9,7 @@ from src.tariffication.domain.product_groups.repo_dto import (
     ProductGroupRepoOutput,
     UpdateProductGroupRepoInput,
     UpdateProductGroupRepoOutput,
+    UpdateProductGroupParentRepoInput,
 )
 
 
@@ -46,3 +47,7 @@ class ProductGroupsAbstractRepo(AbstractRepo):
     @abstractmethod
     async def create_parent(self, dto: CreateProductGroupParentRepoInput) -> ProductGroupParentRepoOutput:
         """Создание папки группы товаров"""
+
+    @abstractmethod
+    async def update_parent(self, dto: UpdateProductGroupParentRepoInput) -> ProductGroupParentRepoOutput:
+        """Обновление папки группы товаров"""
