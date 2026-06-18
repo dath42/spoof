@@ -57,11 +57,20 @@ class ProductGroupParentRepoOutput(RepoOutput):
     name: str
     parent_id: int | None
     created_at: datetime
+    updated_at: datetime
     nested_depth: int
 
 
 @dataclass(frozen=True)
 class CreateProductGroupParentRepoInput(RepoInput):
     name: str
+    parent_id: int | None
+    nested_depth: int
+
+
+@dataclass(frozen=True)
+class UpdateProductGroupParentRepoInput(RepoInput):
+    id: int
+    name: str | None
     parent_id: int | None
     nested_depth: int

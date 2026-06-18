@@ -101,6 +101,7 @@ class TestCreateProductGroupParentAction:
             id=1,
             guid=uuid4(),
             created_at=datetime.now(UTC),
+            updated_at=datetime.now(UTC),
             parent_id=None,
             name='OLD_PARENT',
             nested_depth=3,

@@ -1,4 +1,4 @@
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -16,6 +16,7 @@ from src.tariffication.domain.product_groups.repo_dto import (
     CreateProductGroupRepoInput,
     ProductGroupParentRepoOutput,
     ProductGroupRepoOutput,
+    UpdateProductGroupParentRepoInput,
     UpdateProductGroupRepoInput,
     UpdateProductGroupRepoOutput,
 )
@@ -157,6 +158,42 @@ class ProductGroupsAlchemyRepo(ProductGroupsAbstractRepo, AlchemyBaseRepo):
             id=repo_product_group_parent.id,
             guid=repo_product_group_parent.guid,
             created_at=repo_product_group_parent.created_at,
+            updated_at=repo_product_group_parent.updated_at,
+            name=repo_product_group_parent.name,
+            parent_id=repo_product_group_parent.parent_id,
+            nested_depth=repo_product_group_parent.nested_depth,
+        )
+
+    async def update_parent(self, dto: UpdateProductGroupParentRepoInput) -> ProductGroupParentRepoOutput:
+        stmt = (
+            update(ProductGroupParent)
+            .where(ProductGroupParent.id == dto.id)
+            .values(
+                **{k: v for k, v in asdict(dto).items() if v is not None and k != 'id'},
+            )
+        )
+        async with self.session_manager.use_transaction() as session:
+            await session.execute(stmt)
+            repo_product_group_parent = await session.scalar(
+                select(ProductGroupParent)
+                .options(
+                    load_only(
+                        ProductGroupParent.id,
+                        ProductGroupParent.guid,
+                        ProductGroupParent.created_at,
+                        ProductGroupParent.updated_at,
+                        ProductGroupParent.name,
+                        ProductGroupParent.parent_id,
+                        ProductGroupParent.nested_depth,
+                    ),
+                )
+                .where(ProductGroupParent.id == dto.id)
+            )
+        return ProductGroupParentRepoOutput(
+            id=repo_product_group_parent.id,
+            guid=repo_product_group_parent.guid,
+            created_at=repo_product_group_parent.created_at,
+            updated_at=repo_product_group_parent.updated_at,
             name=repo_product_group_parent.name,
             parent_id=repo_product_group_parent.parent_id,
             nested_depth=repo_product_group_parent.nested_depth,
@@ -168,7 +205,9 @@ class ProductGroupsAlchemyRepo(ProductGroupsAbstractRepo, AlchemyBaseRepo):
             .options(
                 load_only(
                     ProductGroupParent.id,
+                    ProductGroupParent.guid,
                     ProductGroupParent.created_at,
+                    ProductGroupParent.updated_at,
                     ProductGroupParent.name,
                     ProductGroupParent.parent_id,
                     ProductGroupParent.nested_depth,
@@ -182,7 +221,9 @@ class ProductGroupsAlchemyRepo(ProductGroupsAbstractRepo, AlchemyBaseRepo):
                 raise ProductGroupParentNotFoundException(message=f'Папка группы товаров id={parent_id} не найдена')
         return ProductGroupParentRepoOutput(
             id=repo_product_group_parent.id,
+            guid=repo_product_group_parent.guid,
             created_at=repo_product_group_parent.created_at,
+            updated_at=repo_product_group_parent.updated_at,
             name=repo_product_group_parent.name,
             parent_id=repo_product_group_parent.parent_id,
             nested_depth=repo_product_group_parent.nested_depth,
@@ -276,12 +317,22 @@ class ProductGroupsInMemoryRepo(ProductGroupsAbstractRepo):
             id=len(self.parents) + 1,
             guid=uuid4(),
             created_at=datetime.now(UTC),
+            updated_at=datetime.now(UTC),
             parent_id=dto.parent_id,
             name=dto.name,
             nested_depth=dto.nested_depth,
         )
         self.parents[len(self.parents) + 1] = repo_parent
         return repo_parent
+
+    async def update_parent(self, dto: UpdateProductGroupParentRepoInput) -> ProductGroupParentRepoOutput:
+        repo_parent = await self.get_product_group_parent(parent_id=dto.id)
+        self.parents[dto.id] = replace(
+            repo_parent,
+            **{k: v for k, v in asdict(dto).items() if v is not None},
+            updated_at=datetime.now(UTC),
+        )
+        return self.parents[dto.id]
 
     async def get_product_group_parent(self, parent_id: int) -> ProductGroupParentRepoOutput:
         parent_dto = self.parents.get(parent_id)
