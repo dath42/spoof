@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -9,6 +10,14 @@ from src.tariffication.adapters.repositories.additional_transport_expenses_repo 
 )
 from src.tariffication.domain.additional_transport_expenses.repo_dto import CreateAdditionalTransportExpenseRepoInput
 from src.tariffication.domain.enums import VehicleTypesEnum
+
+from src.config import settings
+from src.tariffication.adapters.repositories.additional_transport_expenses_repo import (
+    AdditionalTransportExpensesInMemoryRepo,
+)
+from src.tariffication.domain.additional_transport_expenses.repo_dto import (
+    CreateAdditionalTransportExpenseParentRepoOutput,
+)
 
 
 @pytest.fixture
@@ -91,3 +100,47 @@ def update_additional_transport_expense_request_factory():
         return body
 
     return _factory
+
+
+@pytest.fixture
+def create_additional_transport_expense_parent_request_factory():
+    def _factory(
+        *,
+        name: str = 'Папка доп расходов',
+        parent_id: int | None = None,
+    ) -> dict[str, Any]:
+        body: dict[str, Any] = {'name': name}
+        if parent_id is not None:
+            body['parentID'] = parent_id
+        return body
+
+    return _factory
+
+
+@pytest.fixture
+def add_additional_transport_expense_parent_to_in_memory_repo():
+    def _factory(
+        *,
+        repo: AdditionalTransportExpensesInMemoryRepo,
+        id_: int = 10,
+        name: str = 'Родительская папка',
+        parent_id: int | None = None,
+        nested_depth: int = 1,
+    ) -> int:
+        now = datetime.now(UTC)
+        repo.created_parents[id_] = CreateAdditionalTransportExpenseParentRepoOutput(
+            id=id_,
+            name=name,
+            parent_id=parent_id,
+            nested_depth=nested_depth,
+            created_at=now,
+            updated_at=now,
+        )
+        return id_
+
+    return _factory
+
+
+@pytest.fixture
+def max_additional_transport_expense_parent_nested_depth() -> int:
+    return settings.tariffication_dictionaries.max_nesting_depth

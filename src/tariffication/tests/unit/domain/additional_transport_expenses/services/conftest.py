@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 import pytest
@@ -7,12 +8,21 @@ import pytest
 from src.tariffication.adapters.repositories.additional_transport_expenses_repo import (
     AdditionalTransportExpensesInMemoryRepo,
 )
-from src.tariffication.domain.additional_transport_expenses.repo_dto import CreateAdditionalTransportExpenseRepoInput
+from src.tariffication.domain.additional_transport_expenses.repo_dto import (
+    CreateAdditionalTransportExpenseParentRepoOutput,
+    CreateAdditionalTransportExpenseRepoInput,
+)
 from src.tariffication.domain.additional_transport_expenses.services.create.argument import (
     CreateAdditionalTransportExpenseArgument,
 )
 from src.tariffication.domain.additional_transport_expenses.services.create.service import (
     CreateAdditionalTransportExpenseDomainService,
+)
+from src.tariffication.domain.additional_transport_expenses.services.create_parent.argument import (
+    CreateAdditionalTransportExpenseParentArgument,
+)
+from src.tariffication.domain.additional_transport_expenses.services.create_parent.service import (
+    CreateAdditionalTransportExpenseParentDomainService,
 )
 from src.tariffication.domain.additional_transport_expenses.services.update.argument import (
     UpdateAdditionalTransportExpenseArgument,
@@ -24,8 +34,10 @@ from src.tariffication.domain.enums import VehicleTypesEnum
 
 
 TEST_NAME = 'Доп расход на транспорт'
+TEST_PARENT_NAME = 'Папка доп расходов'
 TEST_PARENT_ID = 10
 TEST_NOMENCLATURE_ID = 20
+MAX_NESTED_DEPTH = 3
 
 
 @pytest.fixture
@@ -53,6 +65,54 @@ def create_additional_transport_expense_domain_service_factory():
         repo._is_parent_exists = is_parent_exists
         repo._is_nomenclature_exists = is_nomenclature_exists
         return CreateAdditionalTransportExpenseDomainService(repo=repo)
+
+    return _factory
+
+
+@pytest.fixture
+def create_additional_transport_expense_parent_domain_service(
+    additional_transport_expenses_in_memory_repo: AdditionalTransportExpensesInMemoryRepo,
+) -> CreateAdditionalTransportExpenseParentDomainService:
+    return CreateAdditionalTransportExpenseParentDomainService(repo=additional_transport_expenses_in_memory_repo)
+
+
+@pytest.fixture
+def create_additional_transport_expense_parent_domain_service_factory():
+    def _factory(
+        *,
+        is_parent_exists: bool = True,
+        parent_nested_depth: int = 1,
+    ) -> CreateAdditionalTransportExpenseParentDomainService:
+        repo = AdditionalTransportExpensesInMemoryRepo()
+        repo._is_parent_exists = is_parent_exists
+        if is_parent_exists:
+            now = datetime.now(UTC)
+            repo.created_parents[TEST_PARENT_ID] = CreateAdditionalTransportExpenseParentRepoOutput(
+                id=TEST_PARENT_ID,
+                name=TEST_PARENT_NAME,
+                parent_id=None,
+                nested_depth=parent_nested_depth,
+                created_at=now,
+                updated_at=now,
+            )
+        return CreateAdditionalTransportExpenseParentDomainService(repo=repo)
+
+    return _factory
+
+
+@pytest.fixture
+def create_additional_transport_expense_parent_argument_factory():
+    def _factory(
+        *,
+        name: str = TEST_PARENT_NAME,
+        parent_id: int | None = None,
+        max_nested_depth: int = MAX_NESTED_DEPTH,
+    ) -> CreateAdditionalTransportExpenseParentArgument:
+        return CreateAdditionalTransportExpenseParentArgument(
+            name=name,
+            parent_id=parent_id,
+            max_nested_depth=max_nested_depth,
+        )
 
     return _factory
 

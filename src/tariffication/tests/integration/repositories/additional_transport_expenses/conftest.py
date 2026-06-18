@@ -29,11 +29,16 @@ def additional_transport_expenses_repo() -> AdditionalTransportExpensesAlchemyRe
 def insert_parent(
     db_session_in_active_transaction: AsyncSession,
 ):
-    async def _insert(*, name: str) -> int:
+    async def _insert(
+        *,
+        name: str,
+        parent_id: int | None = None,
+        nested_depth: int = 1,
+    ) -> int:
         row = AdditionalTransportExpenseParent(
             name=name,
-            nested_depth=1,
-            parent_id=None,
+            nested_depth=nested_depth,
+            parent_id=parent_id,
         )
         db_session_in_active_transaction.add(row)
         await db_session_in_active_transaction.flush()

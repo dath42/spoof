@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
@@ -73,3 +75,35 @@ class UpdateAdditionalTransportExpenseRepoOutput(RepoOutput):
     is_archived: bool
     guid: UUID
     vehicle_type: VehicleTypesEnum
+
+
+@dataclass(frozen=True)
+class CreateAdditionalTransportExpenseParentRepoInput(RepoInput):
+    name: str
+    parent_id: int | None
+    nested_depth: int
+
+
+@dataclass(frozen=True)
+class CreateAdditionalTransportExpenseParentRepoOutput(RepoOutput):
+    id: int
+    name: str
+    parent_id: int | None
+    nested_depth: int
+    created_at: datetime
+    updated_at: datetime
+
+
+@dataclass(frozen=True)
+class GetParentFlatChildRepoOutput(RepoOutput):
+    id: int
+    name: str
+    nested_depth: int
+
+
+@dataclass(frozen=True)
+class GetParentRepoOutput(RepoOutput):
+    id: int
+    name: str
+    nested_depth: int
+    flat_children: tuple[GetParentFlatChildRepoOutput, ...]

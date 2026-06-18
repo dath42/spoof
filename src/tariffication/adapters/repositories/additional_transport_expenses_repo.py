@@ -5,10 +5,12 @@ from itertools import count
 from uuid import UUID
 
 import sqlalchemy as sa
+from sqlalchemy import exc as sa_exc
 from sqlalchemy.orm import load_only, noload
 
 from src.shared_kernel.adapters.repo import AlchemyBaseRepo
 from src.shared_kernel.domain.dto.repo_dto import ObjectsExistRepoOutput
+from src.shared_kernel.domain.exceptions import NotFoundException
 from src.tariffication.adapters.db.models.extra_services_rates import (
     AdditionalTransportExpense,
     AdditionalTransportExpenseParent,
@@ -18,8 +20,12 @@ from src.tariffication.domain.additional_transport_expenses.repo import Addition
 from src.tariffication.domain.additional_transport_expenses.repo_dto import (
     CheckAdditionalTransportExpenseExistsRepoInput,
     CheckAdditionalTransportExpenseExistsRepoOutput,
+    CreateAdditionalTransportExpenseParentRepoInput,
+    CreateAdditionalTransportExpenseParentRepoOutput,
     CreateAdditionalTransportExpenseRepoInput,
     CreateAdditionalTransportExpenseRepoOutput,
+    GetParentFlatChildRepoOutput,
+    GetParentRepoOutput,
     UpdateAdditionalTransportExpenseRepoInput,
     UpdateAdditionalTransportExpenseRepoOutput,
 )
@@ -125,6 +131,75 @@ class AdditionalTransportExpensesAlchemyRepo(AdditionalTransportExpensesAbstract
                 is_external=expense.is_external,
             )
 
+    async def create_parent(
+        self,
+        input: CreateAdditionalTransportExpenseParentRepoInput,
+    ) -> CreateAdditionalTransportExpenseParentRepoOutput:
+        async with self.session_manager.use_transaction() as session:
+            parent = AdditionalTransportExpenseParent(
+                name=input.name,
+                parent_id=input.parent_id,
+                nested_depth=input.nested_depth,
+            )
+            session.add(parent)
+            await session.flush([parent])
+
+            return CreateAdditionalTransportExpenseParentRepoOutput(
+                id=parent.id,
+                name=parent.name,
+                parent_id=parent.parent_id,
+                nested_depth=parent.nested_depth,
+                created_at=parent.created_at,
+                updated_at=parent.updated_at,
+            )
+
+    async def get_parent_by_id(self, id_: int, *, with_children_lock: bool) -> GetParentRepoOutput:
+        async with self.session_manager.use_transaction() as session:
+            try:
+                parent = (
+                    await session.execute(
+                        sa.select(
+                            AdditionalTransportExpenseParent.id,
+                            AdditionalTransportExpenseParent.name,
+                            AdditionalTransportExpenseParent.nested_depth,
+                        )
+                        .where(
+                            AdditionalTransportExpenseParent.id == id_,
+                        )
+                        .with_for_update()
+                    )
+                ).one()
+            except sa_exc.NoResultFound as exc:
+                raise NotFoundException(
+                    message='Родительская папка не найдена.',
+                    code='PARENT_EXISTS',
+                    details={'not_existing_parent_id': id_},
+                ) from exc
+
+            current_level_parent_ids = [id_]
+            flat_children: list[GetParentFlatChildRepoOutput] = []
+            while current_level_parent_ids:
+                children = await self._fetch_children_parents_by_parent_ids(
+                    parent_ids=current_level_parent_ids,
+                    with_lock=with_children_lock,
+                )
+                current_level_parent_ids = [child.id for child in children]
+                flat_children.extend(
+                    GetParentFlatChildRepoOutput(
+                        id=child.id,
+                        name=child.name,
+                        nested_depth=child.nested_depth,
+                    )
+                    for child in children
+                )
+
+            return GetParentRepoOutput(
+                id=parent.id,
+                name=parent.name,
+                nested_depth=parent.nested_depth,
+                flat_children=tuple(flat_children),
+            )
+
     async def additional_transport_expense_exists_by_fields(
         self,
         input: CheckAdditionalTransportExpenseExistsRepoInput,
@@ -167,6 +242,23 @@ class AdditionalTransportExpensesAlchemyRepo(AdditionalTransportExpensesAbstract
 
         return ObjectsExistRepoOutput(is_exist=exists, missing_ids=(id_,) if not exists else None)
 
+    async def _fetch_children_parents_by_parent_ids(self, parent_ids: list[int], with_lock: bool):
+        if not parent_ids:
+            return []
+
+        stmt = sa.select(
+            AdditionalTransportExpenseParent.id,
+            AdditionalTransportExpenseParent.name,
+            AdditionalTransportExpenseParent.nested_depth,
+        ).where(
+            AdditionalTransportExpenseParent.parent_id.in_(parent_ids),
+        )
+        if with_lock:
+            stmt = stmt.with_for_update()
+
+        async with self.session_manager.use_transaction() as session:
+            return list((await session.execute(stmt)).all())
+
 
 class AdditionalTransportExpensesInMemoryRepo(AdditionalTransportExpensesAbstractRepo):
     def __init__(self):
@@ -174,6 +266,7 @@ class AdditionalTransportExpensesInMemoryRepo(AdditionalTransportExpensesAbstrac
         self._id_counter = count(1)
         self.created_objects: dict[int, CreateAdditionalTransportExpenseRepoInput] = {}
         self.updated_objects: dict[int, UpdateAdditionalTransportExpenseRepoInput] = {}
+        self.created_parents: dict[int, CreateAdditionalTransportExpenseParentRepoOutput] = {}
         self._is_nomenclature_exists = True
         self._is_parent_exists = True
         self._is_duplicate_exists = False
@@ -219,6 +312,54 @@ class AdditionalTransportExpensesInMemoryRepo(AdditionalTransportExpensesAbstrac
             vehicle_type=input.vehicle_type,
             is_archived=input.is_archived,
             is_external=created_input.is_external,
+        )
+
+    async def create_parent(
+        self,
+        input: CreateAdditionalTransportExpenseParentRepoInput,
+    ) -> CreateAdditionalTransportExpenseParentRepoOutput:
+        id_ = next(self._id_counter)
+        now = datetime.now(UTC)
+        output = CreateAdditionalTransportExpenseParentRepoOutput(
+            id=id_,
+            name=input.name,
+            parent_id=input.parent_id,
+            nested_depth=input.nested_depth,
+            created_at=now,
+            updated_at=now,
+        )
+        self.created_parents[id_] = output
+        return output
+
+    async def get_parent_by_id(self, id_: int, *, with_children_lock: bool) -> GetParentRepoOutput:
+        try:
+            parent = self.created_parents[id_]
+        except KeyError as exc:
+            raise NotFoundException(
+                message='Родительская папка не найдена.',
+                code='PARENT_EXISTS',
+                details={'not_existing_parent_id': id_},
+            ) from exc
+
+        flat_children: list[GetParentFlatChildRepoOutput] = []
+        current_level_parent_ids = [id_]
+        while current_level_parent_ids:
+            children = [child for child in self.created_parents.values() if child.parent_id in current_level_parent_ids]
+            flat_children.extend(
+                GetParentFlatChildRepoOutput(
+                    id=child.id,
+                    name=child.name,
+                    nested_depth=child.nested_depth,
+                )
+                for child in children
+            )
+            current_level_parent_ids = [child.id for child in children]
+
+        return GetParentRepoOutput(
+            id=parent.id,
+            name=parent.name,
+            nested_depth=parent.nested_depth,
+            flat_children=tuple(flat_children),
         )
 
     async def additional_transport_expense_exists_by_fields(

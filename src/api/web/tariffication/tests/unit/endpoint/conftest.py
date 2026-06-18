@@ -92,6 +92,7 @@ def additional_transport_expenses_repo():
     repo = AdditionalTransportExpensesInMemoryRepo()
     yield repo
     repo.created_objects.clear()
+    repo.created_parents.clear()
 
 
 @pytest.fixture
