@@ -79,7 +79,7 @@ class CartographicPolygon(IsExternal, IsArchived, GUID, Base):
         return f'Картографический полигон id={self.id}, "{self.name}" (для {self.vehicle_type}).'
 
 
-class AdditionalTransportExpenseParent(Parent, Base):
+class AdditionalTransportExpenseParent(Parent, GUID, Base):
     __tablename__ = 'additional_transport_expense_parents'
     __table_args__ = ({'schema': 'tariffication'},)
 

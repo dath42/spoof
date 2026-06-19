@@ -100,6 +100,7 @@ def create_additional_transport_expense_parent_domain_service_factory():
             repo.created_parents[TEST_PARENT_ID] = CreateAdditionalTransportExpenseParentRepoOutput(
                 id=TEST_PARENT_ID,
                 name=TEST_PARENT_NAME,
+                guid=uuid4(),
                 parent_id=None,
                 nested_depth=parent_nested_depth,
                 created_at=now,
@@ -120,6 +121,7 @@ def create_additional_transport_expense_parent_argument_factory():
     ) -> CreateAdditionalTransportExpenseParentArgument:
         return CreateAdditionalTransportExpenseParentArgument(
             name=name,
+            guid=uuid4(),
             parent_id=parent_id,
             max_nested_depth=max_nested_depth,
         )
@@ -240,6 +242,7 @@ def add_parent_to_in_memory_repo():
         repo: AdditionalTransportExpensesInMemoryRepo,
         id_: int,
         name: str = TEST_PARENT_NAME,
+        guid: UUID | None = None,
         parent_id: int | None = None,
         nested_depth: int = 0,
     ) -> int:
@@ -247,6 +250,7 @@ def add_parent_to_in_memory_repo():
         repo.created_parents[id_] = CreateAdditionalTransportExpenseParentRepoOutput(
             id=id_,
             name=name,
+            guid=guid or uuid4(),
             parent_id=parent_id,
             nested_depth=nested_depth,
             created_at=now,

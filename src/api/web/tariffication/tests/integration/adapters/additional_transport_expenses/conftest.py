@@ -29,6 +29,7 @@ def create_additional_transport_expense_parent(db_session: AsyncSession):
     ) -> AdditionalTransportExpenseParent:
         obj = AdditionalTransportExpenseParent(
             name=name,
+            guid=uuid4(),
             nested_depth=nested_depth,
             parent_id=parent_id,
         )

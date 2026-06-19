@@ -37,6 +37,7 @@ def insert_parent(
     ) -> int:
         row = AdditionalTransportExpenseParent(
             name=name,
+            guid=uuid.uuid4(),
             nested_depth=nested_depth,
             parent_id=parent_id,
         )

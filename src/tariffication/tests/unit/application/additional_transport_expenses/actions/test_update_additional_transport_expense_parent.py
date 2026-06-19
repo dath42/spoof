@@ -27,9 +27,11 @@ class TestUpdateAdditionalTransportExpenseParentAction:
         add_parent_to_in_memory_repo,
     ) -> None:
         # arrange
+        parent_guid = uuid4()
         add_parent_to_in_memory_repo(
             repo=additional_transport_expenses_in_memory_repo,
             id_=TEST_UPDATING_PARENT_ID,
+            guid=parent_guid,
             nested_depth=0,
         )
         cmd = update_additional_transport_expense_parent_command_factory()
@@ -42,6 +44,7 @@ class TestUpdateAdditionalTransportExpenseParentAction:
         assert result is None
         repo_dto = additional_transport_expenses_in_memory_repo.created_parents[TEST_UPDATING_PARENT_ID]
         assert repo_dto.name == cmd.name
+        assert repo_dto.guid == parent_guid
         assert repo_dto.parent_id == cmd.parent_id
         assert repo_dto.nested_depth == 0
 
@@ -58,6 +61,7 @@ class TestUpdateAdditionalTransportExpenseParentAction:
             await self.action.execute_command(cmd)
 
         # assert
+        assert str(exc_info.value) == 'Родительская папка не найдена.'
         assert exc_info.value.code == 'PARENT_EXISTS'
         assert exc_info.value.details == {'not_existing_parent_id': TEST_UPDATING_PARENT_ID}
 
@@ -81,6 +85,7 @@ class TestUpdateAdditionalTransportExpenseParentAction:
             await self.action.execute_command(cmd)
 
         # assert
+        assert str(exc_info.value) == 'Родительская папка не найдена.'
         assert exc_info.value.code == 'PARENT_EXISTS'
         assert exc_info.value.details == {'not_existing_parent_id': TEST_PARENT_ID}
 
@@ -108,6 +113,7 @@ class TestUpdateAdditionalTransportExpenseParentAction:
 
         # assert
         assert str(exc_info.value) == 'Родительская папка не может быть текущей папкой'
+        assert exc_info.value.code == 'PARENTS_PARENT_NOT_EQUAL_PARENT'
 
     @pytest.mark.asyncio
     async def test_execute_command__parent_nested_depth_exceeded__raises_invalid_data_exception(
@@ -135,6 +141,7 @@ class TestUpdateAdditionalTransportExpenseParentAction:
             await self.action.execute_command(cmd)
 
         # assert
+        assert str(exc_info.value) == 'Вложенность папки превышает допустимое значение.'
         assert exc_info.value.code == 'PARENT_NESTED_DEPTH_NOT_EXCEEDED'
         assert exc_info.value.details == {
             'parent_nested_depth': MAX_NESTED_DEPTH + 1,

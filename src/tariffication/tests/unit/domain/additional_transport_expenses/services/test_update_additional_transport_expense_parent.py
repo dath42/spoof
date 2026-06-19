@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from uuid import uuid4
+
 import pytest
 
 from src.shared_kernel.domain.exceptions import InvalidDataException, NotFoundException
@@ -32,9 +34,11 @@ class TestUpdateAdditionalTransportExpenseParentDomainService:
         update_additional_transport_expense_parent_argument_factory,
     ) -> None:
         # arrange
+        parent_guid = uuid4()
         add_parent_to_in_memory_repo(
             repo=additional_transport_expenses_in_memory_repo,
             id_=TEST_UPDATING_PARENT_ID,
+            guid=parent_guid,
             nested_depth=0,
         )
         argument = update_additional_transport_expense_parent_argument_factory(
@@ -48,6 +52,7 @@ class TestUpdateAdditionalTransportExpenseParentDomainService:
         # assert
         repo_dto = additional_transport_expenses_in_memory_repo.created_parents[TEST_UPDATING_PARENT_ID]
         assert repo_dto.name == argument.name
+        assert repo_dto.guid == parent_guid
         assert repo_dto.parent_id is None
         assert repo_dto.nested_depth == 0
 
@@ -59,9 +64,11 @@ class TestUpdateAdditionalTransportExpenseParentDomainService:
         update_additional_transport_expense_parent_argument_factory,
     ) -> None:
         # arrange
+        parent_guid = uuid4()
         add_parent_to_in_memory_repo(
             repo=additional_transport_expenses_in_memory_repo,
             id_=TEST_UPDATING_PARENT_ID,
+            guid=parent_guid,
             nested_depth=0,
         )
         argument = update_additional_transport_expense_parent_argument_factory()
@@ -79,6 +86,7 @@ class TestUpdateAdditionalTransportExpenseParentDomainService:
         domain_event: AdditionalTransportExpenseParentUpdatedDomainEvent = result.events[0]
         assert domain_event.id == TEST_UPDATING_PARENT_ID
         assert domain_event.name == repo_dto.name
+        assert domain_event.guid == parent_guid
         assert domain_event.parent_id == repo_dto.parent_id
         assert domain_event.nested_depth == repo_dto.nested_depth
         assert domain_event.created_at == repo_dto.created_at

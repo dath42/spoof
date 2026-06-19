@@ -36,6 +36,7 @@ class TestCreateAdditionalTransportExpenseParentDomainService:
         assert len(additional_transport_expenses_in_memory_repo.created_parents) == 1
         repo_dto = additional_transport_expenses_in_memory_repo.created_parents[1]
         assert repo_dto.name == argument.name
+        assert repo_dto.guid == argument.guid
         assert repo_dto.parent_id is None
         assert repo_dto.nested_depth == 0
 
@@ -64,6 +65,7 @@ class TestCreateAdditionalTransportExpenseParentDomainService:
         assert domain_event.created_at is not None
         assert domain_event.updated_at is not None
         assert domain_event.name == repo_dto.name
+        assert domain_event.guid == repo_dto.guid
         assert domain_event.parent_id == repo_dto.parent_id
         assert domain_event.nested_depth == repo_dto.nested_depth
 

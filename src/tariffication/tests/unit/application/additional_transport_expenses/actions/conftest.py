@@ -25,6 +25,9 @@ from src.tariffication.application.additional_transport_expenses.actions.create_
 from src.tariffication.application.additional_transport_expenses.actions.create_parent.command import (
     CreateAdditionalTransportExpenseParentCommand,
 )
+from src.tariffication.application.additional_transport_expenses.actions.create_parent.config import (
+    CreateAdditionalTransportExpenseParentConfig,
+)
 from src.tariffication.application.additional_transport_expenses.actions.update.action import (
     UpdateAdditionalTransportExpenseAction,
 )
@@ -36,6 +39,9 @@ from src.tariffication.application.additional_transport_expenses.actions.update_
 )
 from src.tariffication.application.additional_transport_expenses.actions.update_parent.command import (
     UpdateAdditionalTransportExpenseParentCommand,
+)
+from src.tariffication.application.additional_transport_expenses.actions.update_parent.config import (
+    UpdateAdditionalTransportExpenseParentConfig,
 )
 from src.tariffication.application.config import TarifficationApplicationConfig
 from src.tariffication.domain.additional_transport_expenses.repo_dto import (
@@ -165,7 +171,9 @@ def create_additional_transport_expense_parent_action(
         logger=stub_logger,
         outbox=in_memory_outbox,
         domain_service=create_additional_transport_expense_parent_domain_service,
-        config=tariffication_application_config,
+        config=CreateAdditionalTransportExpenseParentConfig(
+            max_nesting_depth=tariffication_application_config.max_nesting_depth,
+        ),
     )
 
 
@@ -188,6 +196,7 @@ def create_additional_transport_expense_parent_action_factory(
             repo.created_parents[TEST_PARENT_ID] = CreateAdditionalTransportExpenseParentRepoOutput(
                 id=TEST_PARENT_ID,
                 name=TEST_PARENT_NAME,
+                guid=uuid4(),
                 parent_id=None,
                 nested_depth=parent_nested_depth,
                 created_at=now,
@@ -198,7 +207,9 @@ def create_additional_transport_expense_parent_action_factory(
             logger=stub_logger,
             outbox=in_memory_outbox,
             domain_service=CreateAdditionalTransportExpenseParentDomainService(repo=repo),
-            config=tariffication_application_config,
+            config=CreateAdditionalTransportExpenseParentConfig(
+                max_nesting_depth=tariffication_application_config.max_nesting_depth,
+            ),
         )
 
     return _factory
@@ -208,6 +219,7 @@ def create_additional_transport_expense_parent_action_factory(
 def create_additional_transport_expense_parent_command() -> CreateAdditionalTransportExpenseParentCommand:
     return CreateAdditionalTransportExpenseParentCommand(
         name=TEST_PARENT_NAME,
+        guid=None,
         parent_id=None,
     )
 
@@ -313,6 +325,7 @@ def add_parent_to_in_memory_repo():
         repo: AdditionalTransportExpensesInMemoryRepo,
         id_: int,
         name: str = TEST_PARENT_NAME,
+        guid: UUID | None = None,
         parent_id: int | None = None,
         nested_depth: int = 0,
     ) -> int:
@@ -320,6 +333,7 @@ def add_parent_to_in_memory_repo():
         repo.created_parents[id_] = CreateAdditionalTransportExpenseParentRepoOutput(
             id=id_,
             name=name,
+            guid=guid or uuid4(),
             parent_id=parent_id,
             nested_depth=nested_depth,
             created_at=now,
@@ -350,7 +364,9 @@ def update_additional_transport_expense_parent_action(
         logger=stub_logger,
         outbox=in_memory_outbox,
         domain_service=update_additional_transport_expense_parent_domain_service,
-        config=tariffication_application_config,
+        config=UpdateAdditionalTransportExpenseParentConfig(
+            max_nesting_depth=tariffication_application_config.max_nesting_depth,
+        ),
     )
 
 

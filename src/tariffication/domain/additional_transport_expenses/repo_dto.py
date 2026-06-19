@@ -80,6 +80,7 @@ class UpdateAdditionalTransportExpenseRepoOutput(RepoOutput):
 @dataclass(frozen=True)
 class CreateAdditionalTransportExpenseParentRepoInput(RepoInput):
     name: str
+    guid: UUID
     parent_id: int | None
     nested_depth: int
 
@@ -88,6 +89,7 @@ class CreateAdditionalTransportExpenseParentRepoInput(RepoInput):
 class CreateAdditionalTransportExpenseParentRepoOutput(RepoOutput):
     id: int
     name: str
+    guid: UUID
     parent_id: int | None
     nested_depth: int
     created_at: datetime
@@ -113,6 +115,7 @@ class UpdateAdditionalTransportExpenseParentRepoInput(RepoInput):
 class UpdateAdditionalTransportExpenseParentRepoOutput(RepoOutput):
     id: int
     name: str
+    guid: UUID
     parent_id: int | None
     nested_depth: int
     created_at: datetime

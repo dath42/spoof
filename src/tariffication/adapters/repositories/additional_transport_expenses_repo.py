@@ -141,6 +141,7 @@ class AdditionalTransportExpensesAlchemyRepo(AdditionalTransportExpensesAbstract
         async with self.session_manager.use_transaction() as session:
             parent = AdditionalTransportExpenseParent(
                 name=input.name,
+                guid=input.guid,
                 parent_id=input.parent_id,
                 nested_depth=input.nested_depth,
             )
@@ -150,6 +151,7 @@ class AdditionalTransportExpensesAlchemyRepo(AdditionalTransportExpensesAbstract
             return CreateAdditionalTransportExpenseParentRepoOutput(
                 id=parent.id,
                 name=parent.name,
+                guid=UUID(str(parent.guid)),
                 parent_id=parent.parent_id,
                 nested_depth=parent.nested_depth,
                 created_at=parent.created_at,
@@ -184,6 +186,7 @@ class AdditionalTransportExpensesAlchemyRepo(AdditionalTransportExpensesAbstract
                         load_only(
                             AdditionalTransportExpenseParent.id,
                             AdditionalTransportExpenseParent.name,
+                            AdditionalTransportExpenseParent.guid,
                             AdditionalTransportExpenseParent.parent_id,
                             AdditionalTransportExpenseParent.nested_depth,
                             AdditionalTransportExpenseParent.created_at,
@@ -199,6 +202,7 @@ class AdditionalTransportExpensesAlchemyRepo(AdditionalTransportExpensesAbstract
             return UpdateAdditionalTransportExpenseParentRepoOutput(
                 id=parent.id,
                 name=parent.name,
+                guid=UUID(str(parent.guid)),
                 parent_id=parent.parent_id,
                 nested_depth=parent.nested_depth,
                 created_at=parent.created_at,
@@ -375,6 +379,7 @@ class AdditionalTransportExpensesInMemoryRepo(AdditionalTransportExpensesAbstrac
         output = CreateAdditionalTransportExpenseParentRepoOutput(
             id=id_,
             name=input.name,
+            guid=input.guid,
             parent_id=input.parent_id,
             nested_depth=input.nested_depth,
             created_at=now,
@@ -400,6 +405,7 @@ class AdditionalTransportExpensesInMemoryRepo(AdditionalTransportExpensesAbstrac
         updated_parent = CreateAdditionalTransportExpenseParentRepoOutput(
             id=parent.id,
             name=input.name,
+            guid=parent.guid,
             parent_id=input.parent_id,
             nested_depth=input.nested_depth,
             created_at=parent.created_at,
@@ -413,6 +419,7 @@ class AdditionalTransportExpensesInMemoryRepo(AdditionalTransportExpensesAbstrac
                 self.created_parents[child.id] = CreateAdditionalTransportExpenseParentRepoOutput(
                     id=child_parent.id,
                     name=child_parent.name,
+                    guid=child_parent.guid,
                     parent_id=child_parent.parent_id,
                     nested_depth=child.nested_depth,
                     created_at=child_parent.created_at,
@@ -422,6 +429,7 @@ class AdditionalTransportExpensesInMemoryRepo(AdditionalTransportExpensesAbstrac
         return UpdateAdditionalTransportExpenseParentRepoOutput(
             id=updated_parent.id,
             name=updated_parent.name,
+            guid=updated_parent.guid,
             parent_id=updated_parent.parent_id,
             nested_depth=updated_parent.nested_depth,
             created_at=updated_parent.created_at,

@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from datetime import datetime
+from uuid import UUID
 
 from src.shared_kernel.domain.event import DomainEvent
 
@@ -8,6 +9,7 @@ from src.shared_kernel.domain.event import DomainEvent
 class AdditionalTransportExpenseParentUpdatedDomainEvent(DomainEvent):
     id: int
     name: str
+    guid: UUID
     parent_id: int | None
     nested_depth: int
     created_at: datetime
