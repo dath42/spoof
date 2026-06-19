@@ -146,6 +146,7 @@ def add_additional_transport_expense_parent_to_in_memory_repo():
         repo.created_parents[id_] = CreateAdditionalTransportExpenseParentRepoOutput(
             id=id_,
             name=name,
+            guid=uuid4(),
             parent_id=parent_id,
             nested_depth=nested_depth,
             created_at=now,

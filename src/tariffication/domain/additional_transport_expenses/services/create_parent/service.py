@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 from src.shared_kernel.domain.services import AbstractDomainService
 from src.tariffication.domain.additional_transport_expenses.repo import AdditionalTransportExpensesAbstractRepo
 from src.tariffication.domain.additional_transport_expenses.repo_dto import (
@@ -40,6 +42,7 @@ class CreateAdditionalTransportExpenseParentDomainService(
 
         repo_input = CreateAdditionalTransportExpenseParentRepoInput(
             name=argument.name,
+            guid=argument.guid or uuid4(),
             nested_depth=new_parent_nested_depth,
             parent_id=argument.parent_id,
         )
@@ -47,6 +50,7 @@ class CreateAdditionalTransportExpenseParentDomainService(
         domain_event = AdditionalTransportExpenseParentCreatedDomainEvent(
             id=repo_output.id,
             name=repo_output.name,
+            guid=repo_output.guid,
             parent_id=repo_output.parent_id,
             nested_depth=repo_output.nested_depth,
             created_at=repo_output.created_at,

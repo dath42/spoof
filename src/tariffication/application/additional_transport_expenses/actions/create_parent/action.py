@@ -30,6 +30,7 @@ class CreateAdditionalTransportExpenseParentAction(
     ) -> CreateAdditionalTransportExpenseParentResult:
         domain_argument = CreateAdditionalTransportExpenseParentArgument(
             name=cmd.name,
+            guid=cmd.guid,
             parent_id=cmd.parent_id,
             max_nested_depth=self.config.max_nesting_depth,
         )

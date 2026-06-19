@@ -371,8 +371,10 @@ class TestAdditionalTransportExpensesAlchemyRepo:
         assert_num_queries,
     ) -> None:
         # arrange
+        parent_guid = uuid.uuid4()
         repo_input = CreateAdditionalTransportExpenseParentRepoInput(
             name='Папка доп расходов',
+            guid=parent_guid,
             parent_id=None,
             nested_depth=1,
         )
@@ -389,12 +391,14 @@ class TestAdditionalTransportExpensesAlchemyRepo:
         # assert
         assert result.id == row.id
         assert result.name == repo_input.name
+        assert result.guid == parent_guid
         assert result.parent_id == repo_input.parent_id
         assert result.nested_depth == repo_input.nested_depth
         assert result.created_at == row.created_at
         assert result.updated_at == row.updated_at
 
         assert row is not None
+        assert row.guid == parent_guid
         assert row.name == repo_input.name
         assert row.parent_id is None
         assert row.nested_depth == repo_input.nested_depth
@@ -407,9 +411,11 @@ class TestAdditionalTransportExpensesAlchemyRepo:
         assert_num_queries,
     ) -> None:
         # arrange
+        parent_guid = uuid.uuid4()
         parent_id = await insert_parent(name='Родительская папка')
         repo_input = CreateAdditionalTransportExpenseParentRepoInput(
             name='Вложенная папка',
+            guid=parent_guid,
             parent_id=parent_id,
             nested_depth=2,
         )
@@ -426,6 +432,7 @@ class TestAdditionalTransportExpensesAlchemyRepo:
         # assert
         assert result.id == row.id
         assert result.name == repo_input.name
+        assert result.guid == parent_guid
         assert result.parent_id == repo_input.parent_id
         assert result.nested_depth == repo_input.nested_depth
         assert result.created_at == row.created_at
@@ -433,6 +440,7 @@ class TestAdditionalTransportExpensesAlchemyRepo:
 
         assert row is not None
         assert row.name == repo_input.name
+        assert row.guid == parent_guid
         assert row.parent_id == repo_input.parent_id
         assert row.nested_depth == repo_input.nested_depth
 
@@ -468,6 +476,7 @@ class TestAdditionalTransportExpensesAlchemyRepo:
         assert row is not None
         assert result.id == existing_parent_id
         assert result.name == repo_input.name
+        assert result.guid == row.guid
         assert result.parent_id is None
         assert result.nested_depth == repo_input.nested_depth
         assert result.created_at == row.created_at
@@ -511,6 +520,7 @@ class TestAdditionalTransportExpensesAlchemyRepo:
         assert row is not None
         assert result.id == existing_parent_id
         assert result.name == repo_input.name
+        assert result.guid == row.guid
         assert result.parent_id == new_parent_id
         assert result.nested_depth == repo_input.nested_depth
         assert result.created_at == row.created_at
@@ -570,6 +580,7 @@ class TestAdditionalTransportExpensesAlchemyRepo:
         # assert
         assert result.id == existing_parent_id
         assert result.name == repo_input.name
+        assert result.guid == updated_parent_row.guid
         assert result.parent_id == new_root_id
         assert result.nested_depth == 1
 

@@ -84,6 +84,7 @@ class UpdateAdditionalTransportExpenseParentDomainService(
         domain_event = AdditionalTransportExpenseParentUpdatedDomainEvent(
             id=repo_output.id,
             name=repo_output.name,
+            guid=repo_output.guid,
             parent_id=repo_output.parent_id,
             nested_depth=repo_output.nested_depth,
             created_at=repo_output.created_at,

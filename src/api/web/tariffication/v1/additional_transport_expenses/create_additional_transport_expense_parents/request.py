@@ -11,5 +11,6 @@ class CreateAdditionalTransportExpenseParentSchema(WriteParentSchema, InputSchem
     def to_command(self) -> CreateAdditionalTransportExpenseParentCommand:
         return CreateAdditionalTransportExpenseParentCommand(
             name=self.name,
+            guid=None,
             parent_id=self.parent_id,
         )

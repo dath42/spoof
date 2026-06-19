@@ -43,6 +43,7 @@ class TestCreateAdditionalTransportExpenseParentAction:
         assert len(additional_transport_expenses_in_memory_repo.created_parents) == 1
         repo_dto = additional_transport_expenses_in_memory_repo.created_parents[1]
         assert repo_dto.name == cmd.name
+        assert repo_dto.guid is not None
         assert repo_dto.parent_id == cmd.parent_id
         assert repo_dto.nested_depth == 0
 
@@ -55,6 +56,7 @@ class TestCreateAdditionalTransportExpenseParentAction:
         action = create_additional_transport_expense_parent_action_factory(is_parent_exists=False)
         cmd = CreateAdditionalTransportExpenseParentCommand(
             name=TEST_PARENT_NAME,
+            guid=None,
             parent_id=TEST_PARENT_ID,
         )
 
@@ -78,6 +80,7 @@ class TestCreateAdditionalTransportExpenseParentAction:
         )
         cmd = CreateAdditionalTransportExpenseParentCommand(
             name=TEST_PARENT_NAME,
+            guid=None,
             parent_id=TEST_PARENT_ID,
         )
 

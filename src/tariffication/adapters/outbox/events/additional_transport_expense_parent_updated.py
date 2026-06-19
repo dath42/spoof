@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import datetime as dt
+from uuid import UUID
 
 from src.shared_kernel.adapters.outbox.event_schema import OutboxEventSchema
 from src.shared_kernel.adapters.schemas.base import BaseSchema
@@ -12,6 +13,7 @@ from src.tariffication.domain.additional_transport_expenses.services.update_pare
 
 class AdditionalTransportExpenseParentSchema(BaseSchema):
     id: int
+    guid: UUID
     created_at: dt.datetime
     updated_at: dt.datetime
     name: str
@@ -31,6 +33,7 @@ class AdditionalTransportExpenseParentUpdatedOutboxEventSchema(OutboxEventSchema
         return cls(
             data=AdditionalTransportExpenseParentSchema(
                 id=event.id,
+                guid=event.guid,
                 created_at=event.created_at,
                 updated_at=event.updated_at,
                 name=event.name,
