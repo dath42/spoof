@@ -272,14 +272,13 @@ class Inbox:
         )
 
         try:
-            async with self._uow.use_session() as session:
+            async with self._uow.use_session() as session, self._uow.use_transaction(session=session):
                 await self._check_exists(dto=dto)
-                async with self._uow.use_transaction(session=session):
-                    await self._repo.add(dto=dto)
+                await self._repo.add(dto=dto)
         except InboxEventAlreadyExistsException as exc:
             raise exc
         except Exception as exc:
-            raise RepoException('Ошибка при сохранении события в базу') from exc
+            raise RepoException(f'Ошибка при сохранении события в базу exc={exc}') from exc
 
     async def _check_exists(self, dto: CreateInboxEventRepoInput):
         if await self._repo.exists(event_id=dto.event_id, action=dto.action):
