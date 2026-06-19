@@ -55,6 +55,8 @@ from src.tariffication.application.product_groups.actions.update.command import 
 from src.tariffication.application.product_groups.actions.update_parent.action import UpdateProductGroupParentAction
 from src.tariffication.application.product_groups.actions.update_parent.command import UpdateProductGroupParentCommand
 from src.tariffication.application.product_groups.actions.update_parent.config import UpdateProductGroupParentConfig
+from src.tariffication.application.user.actions.create_user.action import CreateUserAction
+from src.tariffication.application.user.actions.create_user.command import CreateUserCommand
 from src.tariffication.domain.additional_transport_expenses.repo import AdditionalTransportExpensesAbstractRepo
 from src.tariffication.domain.additional_transport_expenses.services.create.service import (
     CreateAdditionalTransportExpenseDomainService,
@@ -80,6 +82,8 @@ from src.tariffication.domain.product_groups.services.create.service import Crea
 from src.tariffication.domain.product_groups.services.create_parent.service import CreateProductGroupParentDomainService
 from src.tariffication.domain.product_groups.services.update.service import UpdateProductGroupDomainService
 from src.tariffication.domain.product_groups.services.update_parent.service import UpdateProductGroupParentDomainService
+from src.tariffication.domain.user.repo import UsersAbstractRepo
+from src.tariffication.domain.user.services.create_user.service import CreateUserDomainService
 
 
 class TarifficationApplication(AbstractApplication):
@@ -92,6 +96,7 @@ class TarifficationApplication(AbstractApplication):
         delivery_rates_repo: DeliveryRatesAbstractRepo,
         additional_transport_expenses_repo: AdditionalTransportExpensesAbstractRepo,
         product_groups_repo: ProductGroupsAbstractRepo,
+        users_repo: UsersAbstractRepo,
     ):
         super().__init__(logger=logger)
         self.outbox = outbox
@@ -101,6 +106,7 @@ class TarifficationApplication(AbstractApplication):
         self.delivery_rates_repo = delivery_rates_repo
         self.additional_transport_expenses_repo = additional_transport_expenses_repo
         self.product_groups_repo = product_groups_repo
+        self.users_repo = users_repo
         self.register_actions()
 
     def register_actions(self):
@@ -156,6 +162,17 @@ class TarifficationApplication(AbstractApplication):
                 logger=self.logger,
                 domain_service=CreateAdditionalTransportExpenseDomainService(
                     repo=self.additional_transport_expenses_repo,
+                ),
+            ),
+        )
+        self.register_command_action(
+            cmd_type=CreateUserCommand,
+            action=CreateUserAction(
+                uow=self.uow,
+                outbox=self.outbox,
+                logger=self.logger,
+                domain_service=CreateUserDomainService(
+                    repo=self.users_repo,
                 ),
             ),
         )
