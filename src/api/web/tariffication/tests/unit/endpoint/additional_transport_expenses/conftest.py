@@ -5,19 +5,15 @@ from uuid import UUID, uuid4
 import pytest
 
 from src.api.web.tariffication.common_enums import VehicleTypeEnum
-from src.tariffication.adapters.repositories.additional_transport_expenses_repo import (
-    AdditionalTransportExpensesInMemoryRepo,
-)
-from src.tariffication.domain.additional_transport_expenses.repo_dto import CreateAdditionalTransportExpenseRepoInput
-from src.tariffication.domain.enums import VehicleTypesEnum
-
 from src.config import settings
 from src.tariffication.adapters.repositories.additional_transport_expenses_repo import (
     AdditionalTransportExpensesInMemoryRepo,
 )
 from src.tariffication.domain.additional_transport_expenses.repo_dto import (
     CreateAdditionalTransportExpenseParentRepoOutput,
+    CreateAdditionalTransportExpenseRepoInput,
 )
+from src.tariffication.domain.enums import VehicleTypesEnum
 
 
 @pytest.fixture
@@ -110,6 +106,25 @@ def create_additional_transport_expense_parent_request_factory():
         parent_id: int | None = None,
     ) -> dict[str, Any]:
         body: dict[str, Any] = {'name': name}
+        if parent_id is not None:
+            body['parentID'] = parent_id
+        return body
+
+    return _factory
+
+
+@pytest.fixture
+def update_additional_transport_expense_parent_request_factory():
+    def _factory(
+        *,
+        id_: int,
+        name: str = 'Обновлённая папка',
+        parent_id: int | None = None,
+    ) -> dict[str, Any]:
+        body: dict[str, Any] = {
+            'ID': id_,
+            'name': name,
+        }
         if parent_id is not None:
             body['parentID'] = parent_id
         return body

@@ -6,6 +6,7 @@ from uuid import UUID
 
 import sqlalchemy as sa
 from sqlalchemy import exc as sa_exc
+from sqlalchemy import update
 from sqlalchemy.orm import load_only, noload
 
 from src.shared_kernel.adapters.repo import AlchemyBaseRepo
@@ -24,8 +25,10 @@ from src.tariffication.domain.additional_transport_expenses.repo_dto import (
     CreateAdditionalTransportExpenseParentRepoOutput,
     CreateAdditionalTransportExpenseRepoInput,
     CreateAdditionalTransportExpenseRepoOutput,
-    GetParentFlatChildRepoOutput,
     GetParentRepoOutput,
+    ParentFlatChildRepoDTO,
+    UpdateAdditionalTransportExpenseParentRepoInput,
+    UpdateAdditionalTransportExpenseParentRepoOutput,
     UpdateAdditionalTransportExpenseRepoInput,
     UpdateAdditionalTransportExpenseRepoOutput,
 )
@@ -153,6 +156,55 @@ class AdditionalTransportExpensesAlchemyRepo(AdditionalTransportExpensesAbstract
                 updated_at=parent.updated_at,
             )
 
+    async def update_parent(
+        self,
+        input: UpdateAdditionalTransportExpenseParentRepoInput,
+    ) -> UpdateAdditionalTransportExpenseParentRepoOutput:
+        async with self.session_manager.use_transaction() as session:
+            await session.execute(
+                update(AdditionalTransportExpenseParent)
+                .where(AdditionalTransportExpenseParent.id == input.id)
+                .values(
+                    name=input.name,
+                    parent_id=input.parent_id,
+                    nested_depth=input.nested_depth,
+                ),
+            )
+            if input.flat_children_updates:
+                await session.execute(
+                    update(AdditionalTransportExpenseParent),
+                    [{'id': child.id, 'nested_depth': child.nested_depth} for child in input.flat_children_updates],
+                )
+
+            parent = (
+                await session.execute(
+                    sa.select(AdditionalTransportExpenseParent)
+                    .where(AdditionalTransportExpenseParent.id == input.id)
+                    .options(
+                        load_only(
+                            AdditionalTransportExpenseParent.id,
+                            AdditionalTransportExpenseParent.name,
+                            AdditionalTransportExpenseParent.parent_id,
+                            AdditionalTransportExpenseParent.nested_depth,
+                            AdditionalTransportExpenseParent.created_at,
+                            AdditionalTransportExpenseParent.updated_at,
+                        ),
+                        noload(AdditionalTransportExpenseParent.parent),
+                        noload(AdditionalTransportExpenseParent.children),
+                        noload(AdditionalTransportExpenseParent.additional_transport_expenses),
+                    )
+                )
+            ).scalar_one()
+
+            return UpdateAdditionalTransportExpenseParentRepoOutput(
+                id=parent.id,
+                name=parent.name,
+                parent_id=parent.parent_id,
+                nested_depth=parent.nested_depth,
+                created_at=parent.created_at,
+                updated_at=parent.updated_at,
+            )
+
     async def get_parent_by_id(self, id_: int, *, with_children_lock: bool) -> GetParentRepoOutput:
         async with self.session_manager.use_transaction() as session:
             try:
@@ -177,7 +229,7 @@ class AdditionalTransportExpensesAlchemyRepo(AdditionalTransportExpensesAbstract
                 ) from exc
 
             current_level_parent_ids = [id_]
-            flat_children: list[GetParentFlatChildRepoOutput] = []
+            flat_children: list[ParentFlatChildRepoDTO] = []
             while current_level_parent_ids:
                 children = await self._fetch_children_parents_by_parent_ids(
                     parent_ids=current_level_parent_ids,
@@ -185,7 +237,7 @@ class AdditionalTransportExpensesAlchemyRepo(AdditionalTransportExpensesAbstract
                 )
                 current_level_parent_ids = [child.id for child in children]
                 flat_children.extend(
-                    GetParentFlatChildRepoOutput(
+                    ParentFlatChildRepoDTO(
                         id=child.id,
                         name=child.name,
                         nested_depth=child.nested_depth,
@@ -331,6 +383,51 @@ class AdditionalTransportExpensesInMemoryRepo(AdditionalTransportExpensesAbstrac
         self.created_parents[id_] = output
         return output
 
+    async def update_parent(
+        self,
+        input: UpdateAdditionalTransportExpenseParentRepoInput,
+    ) -> UpdateAdditionalTransportExpenseParentRepoOutput:
+        try:
+            parent = self.created_parents[input.id]
+        except KeyError as exc:
+            raise NotFoundException(
+                message='Родительская папка не найдена.',
+                code='PARENT_EXISTS',
+                details={'not_existing_parent_id': input.id},
+            ) from exc
+
+        now = datetime.now(UTC)
+        updated_parent = CreateAdditionalTransportExpenseParentRepoOutput(
+            id=parent.id,
+            name=input.name,
+            parent_id=input.parent_id,
+            nested_depth=input.nested_depth,
+            created_at=parent.created_at,
+            updated_at=now,
+        )
+        self.created_parents[input.id] = updated_parent
+
+        if input.flat_children_updates:
+            for child in input.flat_children_updates:
+                child_parent = self.created_parents[child.id]
+                self.created_parents[child.id] = CreateAdditionalTransportExpenseParentRepoOutput(
+                    id=child_parent.id,
+                    name=child_parent.name,
+                    parent_id=child_parent.parent_id,
+                    nested_depth=child.nested_depth,
+                    created_at=child_parent.created_at,
+                    updated_at=now,
+                )
+
+        return UpdateAdditionalTransportExpenseParentRepoOutput(
+            id=updated_parent.id,
+            name=updated_parent.name,
+            parent_id=updated_parent.parent_id,
+            nested_depth=updated_parent.nested_depth,
+            created_at=updated_parent.created_at,
+            updated_at=updated_parent.updated_at,
+        )
+
     async def get_parent_by_id(self, id_: int, *, with_children_lock: bool) -> GetParentRepoOutput:
         try:
             parent = self.created_parents[id_]
@@ -341,12 +438,12 @@ class AdditionalTransportExpensesInMemoryRepo(AdditionalTransportExpensesAbstrac
                 details={'not_existing_parent_id': id_},
             ) from exc
 
-        flat_children: list[GetParentFlatChildRepoOutput] = []
+        flat_children: list[ParentFlatChildRepoDTO] = []
         current_level_parent_ids = [id_]
         while current_level_parent_ids:
             children = [child for child in self.created_parents.values() if child.parent_id in current_level_parent_ids]
             flat_children.extend(
-                GetParentFlatChildRepoOutput(
+                ParentFlatChildRepoDTO(
                     id=child.id,
                     name=child.name,
                     nested_depth=child.nested_depth,

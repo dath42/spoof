@@ -23,6 +23,15 @@ from src.tariffication.application.additional_transport_expenses.actions.update.
 from src.tariffication.application.additional_transport_expenses.actions.update.command import (
     UpdateAdditionalTransportExpenseCommand,
 )
+from src.tariffication.application.additional_transport_expenses.actions.update_parent.action import (
+    UpdateAdditionalTransportExpenseParentAction,
+)
+from src.tariffication.application.additional_transport_expenses.actions.update_parent.command import (
+    UpdateAdditionalTransportExpenseParentCommand,
+)
+from src.tariffication.application.additional_transport_expenses.actions.update_parent.config import (
+    UpdateAdditionalTransportExpenseParentConfig,
+)
 from src.tariffication.application.config import TarifficationApplicationConfig
 from src.tariffication.application.delivery_rate.actions.change_delivery_rate_status.action import (
     ChangeDeliveryRateStatusAction,
@@ -55,6 +64,9 @@ from src.tariffication.domain.additional_transport_expenses.services.create_pare
 )
 from src.tariffication.domain.additional_transport_expenses.services.update.service import (
     UpdateAdditionalTransportExpenseDomainService,
+)
+from src.tariffication.domain.additional_transport_expenses.services.update_parent.service import (
+    UpdateAdditionalTransportExpenseParentDomainService,
 )
 from src.tariffication.domain.delivery_rate.repo import DeliveryRatesAbstractRepo
 from src.tariffication.domain.delivery_rate.services.change_status.service import ChangeDeliveryRateStatusDomainService
@@ -208,5 +220,19 @@ class TarifficationApplication(AbstractApplication):
                 logger=self.logger,
                 domain_service=UpdateProductGroupParentDomainService(repo=self.product_groups_repo),
                 config=UpdateProductGroupParentConfig(max_nesting_depth=self.config.max_nesting_depth),
+            ),
+        )
+        self.register_command_action(
+            cmd_type=UpdateAdditionalTransportExpenseParentCommand,
+            action=UpdateAdditionalTransportExpenseParentAction(
+                uow=self.uow,
+                outbox=self.outbox,
+                logger=self.logger,
+                domain_service=UpdateAdditionalTransportExpenseParentDomainService(
+                    repo=self.additional_transport_expenses_repo,
+                ),
+                config=UpdateAdditionalTransportExpenseParentConfig(
+                    max_nesting_depth=self.config.max_nesting_depth,
+                ),
             ),
         )

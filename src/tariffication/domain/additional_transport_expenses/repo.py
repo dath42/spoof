@@ -10,6 +10,8 @@ from src.tariffication.domain.additional_transport_expenses.repo_dto import (
     CreateAdditionalTransportExpenseRepoInput,
     CreateAdditionalTransportExpenseRepoOutput,
     GetParentRepoOutput,
+    UpdateAdditionalTransportExpenseParentRepoInput,
+    UpdateAdditionalTransportExpenseParentRepoOutput,
     UpdateAdditionalTransportExpenseRepoInput,
     UpdateAdditionalTransportExpenseRepoOutput,
 )
@@ -38,6 +40,13 @@ class AdditionalTransportExpensesAbstractRepo(AbstractRepo):
         input: CreateAdditionalTransportExpenseParentRepoInput,
     ) -> CreateAdditionalTransportExpenseParentRepoOutput:
         """Создание папки для Доп расходов по транспорту"""
+
+    @abstractmethod
+    async def update_parent(
+        self,
+        input: UpdateAdditionalTransportExpenseParentRepoInput,
+    ) -> UpdateAdditionalTransportExpenseParentRepoOutput:
+        """Обновление папки для Доп расходов по транспорту"""
 
     @abstractmethod
     async def get_parent_by_id(self, id_: int, *, with_children_lock: bool) -> GetParentRepoOutput:

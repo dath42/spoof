@@ -5,6 +5,7 @@ from src.shared_kernel.domain.exceptions import AlreadyExistsException, InvalidD
 from src.tariffication.domain.additional_transport_expenses.repo import AdditionalTransportExpensesAbstractRepo
 from src.tariffication.domain.additional_transport_expenses.repo_dto import (
     CheckAdditionalTransportExpenseExistsRepoInput,
+    ParentFlatChildUpdateRepoDTO,
 )
 from src.tariffication.domain.additional_transport_expenses.services.create.argument import (
     CreateAdditionalTransportExpenseArgument,
@@ -105,6 +106,58 @@ class ParentNestedDepthNotExceeded(AbstractDomainServiceRule):
 
     async def is_broken(self) -> bool:
         return self.parent_nested_depth > self.max_nested_depth
+
+
+class ParentsAllChildrenNestedDepthNotExceeded(AbstractDomainServiceRule):
+    exception_class = InvalidDataException
+    exception_code = 'PARENTS_ALL_CHILDREN_NESTED_DEPTH_NOT_EXCEEDED'
+    message = 'Вложенность одной или нескольких дочерних папок превышает допустимое значение.'
+
+    def __init__(self, children: tuple[ParentFlatChildUpdateRepoDTO, ...], max_nested_depth: int):
+        self.children = children
+        self.max_nested_depth = max_nested_depth
+        self._problem_children: list[ParentFlatChildUpdateRepoDTO] = []
+
+    @property
+    def details(self) -> dict[str, Any]:
+        return {
+            'children_nested_depth': [
+                {'parent_id': child.id, 'nested_depth': child.nested_depth} for child in self._problem_children
+            ],
+            'max_nested_depth': self.max_nested_depth,
+        }
+
+    async def is_broken(self) -> bool:
+        for child in self.children:
+            if child.nested_depth > self.max_nested_depth:
+                self._problem_children.append(child)
+        return bool(self._problem_children)
+
+
+class ParentsParentNotEqualParent(AbstractDomainServiceRule):
+    exception_class = InvalidDataException
+    exception_code = 'PARENTS_PARENT_NOT_EQUAL_PARENT'
+    message = 'Родительская папка не может быть текущей папкой'
+
+    def __init__(self, parent_id: int, parent_parent_id: int):
+        self.parent_id = parent_id
+        self.parent_parent_id = parent_parent_id
+
+    async def is_broken(self) -> bool:
+        return self.parent_parent_id == self.parent_id
+
+
+class ParentsParentNotInParentsChildren(AbstractDomainServiceRule):
+    exception_class = InvalidDataException
+    exception_code = 'PARENTS_PARENT_NOT_IN_PARENTS_CHILDREN'
+    message = 'Родительская папка не может быть одной из дочерних папок текущей папки.'
+
+    def __init__(self, parent_parent_id: int, children_ids: tuple[int, ...]):
+        self.parent_parent_id = parent_parent_id
+        self.children_ids = children_ids
+
+    async def is_broken(self) -> bool:
+        return self.parent_parent_id in self.children_ids
 
 
 class NomenclatureExists(AbstractDomainServiceRule):

@@ -18,8 +18,10 @@ from src.tariffication.domain.additional_transport_expenses.repo_dto import (
     CheckAdditionalTransportExpenseExistsRepoInput,
     CreateAdditionalTransportExpenseParentRepoInput,
     CreateAdditionalTransportExpenseRepoInput,
+    ParentFlatChildRepoDTO,
+    ParentFlatChildUpdateRepoDTO,
+    UpdateAdditionalTransportExpenseParentRepoInput,
     UpdateAdditionalTransportExpenseRepoInput,
-    GetParentFlatChildRepoOutput,
 )
 from src.tariffication.domain.enums import VehicleTypesEnum
 from src.tariffication.tests.integration.repositories.additional_transport_expenses.conftest import NONEXISTENT_ID
@@ -435,6 +437,149 @@ class TestAdditionalTransportExpensesAlchemyRepo:
         assert row.nested_depth == repo_input.nested_depth
 
     @pytest.mark.asyncio
+    async def test_update_parent__valid_input_without_children__updates_parent_in_db(
+        self,
+        insert_parent,
+        db_session_in_active_transaction,
+        assert_num_queries,
+    ) -> None:
+        # arrange
+        existing_parent_id = await insert_parent(name='Старое название', nested_depth=0, parent_id=None)
+        repo_input = UpdateAdditionalTransportExpenseParentRepoInput(
+            id=existing_parent_id,
+            name='Новое название',
+            parent_id=None,
+            nested_depth=0,
+            flat_children_updates=(),
+        )
+
+        # act
+        async with assert_num_queries(2):
+            result = await self.repo.update_parent(input=repo_input)
+        row = (
+            await db_session_in_active_transaction.execute(
+                select(AdditionalTransportExpenseParent).where(
+                    AdditionalTransportExpenseParent.id == result.id,
+                ),
+            )
+        ).scalar_one_or_none()
+
+        # assert
+        assert row is not None
+        assert result.id == existing_parent_id
+        assert result.name == repo_input.name
+        assert result.parent_id is None
+        assert result.nested_depth == repo_input.nested_depth
+        assert result.created_at == row.created_at
+        assert result.updated_at == row.updated_at
+
+        assert row.name == repo_input.name
+        assert row.parent_id is None
+        assert row.nested_depth == repo_input.nested_depth
+
+    @pytest.mark.asyncio
+    async def test_update_parent__with_new_parent__updates_parent_in_db(
+        self,
+        insert_parent,
+        db_session_in_active_transaction,
+        assert_num_queries,
+    ) -> None:
+        # arrange
+        new_parent_id = await insert_parent(name='Новая родительская папка', nested_depth=0, parent_id=None)
+        old_parent_id = await insert_parent(name='Старая родительская папка', nested_depth=0, parent_id=None)
+        existing_parent_id = await insert_parent(name='Старое название', nested_depth=1, parent_id=old_parent_id)
+        repo_input = UpdateAdditionalTransportExpenseParentRepoInput(
+            id=existing_parent_id,
+            name='Новое название',
+            parent_id=new_parent_id,
+            nested_depth=1,
+            flat_children_updates=(),
+        )
+
+        # act
+        async with assert_num_queries(2):
+            result = await self.repo.update_parent(input=repo_input)
+        row = (
+            await db_session_in_active_transaction.execute(
+                select(AdditionalTransportExpenseParent).where(
+                    AdditionalTransportExpenseParent.id == result.id,
+                ),
+            )
+        ).scalar_one_or_none()
+
+        # assert
+        assert row is not None
+        assert result.id == existing_parent_id
+        assert result.name == repo_input.name
+        assert result.parent_id == new_parent_id
+        assert result.nested_depth == repo_input.nested_depth
+        assert result.created_at == row.created_at
+        assert result.updated_at == row.updated_at
+
+        assert row.name == repo_input.name
+        assert row.parent_id == new_parent_id
+        assert row.nested_depth == repo_input.nested_depth
+
+    @pytest.mark.asyncio
+    async def test_update_parent__with_changed_nested_depth__updates_parent_and_children_in_db(
+        self,
+        insert_parent,
+        db_session_in_active_transaction,
+        assert_num_queries,
+    ) -> None:
+        # arrange
+        existing_parent_id = await insert_parent(name='Корневая папка', nested_depth=0, parent_id=None)
+        child_id = await insert_parent(name='Вложенная папка', nested_depth=1, parent_id=existing_parent_id)
+        child_child_id = await insert_parent(name='Вложенная вложенная папка', nested_depth=2, parent_id=child_id)
+        new_root_id = await insert_parent(name='Корневая папка 2', nested_depth=0, parent_id=None)
+
+        repo_input = UpdateAdditionalTransportExpenseParentRepoInput(
+            id=existing_parent_id,
+            name='Перемещённая папка',
+            parent_id=new_root_id,
+            nested_depth=1,
+            flat_children_updates=(
+                ParentFlatChildUpdateRepoDTO(id=child_id, nested_depth=2),
+                ParentFlatChildUpdateRepoDTO(id=child_child_id, nested_depth=3),
+            ),
+        )
+
+        # act
+        async with assert_num_queries(3):
+            result = await self.repo.update_parent(input=repo_input)
+        updated_parent_row = (
+            await db_session_in_active_transaction.execute(
+                select(AdditionalTransportExpenseParent).where(
+                    AdditionalTransportExpenseParent.id == existing_parent_id
+                ),
+            )
+        ).scalar_one()
+        updated_child_row = (
+            await db_session_in_active_transaction.execute(
+                select(AdditionalTransportExpenseParent).where(AdditionalTransportExpenseParent.id == child_id),
+            )
+        ).scalar_one()
+        updated_child_child_row = (
+            await db_session_in_active_transaction.execute(
+                select(AdditionalTransportExpenseParent).where(
+                    AdditionalTransportExpenseParent.id == child_child_id,
+                ),
+            )
+        ).scalar_one()
+
+        # assert
+        assert result.id == existing_parent_id
+        assert result.name == repo_input.name
+        assert result.parent_id == new_root_id
+        assert result.nested_depth == 1
+
+        assert updated_parent_row.name == repo_input.name
+        assert updated_parent_row.parent_id == new_root_id
+        assert updated_parent_row.nested_depth == 1
+        assert updated_child_row.nested_depth == 2
+        assert updated_child_child_row.nested_depth == 3
+
+    @pytest.mark.asyncio
     async def test_get_parent_by_id__parent_without_children__returns_parent_only(
         self,
         insert_parent,
@@ -474,8 +619,8 @@ class TestAdditionalTransportExpensesAlchemyRepo:
         assert result.nested_depth == 1
         assert len(result.flat_children) == 2
         assert result.flat_children == (
-            GetParentFlatChildRepoOutput(id=child_id, name='Вложенная папка', nested_depth=2),
-            GetParentFlatChildRepoOutput(id=child_child_id, name='Вложенная вложенная папка', nested_depth=3),
+            ParentFlatChildRepoDTO(id=child_id, name='Вложенная папка', nested_depth=2),
+            ParentFlatChildRepoDTO(id=child_child_id, name='Вложенная вложенная папка', nested_depth=3),
         )
 
     @pytest.mark.asyncio
@@ -499,7 +644,7 @@ class TestAdditionalTransportExpensesAlchemyRepo:
         assert result.nested_depth == 2
         assert len(result.flat_children) == 1
         assert result.flat_children == (
-            GetParentFlatChildRepoOutput(id=child_child_id, name='Вложенная вложенная папка', nested_depth=3),
+            ParentFlatChildRepoDTO(id=child_child_id, name='Вложенная вложенная папка', nested_depth=3),
         )
 
     @pytest.mark.asyncio
