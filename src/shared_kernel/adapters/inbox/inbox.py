@@ -272,10 +272,9 @@ class Inbox:
         )
 
         try:
-            async with self._uow.use_session() as session:
+            async with self._uow.use_session() as session, self._uow.use_transaction(session=session):
                 await self._check_exists(dto=dto)
-                async with self._uow.use_transaction(session=session):
-                    await self._repo.add(dto=dto)
+                await self._repo.add(dto=dto)
         except InboxEventAlreadyExistsException as exc:
             raise exc
         except Exception as exc:
