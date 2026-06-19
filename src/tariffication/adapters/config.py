@@ -22,6 +22,7 @@ class TarifficationInboxSettings(BaseSettings):
         alias='TARIFFICATION_INBOX_FAILED_IDLE_BACKOFF_BATCH_THRESHOLD',
     )
     max_retries: int = Field(default=5, ge=0, alias='TARIFFICATION_INBOX_MAX_RETRIES')
+    max_processing_duration_min: int = Field(default=5, ge=0, alias='TARIFFICATION_INBOX_MAX_DURATION_MIN')
 
 
 class TarifficationOutboxSettings(BaseSettings):

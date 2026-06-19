@@ -5,6 +5,7 @@ from src.shared_kernel.application.enums import InboxEventStatusesEnum
 from src.shared_kernel.application.inbox.dto import (
     CreateInboxEventRepoInput,
     GetInboxEventsRepoOutput,
+    GetProcessingInboxEventsRepoOutput,
     UpdateInboxEventRepoInput,
 )
 from src.shared_kernel.domain.abstract_repo import AbstractRepo
@@ -28,3 +29,7 @@ class InboxAbstractRepo(AbstractRepo):
     @abstractmethod
     async def exists(self, event_id: UUID, action: str) -> bool:
         """Проверка на существование сообщения для action"""
+
+    @abstractmethod
+    async def get_stuck_in_processing(self, duration: int) -> list[GetProcessingInboxEventsRepoOutput]:
+        """Получение списка событий Inbox в статусе Processing по duration (в минутах) нахождения в статусе"""

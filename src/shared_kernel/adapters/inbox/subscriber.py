@@ -39,6 +39,7 @@ class InboxEventSubscriber:
         idle_timeout_ms: int,
         idle_backoff_batch_threshold: int,
         max_retries: int,
+        max_processing_duration: int | None = None,
     ):
         self._repo = repo
         self._queue_mapper = queue_mapper
@@ -49,6 +50,7 @@ class InboxEventSubscriber:
         self._idle_timeout_ms = idle_timeout_ms
         self._idle_backoff_batch_threshold = idle_backoff_batch_threshold
         self._max_retries = max_retries
+        self._max_processing_duration = max_processing_duration
 
         self._pid: int = None
         self._action: list[str] = []
@@ -65,7 +67,10 @@ class InboxEventSubscriber:
 
     async def _process_events(self):
         retrieved_events = await self._get_events()
-        handled_events = await self._handle_events(retrieved_events.payloads)
+        handled_events = await self._handle_events(retrieved_events.events)
+        # Если передан duration для processing events, то добавляем к записи события, которые зависли.
+        if self._max_processing_duration:
+            handled_events.extend(await self._get_stuck_events())
         await self._update_events(handled_events)
         if retrieved_events.total_count < self._idle_backoff_batch_threshold:
             await asyncio.sleep(self._idle_timeout_ms / 1000)
@@ -73,6 +78,25 @@ class InboxEventSubscriber:
     async def _get_events(self) -> GetInboxEventsRepoOutput:
         async with self._uow.use_session() as session, self._uow.use_transaction(session=session):
             return await self._repo.get(actions=self._action, limit=self._chunk_size)
+
+    async def _get_stuck_events(self) -> list[UpdateInboxEventRepoInput]:
+        if not self._max_processing_duration:
+            return []
+        events = await self._repo.get_stuck_in_processing(duration=self._max_processing_duration)
+        result = []
+        for event in events:
+            retry_count = event.retry_count + 1 if event.retry_count else 0
+            status = InboxEventStatusesEnum.FAILED if retry_count < self._max_retries else InboxEventStatusesEnum.DEAD
+            result.append(
+                UpdateInboxEventRepoInput(
+                    id=event.id,
+                    status=status,
+                    retry_count=retry_count,
+                    last_failed_at=dt.datetime.now(tz=dt.UTC),
+                    last_error=f'Событие зависло в статусе PROCESSING. duration={self._max_processing_duration} min.',
+                ),
+            )
+        return result
 
     async def _handle_events(self, events: list[InboxEventRepoDTO]) -> list[UpdateInboxEventRepoInput]:
         prepared_events = self._prepare_events(events)

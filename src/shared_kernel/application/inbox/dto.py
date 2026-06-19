@@ -55,3 +55,9 @@ class InboxEventRepoDTO:
 class GetInboxEventsRepoOutput(RepoOutput):
     total_count: int
     events: list[InboxEventRepoDTO]
+
+
+@dataclass(frozen=True)
+class GetProcessingInboxEventsRepoOutput(RepoOutput):
+    id: int
+    retry_count: int | None

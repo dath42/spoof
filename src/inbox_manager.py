@@ -147,6 +147,7 @@ class InboxManager:
             idle_timeout_ms=settings.tariffication_inbox.failed_idle_timeout_ms,
             idle_backoff_batch_threshold=settings.tariffication_inbox.failed_idle_backoff_batch_threshold,
             max_retries=settings.tariffication_inbox.max_retries,
+            max_processing_duration=settings.tariffication_inbox.max_processing_duration_min,
         )
 
 
