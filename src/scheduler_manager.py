@@ -76,9 +76,9 @@ class SchedulerManager:
         self._schedulers.append(
             TarifficationScheduler(
                 logger=self._logger,
-                application=self._app_pool[TarifficationApplication],
+                application=self._app_pool.applications[TarifficationApplication],
                 jobs=TARIFFICATION_JOBS,
-                db=self._app_pool.db.engine,
+                db=self._sync_db_engine,
             )
         )
 
