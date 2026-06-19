@@ -13,6 +13,7 @@ from src.tariffication.adapters.db.models.reference_books import ProductGroup, R
 from src.tariffication.adapters.db.models.users import ResponsiblePerson
 from src.tariffication.domain.enums import (
     DeliveryRulesEnum,
+    GrossWeightTypesEnum,
     StatusesEnum,
     TimeControlTypesEnum,
     TransportationTypesEnum,
@@ -163,7 +164,9 @@ class DirectionCost(Base):
     customer_delivery_cost: Mapped[Decimal] = mapped_column(DecimalType)
     expeditor_delivery_cost: Mapped[Decimal] = mapped_column(DecimalType)
     vat: Mapped[VATEnum] = mapped_column(EnumType(VATEnum))
-    gross_weight: Mapped[int | None] = mapped_column(sa.Integer(), nullable=True)
+    gross_weight: Mapped[GrossWeightTypesEnum | None] = mapped_column(
+        EnumType(GrossWeightTypesEnum), nullable=True
+    )
     search_time: Mapped[Decimal] = mapped_column(DecimalType)
     delivery_time: Mapped[Decimal] = mapped_column(DecimalType)
 

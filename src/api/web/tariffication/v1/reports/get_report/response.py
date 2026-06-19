@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from pydantic import Field
 
-from src.api.web.tariffication.common_enums import DeliveryRulesEnum
+from src.api.web.tariffication.common_enums import DeliveryRulesEnum, GrossWeightEnum
 from src.api.web.tariffication.common_schemas import PeriodSchema
 from src.shared_kernel.adapters.schemas.base import BaseSchema, OutputSchema
 
@@ -14,7 +14,9 @@ class DirectionPriceSchema(BaseSchema):
 
 
 class GrossWeightSchema(BaseSchema):
-    weight: int = Field(description='Вес', json_schema_extra={'example': 5})
+    gross_weight: GrossWeightEnum = Field(
+        description='Вес брутто', json_schema_extra={'example': GrossWeightEnum.UP_TO_5_TONS}
+    )
     delivery_prices: list[DirectionPriceSchema] = Field(description='Стоимости по направлениям')
 
 

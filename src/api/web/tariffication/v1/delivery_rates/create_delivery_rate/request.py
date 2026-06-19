@@ -20,6 +20,7 @@ from src.tariffication.application.delivery_rate.actions.create_delivery_rate.co
     DirectionCostDTO,
 )
 from src.tariffication.domain.enums import DeliveryRulesEnum as DomainDeliveryRulesEnum
+from src.tariffication.domain.enums import GrossWeightTypesEnum
 from src.tariffication.domain.enums import TransportationTypesEnum as DomainTransportationTypesEnum
 
 
@@ -74,7 +75,7 @@ class CreateDeliveryRateRequest(InputSchema):
                     customer_delivery_cost=direction_cost.customer_delivery_cost,
                     expeditor_delivery_cost=direction_cost.expeditor_delivery_cost,
                     vat=API_TO_DOMAIN_VAT[direction_cost.vat],
-                    gross_weight=direction_cost.gross_weight,
+                    gross_weight=GrossWeightTypesEnum(direction_cost.gross_weight.name),
                     search_time=direction_cost.search_time,
                     delivery_time=direction_cost.delivery_time,
                 )

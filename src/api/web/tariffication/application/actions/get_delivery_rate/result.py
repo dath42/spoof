@@ -13,7 +13,12 @@ if TYPE_CHECKING:
     from src.api.web.tariffication.application.repo_dto.delivery_rates import GetDeliveryRateRepoOutput
 from src.shared_kernel.domain.enums import VATEnum
 from src.shared_kernel.domain.finance.currency import CurrencyEnum
-from src.tariffication.domain.enums import DeliveryRulesEnum, TimeControlTypesEnum, TransportationTypesEnum
+from src.tariffication.domain.enums import (
+    DeliveryRulesEnum,
+    GrossWeightTypesEnum,
+    TimeControlTypesEnum,
+    TransportationTypesEnum,
+)
 
 
 @dataclass(frozen=True)
@@ -44,7 +49,7 @@ class DirectionCostResultDTO:
     customer_delivery_cost: Decimal
     expeditor_delivery_cost: Decimal
     vat: VATEnum
-    gross_weight: int
+    gross_weight: GrossWeightTypesEnum
     search_time: Decimal
     delivery_time: Decimal
     vehicle_types: tuple[DirectionCostVehicleTypeResultDTO, ...]

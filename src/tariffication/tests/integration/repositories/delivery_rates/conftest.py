@@ -34,6 +34,7 @@ from src.tariffication.domain.delivery_rate.repo_dto import (
 from src.tariffication.domain.enums import (
     BodyTypesEnum,
     DeliveryRulesEnum,
+    GrossWeightTypesEnum,
     LiftingCapacityTypesEnum,
     RegionTypesEnum,
     StatusesEnum,
@@ -590,7 +591,7 @@ def delivery_rates_direction_cost_repo_dto_factory() -> Callable[..., DirectionC
         customer_delivery_cost: Decimal = Decimal('100.00'),
         expeditor_delivery_cost: Decimal = Decimal('80.00'),
         vat: VATEnum = VATEnum.VAT_TWENTY_TWO,
-        gross_weight: int = 1_000,
+        gross_weight: GrossWeightTypesEnum = GrossWeightTypesEnum.UP_TO_5_TONS,
         search_time: Decimal = Decimal('1.00'),
         delivery_time: Decimal = Decimal('2.00'),
     ) -> DirectionCostRepoDTO:

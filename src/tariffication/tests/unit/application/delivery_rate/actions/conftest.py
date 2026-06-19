@@ -40,6 +40,7 @@ from src.tariffication.domain.delivery_rate.services.update_delivery_rate.servic
 )
 from src.tariffication.domain.enums import (
     DeliveryRulesEnum,
+    GrossWeightTypesEnum,
     StatusesEnum,
     TimeControlTypesEnum,
     TransportationTypesEnum,
@@ -133,7 +134,7 @@ def create_delivery_rate_direction_cost_dto_factory() -> Callable[..., Direction
         customer_delivery_cost: Decimal = Decimal('100.00'),
         expeditor_delivery_cost: Decimal = Decimal('80.00'),
         vat: VATEnum = VATEnum.VAT_TWENTY_TWO,
-        gross_weight: int = 1_000,
+        gross_weight: GrossWeightTypesEnum = GrossWeightTypesEnum.UP_TO_5_TONS,
         search_time: Decimal = Decimal('1.00'),
         delivery_time: Decimal = Decimal('2.00'),
     ) -> DirectionCostDTO:
@@ -275,7 +276,7 @@ def update_delivery_rate_direction_cost_dto_factory() -> Callable[..., Direction
         customer_delivery_cost: Decimal = Decimal('100.00'),
         expeditor_delivery_cost: Decimal = Decimal('80.00'),
         vat: VATEnum = VATEnum.VAT_TWENTY_TWO,
-        gross_weight: int = 1_000,
+        gross_weight: GrossWeightTypesEnum = GrossWeightTypesEnum.UP_TO_5_TONS,
         search_time: Decimal = Decimal('1.00'),
         delivery_time: Decimal = Decimal('2.00'),
     ) -> DirectionCostDTO:

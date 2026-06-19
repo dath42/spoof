@@ -13,6 +13,7 @@ from src.tariffication.domain.delivery_rate.services.update_delivery_rate.domain
 )
 from src.tariffication.domain.enums import (
     DeliveryRulesEnum,
+    GrossWeightTypesEnum,
     StatusesEnum,
     TimeControlTypesEnum,
     TransportationTypesEnum,
@@ -27,7 +28,7 @@ class DirectionCostSchema(BaseSchema):
     customer_delivery_cost: Decimal
     expeditor_delivery_cost: Decimal
     vat: VATEnum
-    gross_weight: int
+    gross_weight: GrossWeightTypesEnum
     search_time: Decimal
     delivery_time: Decimal
 
