@@ -4,7 +4,7 @@ from src.tariffication.application.user.actions.create_user.command import Creat
 
 
 class UserCreatedQueueDefinition(QueueDefinition):
-    routing_key = 'users.user_created'
+    routing_keys = ('users.user_created',)
     domain = 'tariffication'
     cmd = CreateUserCommand
     payload_schema = CreateUserInboxEventPayloadSchema

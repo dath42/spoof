@@ -36,6 +36,15 @@ class InboxManager:
         except KeyboardInterrupt:
             self.logger.info(f'Завершен Inbox pid={self._pid}')
 
+    def start_failed_inbox(self, action_names: list[str], domain: str) -> None:
+        self._pid = os.getpid()
+        self.logger.info(f'Запуск Inbox (DLQ) pid={self._pid}')
+        self._register(domain, '_register_{}_failed_inbox')
+        try:
+            asyncio.run(self._start_inbox(action_names=action_names, domain=domain))
+        except KeyboardInterrupt:
+            self.logger.info(f'Завершен Inbox (DLQ) pid={self._pid}')
+
     def start_subscriber(self, action_names: list[str], domain: str) -> None:
         self._pid = os.getpid()
         self.logger.info(f'Запуск InboxEventSubscriber pid={self._pid}')
@@ -95,6 +104,23 @@ class InboxManager:
             exchange_type=settings.rmq.aio_pika_exchange_type(),
             exchange_durable=settings.rmq.exchange_durable,
             prefetch_count=settings.tariffication_inbox.prefetch_count,
+            max_retries=settings.tariffication_inbox.max_retries,
+            is_dlq_mode=False,
+        )
+
+    def _register_tariffication_failed_inbox(self) -> None:
+        self.inbox = Inbox(
+            logger=self.logger,
+            uow=self.app_pool.uow,
+            repo=ReceivedTarifficationInboxAlchemyRepo(session_manager=self.app_pool.session_manager),
+            queue_mapper=tariffication_inbox_queue_mapper,
+            broker_url=settings.rmq.broker_url,
+            exchange_name=settings.rmq.exchange_name,
+            exchange_type=settings.rmq.aio_pika_exchange_type(),
+            exchange_durable=settings.rmq.exchange_durable,
+            prefetch_count=settings.tariffication_inbox.prefetch_count,
+            max_retries=settings.tariffication_inbox.max_retries,
+            is_dlq_mode=True,
         )
 
     def _register_tariffication_subscriber(self) -> None:
@@ -192,5 +218,28 @@ def start_failed_subscriber(domain: str, action_names: tuple[str, ...]) -> None:
     """Первый аргумент — имя домена; для него должен существовать метод _register_<домен>_failed_subscriber."""
     try:
         InboxManager().start_failed_subscriber(list(action_names), domain)
+    except ValueError as exc:
+        raise click.ClickException(str(exc)) from exc
+
+
+@click.command(
+    'failed-inbox',
+    help='Запуск Inbox (DLQ): failed-inbox <домен> [--action-name ...] (каталог src/<домен>/).',
+)
+@click.argument(
+    'domain',
+    type=str,
+    required=True,
+)
+@click.option(
+    '--action-name',
+    'action_names',
+    multiple=True,
+    help='Имена action для фильтрации; без опции передаётся пустой список.',
+)
+def start_failed_inbox(domain: str, action_names: tuple[str, ...]) -> None:
+    """Первый аргумент — имя домена; для него должен существовать метод _register_<домен>_failed_inbox."""
+    try:
+        InboxManager().start_failed_inbox(list(action_names), domain)
     except ValueError as exc:
         raise click.ClickException(str(exc)) from exc

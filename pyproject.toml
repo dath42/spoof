@@ -23,6 +23,8 @@ dependencies = [
     "argon2-cffi>=25.1.0",
     "pyjwt>=2.13.0",
     "aiohttp>=3.14.0",
+    "pydantic>=2.12.5",
+    "aiormq>=6.9.4",
 ]
 
 [project.scripts]
@@ -31,6 +33,7 @@ publisher = "src.publisher_manager:start_publisher"
 failed-publisher = "src.publisher_manager:start_failed_publisher"
 scheduler = "src.scheduler_manager:main"
 inbox = "src.inbox_manager:start_inbox"
+failed-inbox = "src.inbox_manager:start_failed_inbox"
 subscriber = "src.inbox_manager:start_subscriber"
 failed-subscriber = "src.inbox_manager:start_failed_subscriber"
 script-manager = "src.script_manager:run_script"
