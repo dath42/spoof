@@ -19,6 +19,7 @@ from src.tariffication.adapters.repositories.additional_transport_expenses_repo 
 )
 from src.tariffication.adapters.repositories.delivery_rates_repo import DeliveryRatesAlchemyRepo
 from src.tariffication.adapters.repositories.product_groups_repo import ProductGroupsAlchemyRepo
+from src.tariffication.adapters.repositories.users_repo import UsersAlchemyRepo as TarifficationUsersRepo
 from src.tariffication.application.app import TarifficationApplication
 from src.tariffication.application.config import TarifficationApplicationConfig
 from src.users.adapters.outbox.outbox import UsersOutbox
@@ -70,6 +71,7 @@ class AppPool(AbstractAppPool):
             config=TarifficationApplicationConfig(
                 max_nesting_depth=settings.tariffication_dictionaries.max_nesting_depth,
             ),
+            users_repo=TarifficationUsersRepo(session_manager=self.session_manager),
         )
         self.applications[APIApplication] = APIApplication(
             logger=self.logger,

@@ -22,6 +22,7 @@ from src.tariffication.adapters.repositories.additional_transport_expenses_repo 
 )
 from src.tariffication.adapters.repositories.delivery_rates_repo import DeliveryRatesInMemoryRepo
 from src.tariffication.adapters.repositories.product_groups_repo import ProductGroupsInMemoryRepo
+from src.tariffication.adapters.repositories.users_repo import UsersInMemoryRepo as TarifficationUsersInMemoryRepo
 from src.tariffication.application.app import TarifficationApplication
 from src.tariffication.application.config import TarifficationApplicationConfig
 from src.users.adapters.outbox.event_mapper import event_mapper as users_event_mapper
@@ -99,6 +100,13 @@ def additional_transport_expenses_repo():
 
 
 @pytest.fixture
+def tariffication_users_repo():
+    repo = TarifficationUsersInMemoryRepo()
+    yield repo
+    repo.created_objects.clear()
+
+
+@pytest.fixture
 def in_memory_session_token_key_factory(users_repo):
     def _factory(
         user_id: int = 1,
@@ -130,6 +138,7 @@ def test_client(
     delivery_rates_repo,
     product_groups_repo,
     additional_transport_expenses_repo,
+    tariffication_users_repo,
 ) -> TestClient:
     logger = StubLogger()
     api_app = APIApplication(
@@ -177,6 +186,7 @@ def test_client(
         delivery_rates_repo=delivery_rates_repo,
         product_groups_repo=product_groups_repo,
         config=TarifficationApplicationConfig(max_nesting_depth=3),
+        users_repo=tariffication_users_repo,
     )
     test_app_pool = AppPool(logger=logger)
     test_app_pool.applications[APIApplication] = api_app

@@ -164,9 +164,7 @@ class DirectionCost(Base):
     customer_delivery_cost: Mapped[Decimal] = mapped_column(DecimalType)
     expeditor_delivery_cost: Mapped[Decimal] = mapped_column(DecimalType)
     vat: Mapped[VATEnum] = mapped_column(EnumType(VATEnum))
-    gross_weight: Mapped[GrossWeightTypesEnum | None] = mapped_column(
-        EnumType(GrossWeightTypesEnum), nullable=True
-    )
+    gross_weight: Mapped[GrossWeightTypesEnum | None] = mapped_column(EnumType(GrossWeightTypesEnum), nullable=True)
     search_time: Mapped[Decimal] = mapped_column(DecimalType)
     delivery_time: Mapped[Decimal] = mapped_column(DecimalType)
 
