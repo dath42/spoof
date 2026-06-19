@@ -4,7 +4,7 @@ from src.tariffication.application.user.actions.create_user.command import Creat
 
 class CreateUserInboxEventPayloadSchema(AbstractInboxEventPayloadSchema):
     email: str
-    id: int
+    user_id: int
 
     def to_command(self) -> CreateUserCommand:
-        return CreateUserCommand(email=self.email, id=self.id)
+        return CreateUserCommand(email=self.email, id=self.user_id)
