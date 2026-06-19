@@ -294,16 +294,17 @@ class Inbox:
         headers = self._normalize_amqp_headers(incoming_message.headers)
         correlation_id = headers.get('correlation_id', None)
         trace_id = headers.get('trace_id', None)
+        prepared_message = {
+            **body,
+            'correlation_id': correlation_id,
+            'trace_id': trace_id,
+        }
         try:
-            return InboxRMQMessage.model_validate(
-                {
-                    **body,
-                    'correlation_id': correlation_id,
-                    'trace_id': trace_id,
-                },
-            )
+            return InboxRMQMessage.model_validate(prepared_message)
         except ValidationError as exc:
-            raise ValueError('Inbox (RabbitMQ): сообщение не соответствует схеме') from exc
+            raise ValueError(
+                f'Inbox (RabbitMQ): сообщение не соответствует схеме. Сообщение: {prepared_message}',
+            ) from exc
 
     def _normalize_amqp_headers(self, headers: dict[str, Any] | None) -> dict[str, Any]:
         if not headers:
