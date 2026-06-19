@@ -279,7 +279,7 @@ class Inbox:
         except InboxEventAlreadyExistsException as exc:
             raise exc
         except Exception as exc:
-            raise RepoException('Ошибка при сохранении события в базу') from exc
+            raise RepoException(f'Ошибка при сохранении события в базу exc={exc}') from exc
 
     async def _check_exists(self, dto: CreateInboxEventRepoInput):
         if await self._repo.exists(event_id=dto.event_id, action=dto.action):
