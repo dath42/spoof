@@ -95,7 +95,32 @@ class CreateAdditionalTransportExpenseParentRepoOutput(RepoOutput):
 
 
 @dataclass(frozen=True)
-class GetParentFlatChildRepoOutput(RepoOutput):
+class ParentFlatChildUpdateRepoDTO:
+    id: int
+    nested_depth: int
+
+
+@dataclass(frozen=True)
+class UpdateAdditionalTransportExpenseParentRepoInput(RepoInput):
+    id: int
+    name: str
+    parent_id: int | None
+    nested_depth: int
+    flat_children_updates: tuple[ParentFlatChildUpdateRepoDTO, ...]
+
+
+@dataclass(frozen=True)
+class UpdateAdditionalTransportExpenseParentRepoOutput(RepoOutput):
+    id: int
+    name: str
+    parent_id: int | None
+    nested_depth: int
+    created_at: datetime
+    updated_at: datetime
+
+
+@dataclass(frozen=True)
+class ParentFlatChildRepoDTO:
     id: int
     name: str
     nested_depth: int
@@ -106,4 +131,4 @@ class GetParentRepoOutput(RepoOutput):
     id: int
     name: str
     nested_depth: int
-    flat_children: tuple[GetParentFlatChildRepoOutput, ...]
+    flat_children: tuple[ParentFlatChildRepoDTO, ...]

@@ -31,6 +31,12 @@ from src.tariffication.application.additional_transport_expenses.actions.update.
 from src.tariffication.application.additional_transport_expenses.actions.update.command import (
     UpdateAdditionalTransportExpenseCommand,
 )
+from src.tariffication.application.additional_transport_expenses.actions.update_parent.action import (
+    UpdateAdditionalTransportExpenseParentAction,
+)
+from src.tariffication.application.additional_transport_expenses.actions.update_parent.command import (
+    UpdateAdditionalTransportExpenseParentCommand,
+)
 from src.tariffication.application.config import TarifficationApplicationConfig
 from src.tariffication.domain.additional_transport_expenses.repo_dto import (
     CreateAdditionalTransportExpenseParentRepoOutput,
@@ -45,12 +51,19 @@ from src.tariffication.domain.additional_transport_expenses.services.create_pare
 from src.tariffication.domain.additional_transport_expenses.services.update.service import (
     UpdateAdditionalTransportExpenseDomainService,
 )
+from src.tariffication.domain.additional_transport_expenses.services.update_parent.service import (
+    UpdateAdditionalTransportExpenseParentDomainService,
+)
 from src.tariffication.domain.enums import VehicleTypesEnum
 
 
 TEST_NAME = 'Доп расход на транспорт'
 TEST_PARENT_NAME = 'Папка доп расходов'
+TEST_NEW_PARENT_NAME = 'Новая родительская папка'
 TEST_PARENT_ID = 10
+TEST_UPDATING_PARENT_ID = 1
+TEST_CHILD_PARENT_ID = 21
+TEST_GRANDCHILD_PARENT_ID = 31
 TEST_NOMENCLATURE_ID = 20
 MAX_NESTED_DEPTH = 3
 
@@ -288,6 +301,71 @@ def update_additional_transport_expense_command_factory():
             is_delivery_rate=True,
             is_archived=False,
             vehicle_type=VehicleTypesEnum.AUTO,
+        )
+
+    return _factory
+
+
+@pytest.fixture
+def add_parent_to_in_memory_repo():
+    def _factory(
+        *,
+        repo: AdditionalTransportExpensesInMemoryRepo,
+        id_: int,
+        name: str = TEST_PARENT_NAME,
+        parent_id: int | None = None,
+        nested_depth: int = 0,
+    ) -> int:
+        now = datetime.now(UTC)
+        repo.created_parents[id_] = CreateAdditionalTransportExpenseParentRepoOutput(
+            id=id_,
+            name=name,
+            parent_id=parent_id,
+            nested_depth=nested_depth,
+            created_at=now,
+            updated_at=now,
+        )
+        return id_
+
+    return _factory
+
+
+@pytest.fixture
+def update_additional_transport_expense_parent_domain_service(
+    additional_transport_expenses_in_memory_repo: AdditionalTransportExpensesInMemoryRepo,
+) -> UpdateAdditionalTransportExpenseParentDomainService:
+    return UpdateAdditionalTransportExpenseParentDomainService(repo=additional_transport_expenses_in_memory_repo)
+
+
+@pytest.fixture
+def update_additional_transport_expense_parent_action(
+    in_memory_uow: AsyncInMemoryUnitOfWork,
+    stub_logger: StubLogger,
+    in_memory_outbox: InMemoryOutbox,
+    update_additional_transport_expense_parent_domain_service: UpdateAdditionalTransportExpenseParentDomainService,
+    tariffication_application_config: TarifficationApplicationConfig,
+) -> UpdateAdditionalTransportExpenseParentAction:
+    return UpdateAdditionalTransportExpenseParentAction(
+        uow=in_memory_uow,
+        logger=stub_logger,
+        outbox=in_memory_outbox,
+        domain_service=update_additional_transport_expense_parent_domain_service,
+        config=tariffication_application_config,
+    )
+
+
+@pytest.fixture
+def update_additional_transport_expense_parent_command_factory():
+    def _factory(
+        *,
+        id_: int = TEST_UPDATING_PARENT_ID,
+        name: str = 'Обновлённая папка',
+        parent_id: int | None = None,
+    ) -> UpdateAdditionalTransportExpenseParentCommand:
+        return UpdateAdditionalTransportExpenseParentCommand(
+            id=id_,
+            name=name,
+            parent_id=parent_id,
         )
 
     return _factory

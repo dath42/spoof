@@ -7,6 +7,9 @@ from src.tariffication.adapters.outbox.events.additional_transport_expense_creat
 from src.tariffication.adapters.outbox.events.additional_transport_expense_parent_created import (
     AdditionalTransportExpenseParentCreatedOutboxEventSchema,
 )
+from src.tariffication.adapters.outbox.events.additional_transport_expense_parent_updated import (
+    AdditionalTransportExpenseParentUpdatedOutboxEventSchema,
+)
 from src.tariffication.adapters.outbox.events.additional_transport_expense_updated import (
     AdditionalTransportExpenseUpdatedOutboxEventSchema,
 )
@@ -32,6 +35,9 @@ from src.tariffication.domain.additional_transport_expenses.services.create_pare
 )
 from src.tariffication.domain.additional_transport_expenses.services.update.domain_event import (
     AdditionalTransportExpenseUpdatedDomainEvent,
+)
+from src.tariffication.domain.additional_transport_expenses.services.update_parent.domain_event import (
+    AdditionalTransportExpenseParentUpdatedDomainEvent,
 )
 from src.tariffication.domain.delivery_rate.services.change_status.domain_event import (
     DeliveryRateStatusChangedDomainEvent,
@@ -73,16 +79,24 @@ event_mapper.register_event(
     schemas=[DeliveryRateExpiredOutboxEventSchema],
 )
 event_mapper.register_event(
-    event=AdditionalTransportExpenseCreatedDomainEvent,
-    schemas=[AdditionalTransportExpenseCreatedOutboxEventSchema],
-)
-event_mapper.register_event(
     event=ProductGroupCreatedDomainEvent,
     schemas=[ProductGroupCreatedOutboxEventSchema],
 )
 event_mapper.register_event(
     event=ProductGroupUpdatedDomainEvent,
     schemas=[ProductGroupUpdatedOutboxEventSchema],
+)
+event_mapper.register_event(
+    event=ProductGroupParentCreatedDomainEvent,
+    schemas=[ProductGroupParentCreatedOutboxEventSchema],
+)
+event_mapper.register_event(
+    event=ProductGroupParentUpdatedDomainEvent,
+    schemas=[ProductGroupParentUpdatedOutboxEventSchema],
+)
+event_mapper.register_event(
+    event=AdditionalTransportExpenseCreatedDomainEvent,
+    schemas=[AdditionalTransportExpenseCreatedOutboxEventSchema],
 )
 event_mapper.register_event(
     event=AdditionalTransportExpenseUpdatedDomainEvent,
@@ -93,10 +107,6 @@ event_mapper.register_event(
     schemas=[AdditionalTransportExpenseParentCreatedOutboxEventSchema],
 )
 event_mapper.register_event(
-    event=ProductGroupParentCreatedDomainEvent,
-    schemas=[ProductGroupParentCreatedOutboxEventSchema],
-)
-event_mapper.register_event(
-    event=ProductGroupParentUpdatedDomainEvent,
-    schemas=[ProductGroupParentUpdatedOutboxEventSchema],
+    event=AdditionalTransportExpenseParentUpdatedDomainEvent,
+    schemas=[AdditionalTransportExpenseParentUpdatedOutboxEventSchema],
 )
