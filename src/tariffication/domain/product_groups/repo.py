@@ -7,9 +7,9 @@ from src.tariffication.domain.product_groups.repo_dto import (
     CreateProductGroupRepoInput,
     ProductGroupParentRepoOutput,
     ProductGroupRepoOutput,
+    UpdateProductGroupParentRepoInput,
     UpdateProductGroupRepoInput,
     UpdateProductGroupRepoOutput,
-    UpdateProductGroupParentRepoInput,
 )
 
 

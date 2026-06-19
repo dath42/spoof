@@ -7,6 +7,7 @@ from src.shared_kernel.domain.dto.repo_dto import RepoInput, RepoOutput
 from src.shared_kernel.domain.enums import CurrencyEnum, VATEnum
 from src.tariffication.domain.enums import (
     DeliveryRulesEnum,
+    GrossWeightTypesEnum,
     StatusesEnum,
     TimeControlTypesEnum,
     TransportationTypesEnum,
@@ -23,7 +24,7 @@ class DirectionCostRepoOutputDTO:
     customer_delivery_cost: Decimal
     expeditor_delivery_cost: Decimal
     vat: VATEnum
-    gross_weight: int
+    gross_weight: GrossWeightTypesEnum
     search_time: Decimal
     delivery_time: Decimal
 
@@ -57,7 +58,7 @@ class DirectionCostRepoDTO:
     customer_delivery_cost: Decimal
     expeditor_delivery_cost: Decimal
     vat: VATEnum
-    gross_weight: int
+    gross_weight: GrossWeightTypesEnum
     search_time: Decimal
     delivery_time: Decimal
 

@@ -4,7 +4,7 @@ from typing import Self
 from pydantic import Field
 
 from src.api.web.tariffication.application.actions.get_delivery_rate.result import GetDeliveryRateResult
-from src.api.web.tariffication.common_enums import DeliveryRulesEnum
+from src.api.web.tariffication.common_enums import DeliveryRulesEnum, GrossWeightEnum
 from src.api.web.tariffication.common_schemas import (
     LoadingPlaceSchema,
     PeriodSchema,
@@ -43,7 +43,9 @@ class DirectionCostSchema(BaseSchema):
         json_schema_extra={'example': Decimal('322.52')},
     )
     vat: VATEnum = Field(description='НДС', json_schema_extra={'example': VATEnum.VAT_22_PERCENT})
-    gross_weight: int = Field(description='Вес брутто')
+    gross_weight: GrossWeightEnum = Field(
+        description='Вес брутто', json_schema_extra={'example': GrossWeightEnum.UP_TO_5_TONS}
+    )
     search_time: Decimal = Field(description='Время поиска (в часах)', json_schema_extra={'example': Decimal('1.5')})
     delivery_time: Decimal = Field(
         description='Время доставки (в часах)', json_schema_extra={'example': Decimal('2.5')}
@@ -109,7 +111,7 @@ class GetDeliveryRateResponse(OutputSchema):
                     customer_delivery_cost=direction_cost.customer_delivery_cost,
                     expeditor_delivery_cost=direction_cost.expeditor_delivery_cost,
                     vat=DOMAIN_TO_API_VAT[direction_cost.vat],
-                    gross_weight=direction_cost.gross_weight,
+                    gross_weight=GrossWeightEnum(direction_cost.gross_weight),
                     search_time=direction_cost.search_time,
                     delivery_time=direction_cost.delivery_time,
                     vehicle_types=[

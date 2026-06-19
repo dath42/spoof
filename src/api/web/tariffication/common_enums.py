@@ -98,6 +98,11 @@ class LoadCapacityTypeEnum(LabeledStrEnum):
     TO_60_TONS = 'TO_60_TONS', 'До 60 тонн'
 
 
+class GrossWeightEnum(LabeledStrEnum):
+    UP_TO_5_TONS = 'UP_TO_5_TONS', 'До 5 тонн'
+    FROM_5_TONS = 'FROM_5_TONS', '5 тонн и выше'
+
+
 class BodyTypeEnum(LabeledStrEnum):
     CURTAIN = 'CURTAIN', 'Тент'
     REEFER = 'REEFER', 'Рефрижератор'

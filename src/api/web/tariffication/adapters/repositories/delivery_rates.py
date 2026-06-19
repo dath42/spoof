@@ -468,7 +468,7 @@ class DeliveryRatesForReadAlchemyRepo(DeliveryRatesForReadAbstractRepo, AlchemyB
             customer_delivery_cost=direction_cost.customer_delivery_cost,
             expeditor_delivery_cost=direction_cost.expeditor_delivery_cost,
             vat=direction_cost.vat,
-            gross_weight=direction_cost.gross_weight or 0,
+            gross_weight=direction_cost.gross_weight,
             search_time=direction_cost.search_time,
             delivery_time=direction_cost.delivery_time,
             vehicle_types=vehicle_types,

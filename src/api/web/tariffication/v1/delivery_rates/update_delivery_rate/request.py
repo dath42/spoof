@@ -18,6 +18,7 @@ from src.shared_kernel.domain.finance.currency import CurrencyEnum
 from src.tariffication.application.delivery_rate.actions.update_delivery_rate.command import UpdateDeliveryRateCommand
 from src.tariffication.application.delivery_rate.common_dto import DirectionCostDTO
 from src.tariffication.domain.enums import DeliveryRulesEnum as DomainDeliveryRulesEnum
+from src.tariffication.domain.enums import GrossWeightTypesEnum
 from src.tariffication.domain.enums import TransportationTypesEnum as DomainTransportationTypesEnum
 
 
@@ -75,7 +76,7 @@ class UpdateDeliveryRateRequest(IDSchema, InputSchema):
                     customer_delivery_cost=direction_cost.customer_delivery_cost,
                     expeditor_delivery_cost=direction_cost.expeditor_delivery_cost,
                     vat=API_TO_DOMAIN_VAT[direction_cost.vat],
-                    gross_weight=direction_cost.gross_weight,
+                    gross_weight=GrossWeightTypesEnum(direction_cost.gross_weight.name),
                     search_time=direction_cost.search_time,
                     delivery_time=direction_cost.delivery_time,
                 )

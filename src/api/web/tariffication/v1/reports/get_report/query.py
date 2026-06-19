@@ -2,7 +2,7 @@ import datetime as dt
 
 from pydantic import Field
 
-from src.api.web.tariffication.common_enums import DeliveryRulesEnum
+from src.api.web.tariffication.common_enums import DeliveryRulesEnum, GrossWeightEnum
 from src.shared_kernel.adapters.schemas.base import InputQuery
 
 
@@ -29,10 +29,10 @@ class GetReportInputQuery(InputQuery):
         description='Идентификаторы видов транспортных средств',
         json_schema_extra={'example': [1]},
     )
-    gross_weights: list[int] | None = Field(
+    gross_weights: list[GrossWeightEnum] | None = Field(
         default=None,
         description='Значения веса брутто',
-        json_schema_extra={'example': [5, 10]},
+        json_schema_extra={'example': [GrossWeightEnum.UP_TO_5_TONS, GrossWeightEnum.FROM_5_TONS]},
     )
     delivery_rule_variants: list[DeliveryRulesEnum] | None = Field(
         default=None,

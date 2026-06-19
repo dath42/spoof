@@ -37,6 +37,7 @@ from src.tariffication.adapters.db.models.users import ResponsiblePerson
 from src.tariffication.domain.enums import (
     BodyTypesEnum,
     DeliveryRulesEnum,
+    GrossWeightTypesEnum,
     LiftingCapacityTypesEnum,
     RegionTypesEnum,
     StatusesEnum,
@@ -238,7 +239,7 @@ def create_direction_cost(db_session_in_active_transaction: AsyncSession):
         product_groups: list[ProductGroup] | None = None,
         customer_delivery_cost: Decimal = Decimal('322.52'),
         expeditor_delivery_cost: Decimal = Decimal('300.00'),
-        gross_weight: int = 1000,
+        gross_weight: GrossWeightTypesEnum = GrossWeightTypesEnum.UP_TO_5_TONS,
         search_time: Decimal = Decimal('1.5'),
         delivery_time: Decimal = Decimal('2.5'),
     ) -> DirectionCost:

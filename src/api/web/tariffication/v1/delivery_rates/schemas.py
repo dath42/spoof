@@ -2,6 +2,7 @@ from decimal import Decimal
 
 from pydantic import Field
 
+from src.api.web.tariffication.common_enums import GrossWeightEnum
 from src.shared_kernel.adapters.schemas.base import BaseSchema
 from src.shared_kernel.domain.finance.vat import VATEnum
 
@@ -29,7 +30,9 @@ class DirectionCostSchema(BaseSchema):
         ge=0,
     )
     vat: VATEnum = Field(description='НДС', json_schema_extra={'example': VATEnum.VAT_22_PERCENT})
-    gross_weight: int = Field(description='Вес брутто', ge=0)
+    gross_weight: GrossWeightEnum = Field(
+        description='Вес брутто', json_schema_extra={'example': GrossWeightEnum.UP_TO_5_TONS}
+    )
     vehicle_type_ids: list[int] = Field(
         description='Виды ТС',
         json_schema_extra={'example': [123]},

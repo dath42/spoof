@@ -58,6 +58,11 @@ class LiftingCapacityTypesEnum(StrEnum):
     TO_60_TONS = 'TO_60_TONS'
 
 
+class GrossWeightTypesEnum(StrEnum):
+    UP_TO_5_TONS = 'UP_TO_5_TONS'
+    FROM_5_TONS = 'FROM_5_TONS'
+
+
 class CounterpartyTypesEnum(StrEnum):
     CUSTOMER = 'CUSTOMER'
     EXPEDITOR = 'EXPEDITOR'

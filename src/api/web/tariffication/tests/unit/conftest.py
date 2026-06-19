@@ -28,6 +28,7 @@ from src.shared_kernel.domain.finance.currency import CurrencyEnum
 from src.tariffication.domain.enums import (
     BodyTypesEnum,
     DeliveryRulesEnum,
+    GrossWeightTypesEnum,
     LiftingCapacityTypesEnum,
     StatusesEnum,
     TimeControlTypesEnum,
@@ -233,7 +234,7 @@ def create_get_delivery_rate_repo_output_dto():
             customer_delivery_cost=Decimal('322.52'),
             expeditor_delivery_cost=Decimal('300.00'),
             vat=VATEnum.VAT_TWENTY_TWO,
-            gross_weight=1000,
+            gross_weight=GrossWeightTypesEnum.UP_TO_5_TONS,
             search_time=Decimal('1.5'),
             delivery_time=Decimal('2.5'),
             vehicle_types=(
